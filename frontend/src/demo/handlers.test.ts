@@ -44,7 +44,7 @@ vi.mock('./images', async () => {
 
 const server = setupServer(...handlers)
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 beforeEach(() => resetDemo(() => new Date(2026, 9, 21, 12)))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
