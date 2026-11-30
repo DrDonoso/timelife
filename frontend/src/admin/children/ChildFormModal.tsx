@@ -50,6 +50,16 @@ export function ChildFormModal({ isOpen, onOpenChange, child }: ChildFormModalPr
   const [serverErrors, setServerErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+
+  function clearServerError(field: Field) {
+    setServerErrors((current) => {
+      if (!(field in current)) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+  }
+
   const uploader = useImageUpload('avatar', (image) => {
     setAvatar(image)
     clearServerError('avatar_image_id')
@@ -71,15 +81,6 @@ export function ChildFormModal({ isOpen, onOpenChange, child }: ChildFormModalPr
   }
 
   const errors: Errors = { ...serverErrors, ...(showErrors ? validate() : {}) }
-
-  function clearServerError(field: Field) {
-    setServerErrors((current) => {
-      if (!(field in current)) return current
-      const next = { ...current }
-      delete next[field]
-      return next
-    })
-  }
 
   const save = useMutation({
     mutationFn: (body: ChildIn) =>
