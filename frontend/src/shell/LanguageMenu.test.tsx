@@ -20,13 +20,13 @@ describe('LanguageMenu', () => {
   it('shows the current language and offers every language, each named in itself', async () => {
     const user = userEvent.setup()
     render(<LanguageMenu />, { wrapper: I18nProvider })
-    const trigger = screen.getByRole('button', { name: 'Idioma: Español' })
+    const trigger = screen.getByRole('button', { name: 'Idioma: Español · ES' })
     // The visible code repeats the accessible name: assistive technology skips it.
     expect(within(trigger).getByText('ES')).toHaveAttribute('aria-hidden', 'true')
     expect(trigger).toHaveAttribute('aria-haspopup', 'true')
 
     await user.click(trigger)
-    const menu = await screen.findByRole('menu', { name: 'Idioma: Español' })
+    const menu = await screen.findByRole('menu', { name: 'Idioma: Español · ES' })
     expect(describeOptions(within(menu).getAllByRole('menuitemradio'))).toEqual([
       ['Español', 'es', 'true'],
       ['English', 'en', 'false'],
@@ -37,16 +37,16 @@ describe('LanguageMenu', () => {
   it('switches the language, remembers it and updates <html lang>', async () => {
     const user = userEvent.setup()
     render(<LanguageMenu />, { wrapper: I18nProvider })
-    await user.click(screen.getByRole('button', { name: 'Idioma: Español' }))
-    await user.click(within(await screen.findByRole('menu', { name: 'Idioma: Español' })).getByRole('menuitemradio', { name: 'English' }))
+    await user.click(screen.getByRole('button', { name: 'Idioma: Español · ES' }))
+    await user.click(within(await screen.findByRole('menu', { name: 'Idioma: Español · ES' })).getByRole('menuitemradio', { name: 'English' }))
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
     expect(document.documentElement.lang).toBe('en')
     expect(localStorage.getItem('timelife.lang')).toBe('en')
-    const trigger = screen.getByRole('button', { name: 'Language: English' })
+    const trigger = screen.getByRole('button', { name: 'Language: English · EN' })
     expect(trigger).toHaveTextContent('EN')
 
     await user.click(trigger)
-    const menu = await screen.findByRole('menu', { name: 'Language: English' })
+    const menu = await screen.findByRole('menu', { name: 'Language: English · EN' })
     expect(describeOptions(within(menu).getAllByRole('menuitemradio'))).toEqual([
       ['Español', 'es', 'false'],
       ['English', 'en', 'true'],
@@ -55,23 +55,23 @@ describe('LanguageMenu', () => {
     await user.click(within(menu).getByRole('menuitemradio', { name: 'Português' }))
     expect(document.documentElement.lang).toBe('pt')
     expect(localStorage.getItem('timelife.lang')).toBe('pt')
-    expect(screen.getByRole('button', { name: /: Português$/ })).toHaveTextContent('PT')
+    expect(screen.getByRole('button', { name: /: Português · PT$/ })).toHaveTextContent('PT')
   })
 
   it('works with the keyboard, opening on the current language', async () => {
     const user = userEvent.setup()
     render(<LanguageMenu />, { wrapper: I18nProvider })
     await user.tab()
-    expect(screen.getByRole('button', { name: 'Idioma: Español' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Idioma: Español · ES' })).toHaveFocus()
     await user.keyboard('{Enter}')
-    const menu = await screen.findByRole('menu', { name: 'Idioma: Español' })
+    const menu = await screen.findByRole('menu', { name: 'Idioma: Español · ES' })
     await waitFor(() => expect(within(menu).getByRole('menuitemradio', { name: 'Español' })).toHaveFocus())
     await user.keyboard('{ArrowDown}')
     expect(within(menu).getByRole('menuitemradio', { name: 'English' })).toHaveFocus()
     await user.keyboard('{Enter}')
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
     expect(document.documentElement.lang).toBe('en')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Language: English' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Language: English · EN' })).toHaveFocus())
   })
 })
 
@@ -123,8 +123,8 @@ describe('language in the app header', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    await user.click(screen.getByRole('button', { name: 'Idioma: Español' }))
-    await user.click(within(await screen.findByRole('menu', { name: 'Idioma: Español' })).getByRole('menuitemradio', { name: 'English' }))
+    await user.click(screen.getByRole('button', { name: 'Idioma: Español · ES' }))
+    await user.click(within(await screen.findByRole('menu', { name: 'Idioma: Español · ES' })).getByRole('menuitemradio', { name: 'English' }))
     expect(await screen.findByRole('button', { name: 'User menu: Vera Viewer' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Timelife, home' })).toBeInTheDocument()
   })

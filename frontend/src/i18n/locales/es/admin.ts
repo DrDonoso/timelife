@@ -1,5 +1,6 @@
 export const admin = {
   title: 'Administración',
+  home: 'Timelife, administración',
   nav: {
     label: 'Secciones',
     events: 'Eventos',

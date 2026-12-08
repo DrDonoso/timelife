@@ -100,7 +100,7 @@ test.describe('viewer', () => {
     const [first] = await getJson<ChildOut[]>(page.request, '/api/children')
     await page.goto(`/c/${first.slug}?zoom=events`)
     const event = timelineRegion(page, first.name).getByRole('link').first()
-    const title = (await event.getAttribute('aria-label'))?.split(' · ')[0] ?? ''
+    const title = (await event.locator('.visually-hidden').textContent())?.split(' · ')[0] ?? ''
     expect(title).not.toBe('')
     await event.click()
     const dialog = page.getByRole('dialog', { name: title })

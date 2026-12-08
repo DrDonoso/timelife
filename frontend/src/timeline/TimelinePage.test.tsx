@@ -53,7 +53,7 @@ function mockTimeline(extra: Record<string, MockHandler> = {}, session = ADMIN_S
 
 type Router = ReturnType<typeof renderApp>['router']
 const params = (router: Router) => new URLSearchParams(router.state.location.search)
-const titles = (links: HTMLElement[]) => links.map((link) => link.getAttribute('aria-label')?.split(' · ')[0])
+const titles = (links: HTMLElement[]) => links.map((link) => link.querySelector('[title]')?.getAttribute('title'))
 
 const originalWidth = window.innerWidth
 afterEach(() => {
@@ -558,7 +558,10 @@ describe('TimelinePage: all together', () => {
     expect(leo).toBe(-ana)
     const lines = container.querySelectorAll('path[data-lane]')
     expect([...lines].map((line) => line.getAttribute('data-lane'))).toEqual(['1', '2'])
-    expect(container.querySelector('[data-lanes]')).toHaveTextContent('AL')
+    const initials = [...(container.querySelector('[data-lanes]')?.querySelectorAll<HTMLElement>('[data-initials]') ?? [])]
+      .map((el) => el.dataset.initials)
+      .join('')
+    expect(initials).toBe('AL')
   })
 
   it('keeps a single line with everyone’s hubs at the months and years levels', async () => {

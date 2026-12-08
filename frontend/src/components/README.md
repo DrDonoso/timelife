@@ -55,7 +55,7 @@ Categories: `categoryName(category, lang)`, `categoriesById`, `pickCategories(id
 | Component | Key props | Notes |
 |---|---|---|
 | `Button` | `variant` primary·secondary(default)·ghost·danger, `size` sm·md·lg, `icon`, `iconEnd`, `isLoading`, `fullWidth`, react-aria `onPress`, `type`, `isDisabled` | `LinkButton` = same look with `href` (client-side navigation). |
-| `IconButton` | **`label`** (aria-label + tooltip), `icon`, `variant` ghost·secondary·primary·danger·overlay, `size`, `badge`, `tooltip`, `isLoading` | `overlay` = dark glass for buttons over photos. Put state in `label` ("Filtros (2)"). |
+| `IconButton` | **`label`** (aria-label + tooltip), `icon`, `variant` ghost·secondary·primary·danger·overlay, `size`, `badge`, `tooltip`, `isLoading` | `overlay` = dark glass for buttons over photos. Put state in `label` ("Filtros · 2 activos"). |
 | `Modal` | `isOpen`, `onOpenChange`, `title` or `aria-label`, `size` sm·md·lg·xl, `fullScreenOnMobile`, `swipeToClose`, `footer`, `bleed`, `originRect`, `isDismissable`, `hideCloseButton`, `role` | Children/footer may be `(close) => …`. `originRect` = screen rect it grows from / shrinks to. Without a title the close button floats. `swipeToClose`: full screen on a phone, pulling the panel down from the top of its content closes it. |
 | `ConfirmDialog` | `isOpen`, `onOpenChange`, `title`, children (message), `onConfirm`, `tone` danger·primary, `confirmLabel`, `isPending` | If `onConfirm` returns a promise it shows a spinner, closes on success and shows the translated error on failure. |
 | `Drawer` | `isOpen`, `onOpenChange`, `side` left·right, `title`/`aria-label`, `width` | Full-height modal side panel (mobile nav, mobile filters). |

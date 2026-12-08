@@ -100,12 +100,12 @@ describe('FilterToggleButton + FilterPanel (desktop)', () => {
     await user.click(sleep)
     expect(sleep).toHaveAttribute('aria-pressed', 'true')
     expect(currentUrl(router)).toBe('/c/ana?zoom=months&cat=2')
-    expect(toggle()).toHaveAccessibleName('Filtros (1 activo)')
+    expect(toggle()).toHaveAccessibleName('Filtros · 1 activo')
     expect(within(toggle()).getByText('1')).toBeInTheDocument()
 
     await user.click(within(chips).getByRole('button', { name: 'Alimentación' }))
     expect(currentUrl(router)).toBe('/c/ana?zoom=months&cat=2,3')
-    expect(toggle()).toHaveAccessibleName('Filtros (2 activos)')
+    expect(toggle()).toHaveAccessibleName('Filtros · 2 activos')
 
     await user.click(sleep)
     expect(currentUrl(router)).toBe('/c/ana?zoom=months&cat=3')
@@ -128,7 +128,7 @@ describe('FilterToggleButton + FilterPanel (desktop)', () => {
       expect(within(presets).getByRole('button', { name: 'Este año' })).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByRole('group', { name: 'Desde' })).toHaveTextContent('01/01/2026')
       expect(screen.getByRole('group', { name: 'Hasta' })).toHaveTextContent('31/12/2026')
-      expect(toggle()).toHaveAccessibleName('Filtros (2 activos)')
+      expect(toggle()).toHaveAccessibleName('Filtros · 2 activos')
 
       await user.click(within(presets).getByRole('button', { name: 'Últimos 12 meses' }))
       expect(currentUrl(router)).toBe('/c/ana?cat=1&from=2025-10-21&to=2026-10-20')
@@ -140,7 +140,7 @@ describe('FilterToggleButton + FilterPanel (desktop)', () => {
       // Pressing the active preset again removes the range.
       await user.click(within(presets).getByRole('button', { name: 'Año pasado' }))
       expect(currentUrl(router)).toBe('/c/ana?cat=1')
-      expect(toggle()).toHaveAccessibleName('Filtros (1 activo)')
+      expect(toggle()).toHaveAccessibleName('Filtros · 1 activo')
     })
 
     it('keeps a reversed range as a draft with an error until it is fixed', async () => {
@@ -168,7 +168,7 @@ describe('FilterToggleButton + FilterPanel (desktop)', () => {
     await openPanel(user)
     expect(await within(panel()).findByText('4 de 12 hitos')).toBeInTheDocument()
     expect(within(panel()).getByText('pas')).toBeInTheDocument()
-    expect(toggle()).toHaveAccessibleName('Filtros (2 activos)')
+    expect(toggle()).toHaveAccessibleName('Filtros · 2 activos')
 
     await user.click(within(panel()).getByRole('button', { name: 'Quitar la búsqueda «pas»' }))
     expect(currentUrl(router)).toBe('/c/ana?cat=2&zoom=events&focus=e6')

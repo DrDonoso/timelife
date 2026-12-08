@@ -56,7 +56,7 @@ function SidebarContent({ onNavigate, inDrawer = false }: { onNavigate?: () => v
   return (
     <div className={styles.sidebarInner}>
       {!inDrawer && (
-        <Link to="/admin" className={styles.brand} aria-label={t('admin.title')}>
+        <Link to="/admin" className={styles.brand} aria-label={t('admin.home')}>
           <Logo size={34} withName />
         </Link>
       )}

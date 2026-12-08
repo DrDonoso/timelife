@@ -2,7 +2,7 @@
 export const memories = {
   button: {
     label: 'Recuerdos',
-    unseen: { one: 'Recuerdos ({count} nuevo hoy)', other: 'Recuerdos ({count} nuevos hoy)' },
+    unseen: { one: 'Recuerdos · {count} nuevo hoy', other: 'Recuerdos · {count} nuevos hoy' },
   },
   title: 'Recuerdos de hoy',
   loading: 'Buscando recuerdos…',
