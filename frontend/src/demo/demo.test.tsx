@@ -18,7 +18,7 @@ const server = setupServer(...handlers)
 let unserved: string[] = []
 
 beforeAll(async () => {
-  server.listen({ onUnhandledRequest: 'error' })
+  server.listen({ onUnhandledFrame: 'error' })
   server.events.on('response:mocked', ({ request, response }) => {
     if (response.status === 501) unserved.push(`${request.method} ${new URL(request.url).pathname}`)
   })
