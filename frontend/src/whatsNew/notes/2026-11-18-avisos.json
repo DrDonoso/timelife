@@ -1,0 +1,17 @@
+{
+  "kind": "new",
+  "audience": "everyone",
+  "icon": "bell",
+  "es": {
+    "title": "Ya hay notificaciones: te recomendamos activarlas",
+    "body": "Actívalas en el menú de tu cuenta, arriba a la derecha, con «Activar notificaciones» (en el iPhone, añade antes Timelife a la pantalla de inicio y ábrelo desde allí). Por ahora te avisamos de los recuerdos de cada día a las 9:00, y más adelante llegarán otras."
+  },
+  "en": {
+    "title": "Notifications are here: we recommend turning them on",
+    "body": "Turn them on in your account menu, at the top right, with \"Turn on notifications\" (on an iPhone, first add Timelife to the Home Screen and open it from there). For now we tell you about each day's memories at 9:00, and more will come later."
+  },
+  "pt": {
+    "title": "Já há notificações: recomendamos que as atives",
+    "body": "Ativa-as no menu da tua conta, em cima à direita, com «Ativar notificações» (no iPhone, adiciona primeiro o Timelife ao ecrã principal e abre-o a partir daí). Para já avisamos-te das memórias de cada dia às 9:00, e mais tarde chegarão outras."
+  }
+}

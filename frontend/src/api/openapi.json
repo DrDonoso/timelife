@@ -1481,6 +1481,72 @@
         "title": "LocationOut",
         "type": "object"
       },
+      "MemoriesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "announced_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Announced On"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          }
+        },
+        "required": [
+          "announced_on",
+          "opened_on"
+        ],
+        "title": "MemoriesOut",
+        "type": "object"
+      },
+      "MemoriesSeenIn": {
+        "additionalProperties": false,
+        "properties": {
+          "announced_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Announced On"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          }
+        },
+        "title": "MemoriesSeenIn",
+        "type": "object"
+      },
       "OrderIn": {
         "additionalProperties": false,
         "properties": {
@@ -1603,6 +1669,165 @@
           "new_password"
         ],
         "title": "PasswordResetIn",
+        "type": "object"
+      },
+      "PushConfigOut": {
+        "additionalProperties": false,
+        "properties": {
+          "public_key": {
+            "title": "Public Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "public_key"
+        ],
+        "title": "PushConfigOut",
+        "type": "object"
+      },
+      "PushEndpointIn": {
+        "additionalProperties": false,
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushEndpointIn",
+        "type": "object"
+      },
+      "PushKeysIn": {
+        "additionalProperties": false,
+        "properties": {
+          "auth": {
+            "maxLength": 40,
+            "title": "Auth",
+            "type": "string"
+          },
+          "p256dh": {
+            "maxLength": 100,
+            "title": "P256Dh",
+            "type": "string"
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "title": "PushKeysIn",
+        "type": "object"
+      },
+      "PushPreferencesIn": {
+        "additionalProperties": false,
+        "description": "PATCH: only the fields sent change (null changes nothing).",
+        "properties": {
+          "birthdays": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthdays"
+          },
+          "memories": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memories"
+          },
+          "milestones": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestones"
+          }
+        },
+        "title": "PushPreferencesIn",
+        "type": "object"
+      },
+      "PushPreferencesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "birthdays": {
+            "title": "Birthdays",
+            "type": "boolean"
+          },
+          "memories": {
+            "title": "Memories",
+            "type": "boolean"
+          },
+          "milestones": {
+            "title": "Milestones",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "memories",
+          "milestones",
+          "birthdays"
+        ],
+        "title": "PushPreferencesOut",
+        "type": "object"
+      },
+      "PushSubscriptionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeysIn"
+          },
+          "locale": {
+            "enum": [
+              "es",
+              "en",
+              "pt"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys",
+          "locale"
+        ],
+        "title": "PushSubscriptionIn",
         "type": "object"
       },
       "SessionOut": {
@@ -2362,6 +2587,51 @@
           "build_date"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "WhatsNewOut": {
+        "additionalProperties": false,
+        "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          }
+        },
+        "required": [
+          "seen"
+        ],
+        "title": "WhatsNewOut",
+        "type": "object"
+      },
+      "WhatsNewSeenIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "maxLength": 80,
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "WhatsNewSeenIn",
         "type": "object"
       },
       "YearColorIn": {
@@ -4791,6 +5061,221 @@
         ]
       }
     },
+    "/api/memories": {
+      "get": {
+        "operationId": "memories_api_memories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Memories",
+        "tags": [
+          "Memories"
+        ]
+      }
+    },
+    "/api/memories/seen": {
+      "post": {
+        "description": "Record the day the user was told about their memories (``announced_on``) and the day they\nlooked at them (``opened_on``). A day before the one recorded changes nothing (another device\nmay be behind, in another time zone).",
+        "operationId": "mark_seen_api_memories_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoriesSeenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Seen",
+        "tags": [
+          "Memories"
+        ]
+      }
+    },
+    "/api/push": {
+      "get": {
+        "operationId": "push_config_api_push_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Push Config",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/push/preferences": {
+      "get": {
+        "operationId": "preferences_api_push_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushPreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Preferences",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "patch": {
+        "description": "Choose which notifications reach the user's devices (every one that has them on).",
+        "operationId": "choose_preferences_api_push_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushPreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushPreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Preferences",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/push/subscription": {
+      "put": {
+        "description": "Register this device for notifications, or refresh its registration. An address another\naccount registered becomes this one's (someone else signed in there). 422\n``push_service_unsupported``: the browser uses a push service Timelife does not send to.",
+        "operationId": "subscribe_api_push_subscription_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Subscribe",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/push/unsubscribe": {
+      "post": {
+        "description": "Stop the notifications of this device (nothing happens unless it is registered for the\nsigned-in user).",
+        "operationId": "unsubscribe_api_push_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpointIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/timeline": {
       "get": {
         "operationId": "family_timeline_api_timeline_get",
@@ -4914,6 +5399,69 @@
         "summary": "Version",
         "tags": [
           "Platform"
+        ]
+      }
+    },
+    "/api/whats-new": {
+      "get": {
+        "operationId": "whats_new_api_whats_new_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsNewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Whats New",
+        "tags": [
+          "What's new"
+        ]
+      }
+    },
+    "/api/whats-new/seen": {
+      "post": {
+        "description": "Add ``ids`` to the notes the user has read (ids already there change nothing).",
+        "operationId": "mark_seen_api_whats_new_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsNewSeenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsNewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Seen",
+        "tags": [
+          "What's new"
         ]
       }
     },

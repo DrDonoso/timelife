@@ -91,6 +91,8 @@ export const errors: Messages<typeof source> = {
   import_interrupted: 'O servidor reiniciou-se a meio da importação.',
   import_cancelled: 'Foi cancelada.',
   import_failed: 'Ocorreu um erro ao guardar as alterações.',
+  // Notifications
+  push_service_unsupported: 'Este navegador usa um serviço de avisos que o Timelife não suporta.',
   demo_unavailable: 'Indisponível na demo: aqui nada fica guardado num servidor.',
   inUse: {
     child_in_use: {

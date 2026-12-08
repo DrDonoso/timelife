@@ -20,10 +20,6 @@ invite. Self-hosted with Docker.
 
 ![A child's timeline at the days level: a photo circle for each milestone, with its title, categories and date](docs/images/timeline.png)
 
-> **En español:** Timelife es una aplicación web privada, solo por invitación, para guardar y revivir los hitos de cada
-> hijo en una línea de tiempo interactiva con zoom (años → meses → días), con fotos, vídeos, notas y categorías. La
-> interfaz está en español por defecto, y también en inglés y en portugués de Portugal; esta documentación está en
-> inglés.
 
 ## Why Timelife
 
@@ -51,11 +47,17 @@ and try every administration page. Nothing is stored or sent anywhere — reload
 - **Milestones with photos, videos and notes**: categories, place and the children involved, in a card with a photo
   carousel, full-screen photos, playable videos and iPhone **Live Photos**.
 - **Search and filters** by title, date range and category.
+- **Memories, "on this day"**: the milestones that turn a month (up to 11) or a whole year old today, told once when
+  you come in — or in a notification at 9:00 — and kept under the clock in the header.
+- **Notifications** on phones and computers (an iPhone too, with the app on the Home Screen): the day's memories, the
+  children's birthdays and each milestone someone else adds, as each person chooses.
 - **Administration** to add milestones (drag-and-drop uploads, cover framing, the order of a day's milestones),
   children, categories, colours, users and a trash bin.
 - **Import and export**: one ZIP with everything, original photos included, to move to another server or keep a copy.
 - **Spanish, English and Portuguese**, five colour themes with light and dark modes, and installable on a phone's home
   screen.
+- **What's new, in plain words**: after an update, everyone is told once what changed for them since their last visit;
+  the account menu keeps the list.
 - **Private and secure**: invitation-only sign-in with e-mail and password (Google optional), no public pages, metadata
   removed from photos and videos, strict security headers and a non-root container.
 
@@ -79,6 +81,12 @@ Every detail is in [docs/features.md](docs/features.md).
   <tr>
     <td align="center">Zoomed out to months</td>
     <td align="center">The milestone editor</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/memories.png" alt="Today's memories open from the clock in the header: a milestone of a month ago and one of ten months ago, each with its photo, date and child" width="50%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Today's memories</td>
   </tr>
 </table>
 

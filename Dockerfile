@@ -1,11 +1,11 @@
-FROM node:24-alpine AS frontend
+FROM node:25-alpine AS frontend
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
 
 FROM python:3.14-slim AS runtime
 ENV TZ=Europe/Madrid \

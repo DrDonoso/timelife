@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, TestInfo } from '@playwright/test'
-import { escapeRegExp, expect, expectInstallable, fixture, setPressed, test as base, waitForAnimations } from './support'
+import { escapeRegExp, expect, expectInstallable, fixture, setPressed, test as base, touchscreen, waitForAnimations } from './support'
 
 // The public demo (playwright.demo.config.ts): the static build with its in-browser API. Besides
 // each test's own checks, nothing may go wrong unnoticed: no uncaught error, no console error (the
@@ -76,6 +76,26 @@ test('can be installed as an app, with its icons @mobile', async ({ page }) => {
   await expectInstallable(page)
 })
 
+test("keeps what's new in the account menu, without interrupting the visit @mobile", async ({ page }, testInfo) => {
+  // The demo starts with nothing to catch up on: every note is marked as read, none is shown.
+  const saved = page.waitForRequest((request) => request.url().endsWith('/api/whats-new/seen') && request.method() === 'POST')
+  await page.goto('/c/emma')
+  await saved
+  await expect(timeline(page, 'Emma').getByRole('link').first()).toBeVisible()
+  const account = page.getByRole('button', { name: /^User menu: / })
+  await account.click()
+  const menu = page.getByRole('dialog', { name: 'User menu' })
+  // Notifications are for the real app: the demo offers none (its only service worker is its API).
+  await expect(menu.getByRole('group', { name: /notifications/i })).toHaveCount(0)
+  await menu.getByRole('button', { name: "What's new" }).click()
+  const dialog = page.getByRole('dialog', { name: "What's new" })
+  await expect(dialog.getByRole('heading', { name: "Now we tell you what's new", level: 5 })).toBeVisible()
+  await expectAccessible(page, testInfo)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(account).toBeFocused()
+})
+
 test('a milestone opens with its photos, also from a deep link @mobile', async ({ page }) => {
   await page.goto('/c/leo?q=first+steps')
   await eventLink(page, 'Leo', 'First steps').click()
@@ -87,6 +107,56 @@ test('a milestone opens with its photos, also from a deep link @mobile', async (
   // A reload asks the static host for /c/leo/e/<id>: the SPA fallback serves the app again.
   await page.reload()
   await expect(page.getByRole('dialog', { name: 'First steps' })).toBeVisible()
+})
+
+test("tells about the day's memories, and lists them by age @mobile", async ({ page }, testInfo) => {
+  // A day with two memories in the sample data: a month after Emma's "Rides her trike" (17 October)
+  // and ten months after Leo's "Rolls over" (17 January).
+  await page.clock.setFixedTime(new Date('2026-11-17T10:00:00Z'))
+  await page.goto('/c/emma')
+  const notice = notifications(page).getByRole('status').filter({ hasText: 'On this day, 1 month ago: “Rides her trike” and 1 more memory.' })
+  await expect(notice).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Memories (2 new today)' })).toBeVisible()
+  await notice.getByRole('button', { name: 'See' }).click()
+  const panel = page.getByRole('dialog', { name: 'Today’s memories' })
+  await expect(panel.getByRole('heading', { level: 3 })).toHaveText(['1 month ago', '10 months ago'])
+  await expectLoaded(panel.getByRole('link', { name: /^Rides her trike/ }).locator('img').first())
+  await expectAccessible(page, testInfo)
+
+  // Leo's opens over his timeline.
+  await panel.getByRole('link', { name: /^Rolls over/ }).click()
+  await expect(page).toHaveURL(/\/c\/leo\/e\/\d+\?zoom=events&focus=e\d+$/)
+  await expect(page.getByRole('dialog', { name: 'Rolls over' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Memories', exact: true, includeHidden: true })).toHaveCount(1)
+})
+
+test('a memory glides the line to it, and then the line follows the finger again @mobile', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'scrolling the line with a finger is the phone layout')
+  await page.clock.setFixedTime(new Date('2026-11-17T10:00:00Z'))
+  await page.goto('/all')
+  const family = page.getByRole('region', { name: 'Everyone’s timeline' })
+  await expect(family.getByRole('link').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Memories (2 new today)' }).click()
+  await page.getByRole('dialog', { name: 'Today’s memories' }).getByRole('link', { name: /^Rides her trike/ }).click()
+  const card = page.getByRole('dialog', { name: 'Rides her trike' })
+  await card.getByRole('button', { name: 'Close' }).click()
+  await expect(card).toBeHidden()
+  await expect(family.getByRole('link', { name: /^Rides her trike · / })).toBeInViewport()
+
+  // A finger scrolls the line back up, and nothing pulls it down to the memory again. The line
+  // scrolls inside the region (its only child that scrolls).
+  const scrolled = () => family.evaluate((region) => Math.max(0, ...Array.from(region.children, (child) => child.scrollTop)))
+  const box = await family.boundingBox()
+  expect(box, 'the timeline region').not.toBeNull()
+  if (!box) return
+  const x = box.x + box.width * 0.75
+  const before = await scrolled()
+  const finger = await touchscreen(page)
+  await finger.drag([x, box.y + box.height * 0.3], [x, box.y + box.height * 0.7])
+  await expect.poll(scrolled).toBeLessThan(before - 100)
+  await page.waitForTimeout(300)
+  expect(await scrolled()).toBeLessThan(before - 100)
+  await finger.detach()
 })
 
 test('shows everyone together, each child on their own line @mobile', async ({ page }, testInfo) => {

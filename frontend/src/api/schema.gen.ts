@@ -271,6 +271,16 @@ export interface LocationOut {
   name: string
 }
 
+export interface MemoriesOut {
+  announced_on: string | null
+  opened_on: string | null
+}
+
+export interface MemoriesSeenIn {
+  announced_on?: string | null
+  opened_on?: string | null
+}
+
 export interface OrderIn {
   ids: number[]
 }
@@ -294,6 +304,38 @@ export interface PasswordLoginIn {
 export interface PasswordResetIn {
   new_password: string
   token: string
+}
+
+export interface PushConfigOut {
+  public_key: string
+}
+
+export interface PushEndpointIn {
+  endpoint: string
+}
+
+export interface PushKeysIn {
+  auth: string
+  p256dh: string
+}
+
+export interface PushPreferencesIn {
+  birthdays?: boolean | null
+  memories?: boolean | null
+  milestones?: boolean | null
+}
+
+export interface PushPreferencesOut {
+  birthdays: boolean
+  memories: boolean
+  milestones: boolean
+}
+
+export interface PushSubscriptionIn {
+  endpoint: string
+  keys: PushKeysIn
+  locale: 'es' | 'en' | 'pt'
+  time_zone?: string | null
 }
 
 export interface SessionOut {
@@ -419,6 +461,14 @@ export interface ValidationError {
 export interface VersionOut {
   build_date: string
   version: string
+}
+
+export interface WhatsNewOut {
+  seen: string[] | null
+}
+
+export interface WhatsNewSeenIn {
+  ids: string[]
 }
 
 export interface YearColorIn {

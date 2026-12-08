@@ -28,6 +28,8 @@ TABLES = {
     "event_categories",
     "year_colors",
     "app_settings",
+    "push_subscriptions",
+    "milestone_notifications",
 }
 
 
@@ -347,3 +349,144 @@ def test_sqlite_portuguese_migration_names_categories_and_keeps_ids(tmp_path: Pa
     assert "CONSTRAINT uq_children_slug UNIQUE" in ddl
     assert rows[:-1] == children and rows[-1][:3] == (5, "eva", "eva")
     assert sqlite_links(path) == links
+
+
+def test_sqlite_whats_new_migration_marks_existing_users_and_keeps_ids(tmp_path: Path) -> None:
+    # 0007 adds users.whats_new_seen in place: an empty list for existing users (they read the
+    # notes of this version once), NULL for new ones. Its rollback rebuilds users keeping
+    # AUTOINCREMENT and the counter (no id is reused).
+    path = tmp_path / "whats_new.db"
+    migrate(sqlite_url(path), "0006")
+    sqlite_run(
+        path,
+        *(INSERT_USER.format(email) for email in ("ana@x.es", "luis@x.es", "eva@x.es")),
+        "DELETE FROM users WHERE id = 3",
+    )
+
+    migrate(sqlite_url(path))
+    sqlite_run(path, INSERT_USER.format("sol@x.es"))
+    ddl, rows = sqlite_table(path, "users", ("id", "email", "whats_new_seen"))
+    assert "AUTOINCREMENT" in ddl and "whats_new_seen JSON" in ddl
+    assert rows == [(1, "ana@x.es", "[]"), (2, "luis@x.es", "[]"), (4, "sol@x.es", None)]
+
+    sqlite_run(path, "DELETE FROM users WHERE id = 4")
+    migrate(sqlite_url(path), "0006", command="downgrade")
+    sqlite_run(path, INSERT_USER.format("noa@x.es"))
+    ddl, rows = sqlite_table(path, "users", ("id", "email", "whats_new_seen"))
+    assert "AUTOINCREMENT" in ddl and "whats_new_seen" not in ddl
+    assert rows == [(1, "ana@x.es"), (2, "luis@x.es"), (5, "noa@x.es")]
+
+
+def test_sqlite_memories_migration_keeps_users_and_ids(tmp_path: Path) -> None:
+    # 0008 adds the memories' days in place (NULL: never told), and its rollback rebuilds users
+    # keeping AUTOINCREMENT and the counter (no id is reused).
+    path = tmp_path / "memories.db"
+    columns = ("id", "email", "whats_new_seen", "memories_announced_on", "memories_opened_on")
+    migrate(sqlite_url(path), "0007")
+    sqlite_run(
+        path,
+        *(INSERT_USER.format(email) for email in ("ana@x.es", "luis@x.es", "eva@x.es")),
+        "DELETE FROM users WHERE id = 3",
+    )
+
+    migrate(sqlite_url(path))
+    sqlite_run(
+        path,
+        "UPDATE users SET memories_announced_on = '2026-11-17' WHERE id = 2",
+        INSERT_USER.format("sol@x.es"),
+    )
+    ddl, rows = sqlite_table(path, "users", columns)
+    assert "memories_announced_on DATE" in ddl and "memories_opened_on DATE" in ddl
+    assert rows == [
+        (1, "ana@x.es", None, None, None),
+        (2, "luis@x.es", None, "2026-11-17", None),
+        (4, "sol@x.es", None, None, None),
+    ]
+
+    sqlite_run(path, "DELETE FROM users WHERE id = 4")
+    migrate(sqlite_url(path), "0007", command="downgrade")
+    sqlite_run(path, INSERT_USER.format("noa@x.es"))
+    ddl, rows = sqlite_table(path, "users", columns)
+    assert "AUTOINCREMENT" in ddl and "memories_" not in ddl
+    assert rows == [(1, "ana@x.es", None), (2, "luis@x.es", None), (5, "noa@x.es", None)]
+
+def test_sqlite_notification_choices_migration_keeps_users_and_ids(tmp_path: Path) -> None:
+    # 0010 adds the notifications each user wants in place (all of them, for existing and new
+    # users alike), and its rollback rebuilds users keeping AUTOINCREMENT and the counter (no id
+    # is reused).
+    path = tmp_path / "notification_choices.db"
+    columns = ("id", "email", "notify_memories", "notify_milestones")
+    migrate(sqlite_url(path), "0009")
+    sqlite_run(
+        path,
+        *(INSERT_USER.format(email) for email in ("ana@x.es", "luis@x.es", "eva@x.es")),
+        "DELETE FROM users WHERE id = 3",
+    )
+
+    migrate(sqlite_url(path))
+    sqlite_run(
+        path,
+        "UPDATE users SET notify_milestones = 0 WHERE id = 2",
+        INSERT_USER.format("sol@x.es"),
+    )
+    ddl, rows = sqlite_table(path, "users", columns)
+    assert "AUTOINCREMENT" in ddl
+    assert rows == [(1, "ana@x.es", 1, 1), (2, "luis@x.es", 1, 0), (4, "sol@x.es", 1, 1)]
+
+    sqlite_run(path, "DELETE FROM users WHERE id = 4")
+    migrate(sqlite_url(path), "0009", command="downgrade")
+    sqlite_run(path, INSERT_USER.format("noa@x.es"))
+    ddl, rows = sqlite_table(path, "users", columns)
+    assert "AUTOINCREMENT" in ddl and "notify_" not in ddl
+    assert rows == [(1, "ana@x.es"), (2, "luis@x.es"), (5, "noa@x.es")]
+
+
+INSERT_DEVICE = (
+    "INSERT INTO push_subscriptions (user_id, auth_version, session_hash, endpoint, p256dh, auth,"
+    " origin, locale, time_zone, created_at, updated_at) VALUES ({0}, 1, 'session', '{1}', 'key',"
+    " 'secret', 'https://x.es', 'es', 'Europe/Madrid', '2025-01-01 10:00:00',"
+    " '2025-01-01 10:00:00')"
+)
+
+
+async def test_sqlite_birthdays_migration_keeps_users_devices_and_ids(tmp_path: Path) -> None:
+    # 0011 adds the choice of birthdays in place (on, for existing and new users alike) and the
+    # last day each device was told about them; its rollback rebuilds both tables, keeping the
+    # AUTOINCREMENT and the counter of users (no id is reused), the devices and their constraints.
+    path = tmp_path / "birthdays.db"
+    users = ("id", "email", "notify_birthdays")
+    devices = ("id", "user_id", "birthdays_notified_on")
+    migrate(sqlite_url(path), "0010")
+    sqlite_run(
+        path,
+        *(INSERT_USER.format(email) for email in ("ana@x.es", "luis@x.es", "eva@x.es")),
+        "DELETE FROM users WHERE id = 3",
+        INSERT_DEVICE.format(2, "https://web.push.apple.com/luis"),
+    )
+
+    migrate(sqlite_url(path))
+    sqlite_run(
+        path,
+        "UPDATE users SET notify_birthdays = 0 WHERE id = 2",
+        "UPDATE push_subscriptions SET birthdays_notified_on = '2026-11-20'",
+        INSERT_USER.format("sol@x.es"),
+    )
+    ddl, rows = sqlite_table(path, "users", users)
+    assert "AUTOINCREMENT" in ddl
+    assert rows == [(1, "ana@x.es", 1), (2, "luis@x.es", 0), (4, "sol@x.es", 1)]
+    assert sqlite_table(path, "push_subscriptions", devices)[1] == [(1, 2, "2026-11-20")]
+
+    sqlite_run(path, "DELETE FROM users WHERE id = 4")
+    migrate(sqlite_url(path), "0010", command="downgrade")
+    sqlite_run(path, INSERT_USER.format("noa@x.es"))
+    ddl, rows = sqlite_table(path, "users", users)
+    assert "AUTOINCREMENT" in ddl and "notify_birthdays" not in ddl
+    assert rows == [(1, "ana@x.es"), (2, "luis@x.es"), (5, "noa@x.es")]
+    ddl, rows = sqlite_table(path, "push_subscriptions", devices)
+    assert "ck_push_subscriptions_locale" in ddl and "birthdays_notified_on" not in ddl
+    assert rows == [(1, 2)]
+    # Upgraded again, it matches the models (the rebuilt tables kept their indexes and keys).
+    migrate(sqlite_url(path))
+    tables, differences = await inspect_database(sqlite_url(path))
+    assert tables == TABLES
+    assert differences == []

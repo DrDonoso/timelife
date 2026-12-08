@@ -8,6 +8,8 @@ flowchart LR
     app --> media[("volume media<br/>/app/data/media")]
     app -. "OpenID Connect (optional)" .-> google["Google"]
     app -. "SMTP (optional)" .-> smtp["Mail server"]
+    app -. "Web Push (when a device asks)" .-> push["Push services<br/>Apple · Google · Mozilla · Microsoft"]
+    push -.-> browser
 ```
 
 - **One image, one process.** `drdonoso/timelife` runs Uvicorn on port 7779 and serves the JSON API (`/api/...`),
@@ -38,6 +40,26 @@ flowchart LR
 - **Startup** (`docker-entrypoint.sh`): `alembic upgrade head` → `python -m timelife.seed` (idempotent: default
   categories) → Uvicorn with proxy-header support. `/health` checks database access and drives the Docker
   healthcheck; `/api/version` reports the image version and build date.
+- **What's new**: the notes about changes people will notice ship with the interface (`frontend/src/whatsNew/notes/`,
+  loaded after the page) and the database only keeps which ones each user has read (`/api/whats-new`), so every
+  version tells each person, once, what changed since their last visit, without contacting anyone.
+- **Memories**: the interface finds the day's memories (milestones that turn 1 to 11 months or whole years old) in the
+  family timeline, on the device's calendar; the database only keeps, per user, the last day they were told about
+  them and the last day they looked at them (`/api/memories`), so each person hears about them once a day on any
+  device. The family timeline is only fetched for them until they have been looked at that day.
+- **Notifications** (Web Push: RFC 8030, 8291 and 8292, no third-party library or account): a device that turns them
+  on (`/api/push`) leaves its push address and keys, its language and time zone, tied to its session (signing out
+  deletes it; a new password or a disabled account pauses it until the device signs in again; the app registers it
+  again each time it opens), and each person chooses which ones they want (`/api/push/preferences`). A task in the app
+  process does a round every minute: the devices that have reached 9:00 of their day (until 21:00) get that day's
+  memories, which it finds itself with the interface's rules, and the children's birthdays (`children.birth_date`,
+  counted the same way: whole years, or months during the first year); and the milestones added since the last round,
+  queued in the same transaction for every device of everybody else (`milestone_notifications`), go out to them, one
+  message each. Every message is encrypted for its device and signed with a VAPID key derived from `AUTH_SECRET`, and
+  only sent to the push services of Apple, Google, Mozilla and Microsoft (no redirects; their addresses are never
+  logged). The message is a declarative one (`"web_push": 8030`): Safari on iOS 18.4+ shows it by itself; elsewhere
+  the service worker `/sw.js` (no fetch handler, no cache) shows it and opens its page. Run a single Uvicorn worker,
+  as the container does, or each worker would send them.
 
 ## Technology
 
@@ -46,7 +68,7 @@ flowchart LR
 | Backend | Python 3.14, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, asyncpg, Pillow + pillow-heif, FFmpeg, PyJWT |
 | Frontend | React 19, TypeScript 7, Vite 8, React Router 8, TanStack Query, React Aria Components, Motion, Tabler Icons |
 | Database | PostgreSQL 18 (SQLite for development and tests) |
-| Packaging | uv 0.11.32, npm, multi-stage Docker build (`node:24-alpine` → `python:3.14-slim`), non-root user `app` (uid 1000) |
+| Packaging | uv 0.13.10, npm, multi-stage Docker build (`node:24-alpine` → `python:3.14-slim`), non-root user `app` (uid 1000) |
 
 ## Repository layout
 
@@ -55,6 +77,7 @@ src/timelife/              FastAPI backend: settings, models, routers, media pro
 alembic/                   database migrations (run automatically when the container starts)
 tests/                     backend tests (pytest)
 scripts/export_openapi.py  exports the API contract to frontend/src/api/openapi.json
+scripts/release_notes.py   the "What's new" section of each GitHub release, from the notes added since the previous one
 frontend/                  React + Vite single-page app (src/), its static public demo (src/demo/), Playwright tests (e2e/)
 docs/                      these guides and the screenshots (docs/images/, made by `npm run gen:screenshots`)
 Dockerfile, docker-entrypoint.sh, docker-compose.yml, docker-compose.local.yml, .github/workflows/

@@ -1,4 +1,4 @@
-import { IconKey, IconLogout, IconRefresh, IconSettings, IconTimeline } from '@tabler/icons-react'
+import { IconKey, IconLogout, IconRefresh, IconSettings, IconSparkles, IconTimeline } from '@tabler/icons-react'
 import { useId, useState } from 'react'
 import { Button as AriaButton, Dialog, DialogTrigger, Link, Popover } from 'react-aria-components'
 import { useNavigate } from 'react-router'
@@ -12,7 +12,10 @@ import { useTheme } from '../contexts/ThemeContext'
 import { useToast } from '../contexts/ToastContext'
 import { IS_DEMO } from '../demo/config'
 import { useErrorMessage, useI18n } from '../i18n'
+import { NotificationChoices } from '../push/NotificationChoices'
+import { PushSettings } from '../push/PushSettings'
 import { browserNavigation } from '../utils/navigation'
+import { useWhatsNewMenu } from '../whatsNew/WhatsNewLayout'
 import { LanguageList } from './LanguageMenu'
 import { ModeSegmented, PalettePicker } from './ThemeMenu'
 import styles from './UserMenu.module.css'
@@ -58,15 +61,17 @@ function Preferences() {
   )
 }
 
-/** Avatar button opening the account panel: identity, admin/timeline link, preferences, password, sign out (demo: reset). */
+/** Avatar button opening the account panel: identity, preferences, this device's notifications (and which ones arrive), admin/timeline link, what's new, password, sign out (demo: reset). */
 export function UserMenu({ context = 'app', showPreferences = false }: UserMenuProps) {
   const { t } = useI18n()
   const auth = useAuth()
   const toast = useToast()
   const errorMessage = useErrorMessage()
   const navigate = useNavigate()
+  const whatsNew = useWhatsNewMenu()
   const [signingOut, setSigningOut] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
+  const [choosingNotifications, setChoosingNotifications] = useState(false)
   if (!auth.user) return null
   const { user } = auth
   const displayName = user.name || user.email
@@ -105,6 +110,13 @@ export function UserMenu({ context = 'app', showPreferences = false }: UserMenuP
 
                 {showPreferences && <Preferences />}
 
+                <PushSettings
+                  onChoose={() => {
+                    close()
+                    setChoosingNotifications(true)
+                  }}
+                />
+
                 <div className={styles.links}>
                   {context === 'app' && auth.isAdmin && (
                     <Link href="/admin" className={styles.link} onPress={close}>
@@ -117,6 +129,18 @@ export function UserMenu({ context = 'app', showPreferences = false }: UserMenuP
                       <IconTimeline size={18} aria-hidden="true" />
                       {t('shell.userMenu.timeline')}
                     </Link>
+                  )}
+                  {whatsNew && (
+                    <AriaButton
+                      className={cx(styles.link, styles.linkButton)}
+                      onPress={() => {
+                        close()
+                        whatsNew.openAll()
+                      }}
+                    >
+                      <IconSparkles size={18} aria-hidden="true" />
+                      {t('shell.userMenu.whatsNew')}
+                    </AriaButton>
                   )}
                   {canChangePassword && (
                     <AriaButton
@@ -153,6 +177,7 @@ export function UserMenu({ context = 'app', showPreferences = false }: UserMenuP
         </Popover>
       </DialogTrigger>
       {canChangePassword && <ChangePasswordDialog isOpen={changingPassword} onOpenChange={setChangingPassword} />}
+      <NotificationChoices isOpen={choosingNotifications} onOpenChange={setChoosingNotifications} />
     </>
   )
 }

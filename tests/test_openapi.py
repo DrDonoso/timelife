@@ -14,7 +14,9 @@ SCHEMA_NAMES = {
     "CategoryIn", "EventImageIn", "EventIn", "EventUpdateIn", "EventOut", "EventSummaryOut",
     "EventPageOut", "DayOrderIn", "TrashItemOut", "TimelineCoverOut", "TimelineEventOut",
     "TimelineOut", "YearColorOut", "AppearanceOut", "YearColorIn", "SettingsIn", "ImageCrop",
-    "LocationOut",
+    "LocationOut", "WhatsNewOut", "WhatsNewSeenIn", "MemoriesOut", "MemoriesSeenIn",
+    "PushConfigOut", "PushKeysIn", "PushSubscriptionIn", "PushEndpointIn", "PushPreferencesOut",
+    "PushPreferencesIn",
 }
 
 # (method, path) → (success status, request schema, response schema); "[X]" means a list of X.
@@ -68,6 +70,15 @@ ENDPOINTS: dict[tuple[str, str], tuple[str, str | None, str | None]] = {
     ("put", "/api/admin/year-colors/{year}"): ("200", "YearColorIn", "AppearanceOut"),
     ("delete", "/api/admin/year-colors/{year}"): ("200", None, "AppearanceOut"),
     ("put", "/api/admin/settings"): ("200", "SettingsIn", "AppearanceOut"),
+    ("get", "/api/whats-new"): ("200", None, "WhatsNewOut"),
+    ("post", "/api/whats-new/seen"): ("200", "WhatsNewSeenIn", "WhatsNewOut"),
+    ("get", "/api/memories"): ("200", None, "MemoriesOut"),
+    ("post", "/api/memories/seen"): ("200", "MemoriesSeenIn", "MemoriesOut"),
+    ("get", "/api/push"): ("200", None, "PushConfigOut"),
+    ("put", "/api/push/subscription"): ("204", "PushSubscriptionIn", None),
+    ("post", "/api/push/unsubscribe"): ("204", "PushEndpointIn", None),
+    ("get", "/api/push/preferences"): ("200", None, "PushPreferencesOut"),
+    ("patch", "/api/push/preferences"): ("200", "PushPreferencesIn", "PushPreferencesOut"),
 }
 
 

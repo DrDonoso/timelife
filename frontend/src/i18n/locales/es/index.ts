@@ -14,9 +14,12 @@ import { components } from './components'
 import { demo } from './demo'
 import { detail } from './detail'
 import { errors } from './errors'
+import { memories } from './memories'
+import { push } from './push'
 import { search } from './search'
 import { shell } from './shell'
 import { timeline } from './timeline'
+import { whatsNew } from './whatsNew'
 
 export const es = {
   common,
@@ -36,4 +39,7 @@ export const es = {
   adminUsers,
   adminBackup,
   demo,
+  whatsNew,
+  memories,
+  push,
 }

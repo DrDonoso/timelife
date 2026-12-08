@@ -17,6 +17,7 @@ from sqlalchemy import (
     Uuid,
     event,
     false,
+    true,
 )
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -25,6 +26,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from . import crops
 
 UserRole = Literal["admin", "viewer"]
+Locale = Literal["es", "en", "pt"]
 ImagePurpose = Literal["event", "avatar", "background"]
 MediaKind = Literal["image", "video"]
 VideoStatus = Literal["processing", "ready", "failed"]
@@ -104,6 +106,18 @@ class User(Base):
     )
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_login_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # Ids of the "what's new" notes the user has read (see ``whats_new``); NULL until the
+    # interface records them for the first time.
+    whats_new_seen: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
+    # Memories ("on this day", see ``memories``): the last day the user was told about them and
+    # the last day they looked at them, on their device's calendar; NULL: never.
+    memories_announced_on: Mapped[dt.date | None] = mapped_column(Date)
+    memories_opened_on: Mapped[dt.date | None] = mapped_column(Date)
+    # The notifications the user wants on the devices that have them on (see ``push``): each
+    # day's memories, the milestones other people add and the children's birthdays.
+    notify_memories: Mapped[bool] = mapped_column(default=True, server_default=true())
+    notify_milestones: Mapped[bool] = mapped_column(default=True, server_default=true())
+    notify_birthdays: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     @property
     def google_linked(self) -> bool:
@@ -121,6 +135,55 @@ class UserSession(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     auth_version: Mapped[int]
     expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PushSubscription(Base):
+    """A browser or installed app that asked for notifications (see ``push``): where its push
+    service delivers them, the keys to encrypt them, and what is needed to write and time them."""
+
+    __tablename__ = "push_subscriptions"
+    __table_args__ = (CheckConstraint("locale IN ('es', 'en', 'pt')", name="locale"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # The user's ``auth_version`` when it registered: a password change, a new role or a disabled
+    # account stops the notifications until the device signs in again (and registers again).
+    auth_version: Mapped[int]
+    # The session (its ``token_hash``) of the device: signing out there stops them.
+    session_hash: Mapped[str] = mapped_column(String(64), index=True)
+    # The push service address the browser gave (``webpush.PUSH_SERVICES`` only).
+    endpoint: Mapped[str] = mapped_column(String(2048), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(100))
+    auth: Mapped[str] = mapped_column(String(40))
+    # The public origin the device uses: the links of its notifications.
+    origin: Mapped[str] = mapped_column(String(255))
+    locale: Mapped[Locale] = mapped_column(String(2))
+    # IANA time zone of the device: the memories of its day, told in its morning.
+    time_zone: Mapped[str] = mapped_column(String(64))
+    # The last day (on the device's calendar) its memories were dealt with: told, or nothing to
+    # tell. NULL: never.
+    memories_notified_on: Mapped[dt.date | None] = mapped_column(Date)
+    # The same for the children's birthdays.
+    birthdays_notified_on: Mapped[dt.date | None] = mapped_column(Date)
+    # Notifications in a row its push service refused; forgotten after a few.
+    failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MilestoneNotification(Base):
+    """A new milestone a device is still to be told about (see ``push``): queued when someone
+    adds it, for the devices of everybody else; gone once told, or after a day."""
+
+    __tablename__ = "milestone_notifications"
+
+    subscription_id: Mapped[int] = mapped_column(
+        ForeignKey("push_subscriptions.id", ondelete="CASCADE"), primary_key=True
+    )
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("events.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
