@@ -14,7 +14,7 @@ export const search = {
   },
   toggle: {
     label: 'Filtros',
-    active: { one: 'Filtros ({count} activo)', other: 'Filtros ({count} activos)' },
+    active: { one: 'Filtros · {count} activo', other: 'Filtros · {count} activos' },
   },
   panel: {
     title: 'Filtros',

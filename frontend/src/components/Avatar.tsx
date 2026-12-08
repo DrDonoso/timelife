@@ -77,9 +77,7 @@ export function Avatar({ name, image, size = 'md', decorative = false, ring = fa
           onError={() => setFailedUrl(image.thumb_url)}
         />
       ) : (
-        <span className={styles.letters} aria-hidden="true">
-          {initialsOf(name)}
-        </span>
+        <span className={styles.letters} data-initials={initialsOf(name)} aria-hidden="true" />
       )}
     </span>
   )
@@ -118,9 +116,12 @@ export function AvatarGroup({ people, max = 3, size = 'sm', label, className }: 
         <Avatar key={person.id ?? `${person.name}-${index}`} name={person.name} image={person.image} size={pixels} decorative ring />
       ))}
       {hidden > 0 && (
-        <span className={styles.more} aria-hidden="true" title={t('components.avatarGroup.more', { count: hidden })}>
-          +{hidden}
-        </span>
+        <span
+          className={styles.more}
+          data-more={`+${hidden}`}
+          aria-hidden="true"
+          title={t('components.avatarGroup.more', { count: hidden })}
+        />
       )}
     </span>
   )

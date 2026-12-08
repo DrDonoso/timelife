@@ -16,7 +16,7 @@ export const search: Messages<typeof source> = {
   },
   toggle: {
     label: 'Filters',
-    active: { one: 'Filters ({count} active)', other: 'Filters ({count} active)' },
+    active: { one: 'Filters · {count} active', other: 'Filters · {count} active' },
   },
   panel: {
     title: 'Filters',

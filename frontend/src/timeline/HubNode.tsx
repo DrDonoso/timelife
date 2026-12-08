@@ -85,7 +85,7 @@ export function HubNode({
 
   const content = (
     <>
-      <span className={styles.disc}>
+      <span className={styles.disc} aria-hidden="true">
         <span className={styles.name}>{name}</span>
       </span>
       <span className={styles.count} aria-hidden="true">
@@ -107,8 +107,9 @@ export function HubNode({
 
   if (onActivate && !decorative) {
     return (
-      <button {...shared} ref={ref} type="button" aria-label={label} tabIndex={tabIndex} onClick={onActivate}>
+      <button {...shared} ref={ref} type="button" tabIndex={tabIndex} onClick={onActivate}>
         {content}
+        <span className="visually-hidden">{label}</span>
       </button>
     )
   }

@@ -53,12 +53,14 @@ async function expectHubCounts(region: Locator, expected: Map<string, number>): 
   const hubs = region.getByRole('list').getByRole('button')
   await expect(hubs.first()).toBeVisible()
   await expect(async () => {
-    const labels = await hubs.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label') ?? ''))
+    const labels = await hubs.evaluateAll((buttons) =>
+      buttons.map((button) => button.querySelector('.visually-hidden')?.textContent ?? ''),
+    )
     expect(labels.length).toBeGreaterThan(0)
     const shown = new Map(labels.map(parseHub))
     for (const [key, count] of shown) expect(count, `hub ${key}`).toBe(expected.get(key))
   }).toPass()
-  const [key, count] = parseHub((await hubs.first().getAttribute('aria-label')) ?? '')
+  const [key, count] = parseHub((await hubs.first().locator('.visually-hidden').textContent()) ?? '')
   expect(count).toBe(expected.get(key))
   // The count badge next to the number (the last match: the badge follows the number).
   await expect(hubs.first().getByText(String(count), { exact: true }).last()).toBeVisible()
@@ -488,11 +490,11 @@ test('category filters narrow the timeline and count as active filters', async (
     await panel.getByRole('button', { name: `Ver ${hitos(both.length)}` }).click()
   } else {
     // The desktop panel floats over the timeline without hiding the header.
-    await expect(page.getByRole('button', { name: 'Filtros (2 activos)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Filtros · 2 activos' })).toBeVisible()
     await panel.getByRole('button', { name: 'Cerrar filtros' }).click()
   }
   await expect(panel).toBeHidden()
-  const toggle = page.getByRole('button', { name: 'Filtros (2 activos)' })
+  const toggle = page.getByRole('button', { name: 'Filtros · 2 activos' })
   await expect(toggle).toBeVisible()
   await expect(toggle.getByText('2', { exact: true })).toBeVisible()
 
@@ -529,7 +531,7 @@ test('a typed date range narrows the timeline to that period', async ({ page, is
   if (isMobile) await panel.getByRole('button', { name: `Ver ${hitos(inYear.length)}` }).click()
   else await panel.getByRole('button', { name: 'Cerrar filtros' }).click()
   await expect(panel).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Filtros (1 activo)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Filtros · 1 activo' })).toBeVisible()
   // Only that year's months remain, with their counts.
   const months = countBy(inYear, monthOf)
   const region = timelineRegion(page, child.name)
@@ -602,8 +604,7 @@ test('the interface can be switched to English and to Portuguese', async ({ page
   const newest = events[0]
   const newestCategories = newest.category_ids.map((id) => categories.find((category) => category.id === id))
   const names = newestCategories.map((category) => category?.name_en)
-  await expect(region.getByRole('link', { name: `${newest.title} · ` }).first()).toHaveAttribute(
-    'aria-label',
+  await expect(region.getByRole('link', { name: `${newest.title} · ` }).first()).toHaveAccessibleName(
     new RegExp(` · ${escapeRegExp(names.join(', '))}$`),
   )
 
@@ -622,8 +623,7 @@ test('the interface can be switched to English and to Portuguese', async ({ page
   if (!isMobile) await expect(page.getByRole('combobox', { name: 'Pesquisar marcos' })).toBeVisible()
   // A category without a Portuguese name shows its Spanish one.
   const namesPt = newestCategories.map((category) => category?.name_pt.trim() || category?.name_es)
-  await expect(portuguese.getByRole('link', { name: `${newest.title} · ` }).first()).toHaveAttribute(
-    'aria-label',
+  await expect(portuguese.getByRole('link', { name: `${newest.title} · ` }).first()).toHaveAccessibleName(
     new RegExp(` · ${escapeRegExp(namesPt.join(', '))}$`),
   )
 

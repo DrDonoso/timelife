@@ -78,7 +78,8 @@ describe('TimelineLanes', () => {
     expect(lines).toEqual(THEMES.sunset.lanes.slice(0, 2))
     expect(avatars).toEqual(lines)
     // Initials avatars (decorative: the milestones say whose they are).
-    expect(container.textContent).toBe('EL')
+    const initials = [...container.querySelectorAll<HTMLElement>('[data-initials]')].map((el) => el.dataset.initials).join('')
+    expect(initials).toBe('EL')
   })
 
   it("paints a child's own colour instead of the automatic one", () => {

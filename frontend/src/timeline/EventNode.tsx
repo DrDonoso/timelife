@@ -101,10 +101,10 @@ export function EventNode({
 
   const content = (
     <>
-      <span className={styles.label} title={title}>
+      <span className={styles.label} title={title} aria-hidden="true">
         <span className={styles.labelText}>{title}</span>
       </span>
-      <span className={styles.circle} data-circle="">
+      <span className={styles.circle} data-circle="" aria-hidden="true">
         <span className={styles.ring} />
         <span className={styles.photo}>
           {showPhoto ? (
@@ -132,7 +132,9 @@ export function EventNode({
           </span>
         )}
       </span>
-      <span className={styles.date}>{formatDate(date, 'dayMonth')}</span>
+      <span className={styles.date} aria-hidden="true">
+        {formatDate(date, 'dayMonth')}
+      </span>
     </>
   )
 
@@ -146,8 +148,9 @@ export function EventNode({
 
   if (href && !decorative) {
     return (
-      <a {...shared} ref={ref} href={href} aria-label={label} tabIndex={tabIndex} draggable={false} onClick={onOpen}>
+      <a {...shared} ref={ref} href={href} tabIndex={tabIndex} draggable={false} onClick={onOpen}>
         {content}
+        <span className="visually-hidden">{label}</span>
       </a>
     )
   }

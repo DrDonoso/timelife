@@ -162,7 +162,7 @@ export const adminEvents: Messages<typeof source> = {
     videoNameDescription: 'Aparece como título do vídeo.',
     nameRequired: 'Escreve um nome.',
     retry: 'Tentar novamente',
-    retryLabel: 'Tentar carregar «{name}» novamente',
+    retryLabel: 'Tentar novamente carregar «{name}»',
     queued: 'Em espera',
     progress: 'A carregar «{name}»',
     busy: 'Servidor ocupado, a tentar novamente…',

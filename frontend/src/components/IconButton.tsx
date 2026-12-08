@@ -17,7 +17,7 @@ const ICON_SIZES: Record<IconButtonSize, number> = { sm: 16, md: 20, lg: 22 }
 
 export interface IconButtonProps
   extends Omit<AriaButtonProps, 'children' | 'className' | 'aria-label' | 'isPending'> {
-  /** Accessible name, also shown as the tooltip. Include any state (e.g. "Filtros (2 activos)"). */
+  /** Accessible name, also shown as the tooltip. Include any state (e.g. "Filtros · 2 activos"). */
   label: string
   icon: IconSource
   /** `overlay` = translucent dark button for media (carousels). Default `ghost`. */

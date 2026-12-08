@@ -63,7 +63,7 @@ describe('memories', () => {
 
     expect(await findNotice('Tal día como hoy, hace 1 mes: «Primeras palabras» y 1 recuerdo más.')).toBeInTheDocument()
     expect(saved).toEqual([{ announced_on: '2026-11-17' }])
-    const button = screen.getByRole('button', { name: 'Recuerdos (2 nuevos hoy)' })
+    const button = screen.getByRole('button', { name: 'Recuerdos · 2 nuevos hoy' })
 
     // With several, «Ver» opens the panel of the header button.
     await user.click(screen.getByRole('button', { name: 'Ver' }))
@@ -115,7 +115,7 @@ describe('memories', () => {
   it('only counts them once told today, and not at all once looked at', async () => {
     const saved = signedIn([FIRST_WORDS, FIRST_STEPS], { announced_on: '2026-11-17', opened_on: '2026-11-16' })
     renderApp('/c/ana')
-    expect(await screen.findByRole('button', { name: 'Recuerdos (2 nuevos hoy)' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Recuerdos · 2 nuevos hoy' })).toBeInTheDocument()
     await afterTheDelay()
     noNotice()
     expect(saved).toEqual([])
@@ -177,7 +177,7 @@ describe('memories opened from their notification', () => {
 
     await waitFor(() => expect(setAppBadge).toHaveBeenCalledWith(2))
     expect(clearAppBadge).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Recuerdos (2 nuevos hoy)' }))
+    await user.click(screen.getByRole('button', { name: 'Recuerdos · 2 nuevos hoy' }))
     await waitFor(() => expect(clearAppBadge).toHaveBeenCalled())
   })
 })

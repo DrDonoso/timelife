@@ -16,12 +16,12 @@ describe('AdminLayout', () => {
     renderWithProviders(<AdminLayout />, { route: '/admin' })
     expect(await screen.findByRole('navigation', { name: 'Secciones' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Idioma: Español' }))
-    const menu = await screen.findByRole('menu', { name: 'Idioma: Español' })
+    await user.click(screen.getByRole('button', { name: 'Idioma: Español · ES' }))
+    const menu = await screen.findByRole('menu', { name: 'Idioma: Español · ES' })
     await user.click(within(menu).getByRole('menuitemradio', { name: 'English' }))
     expect(await screen.findByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
-    expect(screen.getByRole('button', { name: 'Language: English' })).toHaveTextContent('EN')
+    expect(screen.getByRole('button', { name: 'Language: English · EN' })).toHaveTextContent('EN')
   })
 
   it('phone: the languages are listed in the account panel', async () => {

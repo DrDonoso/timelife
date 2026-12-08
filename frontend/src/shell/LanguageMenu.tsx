@@ -18,13 +18,14 @@ function isLang(value: Key | undefined): value is Lang {
 export function LanguageMenu() {
   const { t, lang, setLang } = useI18n()
   const label = t('shell.languageMenu', { language: t(`common.language.${lang}`) })
+  const code = lang.toUpperCase()
   return (
     <MenuTrigger>
       <TooltipTrigger delay={600} closeDelay={80}>
-        <AriaButton aria-label={label} className={styles.trigger}>
+        <AriaButton aria-label={`${label} · ${code}`} className={styles.trigger}>
           {renderIcon(IconLanguage, 20)}
-          {/* The accessible name already says it ("Idioma: Español"). */}
-          <span aria-hidden="true">{lang.toUpperCase()}</span>
+          {/* Included in the accessible name for voice control (WCAG 2.5.3); hidden here so screen readers don't repeat it. */}
+          <span aria-hidden="true">{code}</span>
         </AriaButton>
         <Tooltip placement="bottom">{label}</Tooltip>
       </TooltipTrigger>

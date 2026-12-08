@@ -3,6 +3,7 @@ import type { admin as source } from '../es/admin'
 
 export const admin: Messages<typeof source> = {
   title: 'Administration',
+  home: 'Timelife, administration',
   nav: {
     label: 'Sections',
     events: 'Events',

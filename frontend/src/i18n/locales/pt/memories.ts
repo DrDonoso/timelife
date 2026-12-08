@@ -4,7 +4,7 @@ import type { memories as source } from '../es/memories'
 export const memories: Messages<typeof source> = {
   button: {
     label: 'Memórias',
-    unseen: { one: 'Memórias ({count} nova hoje)', other: 'Memórias ({count} novas hoje)' },
+    unseen: { one: 'Memórias · {count} nova hoje', other: 'Memórias · {count} novas hoje' },
   },
   title: 'Memórias de hoje',
   loading: 'À procura de memórias…',
