@@ -1,0 +1,18 @@
+{
+  "kind": "improved",
+  "audience": "admins",
+  "icon": "gift",
+  "link": "/admin/yearbook",
+  "es": {
+    "title": "Hojea el libro del año antes de imprimirlo",
+    "body": "Cada recuerdo empieza en su propia página y las notas largas continúan en la siguiente. Si cambias el año o los protagonistas, se conservan los hitos que encajan y se desactivan las notas y los lugares."
+  },
+  "en": {
+    "title": "Turn the pages of your yearbook before printing",
+    "body": "Each memory starts on its own page and long notes continue on the next. Changing the year or children keeps matching milestones and switches notes and places off again."
+  },
+  "pt": {
+    "title": "Folheia o livro do ano antes de o imprimires",
+    "body": "Cada recordação começa numa página própria e as notas longas continuam na seguinte. Se mudares o ano ou os protagonistas, manténs os marcos que ainda correspondem à tua seleção e as notas e os locais voltam a ficar desativados."
+  }
+}

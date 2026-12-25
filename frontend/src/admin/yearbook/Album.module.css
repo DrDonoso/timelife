@@ -1,0 +1,286 @@
+.book {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: min(100%, 350px, 46svh);
+  padding: 5px 6px 7px;
+  border-radius: 10px;
+  background: var(--brand-coral);
+  box-shadow: 0 3px 0 var(--color-primary-soft-text), var(--shadow-lg);
+}
+
+.spread {
+  width: min(100%, 92svh);
+}
+
+.book .sheet {
+  border-radius: 5px;
+  background: var(--color-bg-elevated);
+  box-shadow: 0 2px 0 var(--color-border), 0 4px 0 var(--color-surface-3);
+}
+
+.spread .sheet:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.spread .sheet:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.spread .sheet::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 8%;
+  background: linear-gradient(to left, color-mix(in srgb, var(--color-text) 12%, transparent), transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.spread .sheet:last-child::after {
+  inset: 0 auto 0 0;
+  transform: scaleX(-1);
+}
+
+.closed {
+  padding-left: 10px;
+  transform: rotate(-2deg);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Page units scale with the sheet rather than the screen, including in the measuring copy. */
+.sheet {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 210 / 296;
+  color: var(--color-text);
+  background: var(--color-surface);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.content {
+  position: absolute;
+  inset: 9cqw 8cqw 12cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+}
+
+.content > * {
+  flex: none;
+  max-width: 100%;
+}
+
+.cover::before {
+  position: absolute;
+  inset: 5%;
+  border: 1px solid var(--brand-coral);
+  border-radius: 50% 50% 6% 6% / 32% 32% 4% 4%;
+  content: '';
+}
+
+.emblem {
+  display: flex;
+  align-items: flex-end;
+  gap: 2cqw;
+  color: var(--color-primary);
+}
+
+.emblem svg {
+  width: 6cqw;
+  height: 6cqw;
+  color: var(--brand-gold);
+  fill: currentColor;
+}
+
+.emblem svg:nth-child(2),
+.heart {
+  width: 13cqw;
+  height: 13cqw;
+  color: var(--color-primary);
+  stroke-width: 1.5;
+}
+
+.names {
+  margin-block: 5cqw 1cqw;
+  font-size: 4.4cqw;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--color-primary-soft-text);
+}
+
+.coverTitle,
+.title {
+  font-family: Georgia, ui-serif, serif;
+  color: var(--color-primary-soft-text);
+  font-size: 7.8cqw;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.coverTitle {
+  font-size: 10cqw;
+}
+
+.coverTitle span {
+  display: block;
+  font-size: 21cqw;
+  letter-spacing: -0.04em;
+}
+
+.photo {
+  width: 100%;
+  max-height: 76cqw;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 2cqw;
+}
+
+.content:has(.notes) .photo {
+  max-height: 55cqw;
+}
+
+.compact .content .photo {
+  max-height: 36cqw;
+}
+
+.compact .title {
+  font-size: 4.6cqw;
+}
+
+.date,
+.place {
+  font-size: 4cqw;
+  line-height: 1.25;
+  font-weight: 750;
+  color: var(--color-text-muted);
+}
+
+.place {
+  font-size: 3.5cqw;
+}
+
+.place svg {
+  display: inline;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+}
+
+.compact .place {
+  font-size: 3cqw;
+}
+
+.flourish {
+  width: 15cqw;
+  border-top: 0.65cqw solid var(--brand-coral);
+}
+
+.notes {
+  width: 100%;
+  font-size: 3.7cqw;
+  line-height: 1.45;
+  text-align: start;
+  white-space: pre-wrap;
+}
+
+.number {
+  position: absolute;
+  inset: auto 0 5cqw;
+  font-size: 3.3cqw;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.ruler {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 210mm;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.ruler .content {
+  justify-content: flex-start;
+  /* Leave a line for differences in font rounding between screen and printer. */
+  padding-bottom: 5.5cqw;
+}
+
+.output,
+.printPages {
+  display: none;
+}
+
+@page timelife-yearbook {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  /* The stylesheet lives on after navigation. Only the mounted portal owns print media. */
+  :global(html):has(.output),
+  :global(body):has(> .output) {
+    height: auto !important;
+    min-height: 0;
+    padding: 0 !important;
+    overflow: visible !important;
+    /* ThemeProvider sets the screen's colour scheme inline on html. */
+    color-scheme: light !important;
+    background: Canvas;
+  }
+
+  :global(body):has(> .output) > :not(.output) {
+    display: none !important;
+  }
+
+  .output {
+    display: block;
+    page: timelife-yearbook;
+  }
+
+  .output > p {
+    padding: 20mm;
+    color: CanvasText;
+  }
+
+  .output:has([data-printing]) > p {
+    display: none;
+  }
+
+  .printPages[data-printing] {
+    display: block;
+  }
+
+  .printPages .sheet {
+    width: min(100%, 70.8vh);
+    margin-inline: auto;
+    break-inside: avoid;
+  }
+
+  .printPages .sheet + .sheet {
+    break-before: page;
+  }
+}

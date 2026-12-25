@@ -1,8 +1,8 @@
 // Renders the screenshots of README.md and docs/ from the static demo, so they only ever show its
 // made-up sample data: `npm run gen:screenshots` builds the demo, serves dist-demo/ with Vite's
 // preview server and captures each view with Playwright's Chromium into ../docs/images/ (plus
-// themes.png, the family timeline on a phone in every colour theme). The list of the day's
-// memories (memories.png) is shown on a fixed day, the others on today's.
+// themes.png, the family timeline on a phone in every colour theme). The memories and yearbook
+// use fixed days so the same milestones are always available.
 //
 // Run it after visible interface changes and commit the PNGs. Uses Playwright's Chromium
 // (`npx playwright install chromium` once).
@@ -50,6 +50,19 @@ async function openSearch(page) {
   await page.getByRole('option', { name: 'First trip to the zoo' }).locator('mark').waitFor()
 }
 
+async function openYearbook(page) {
+  await page.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'))
+  await page.goto('/admin/yearbook')
+  for (const name of ['Emma', 'Leo']) await page.getByRole('button', { name, exact: true }).click()
+  await page.getByRole('button', { name: 'Choose milestones' }).click()
+  for (const title of ['Family holiday', 'First birthday!']) {
+    await page.getByRole('checkbox', { name: new RegExp(`^${escapeRegExp(title)}`) }).check()
+  }
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await page.mouse.move(0, 0)
+}
+
 const SHOTS = [
   { file: 'timeline.png', device: DESKTOP, mode: 'light', show: (page) => page.goto('/c/emma?zoom=events') },
   { file: 'family.png', device: DESKTOP, mode: 'dark', show: (page) => page.goto('/all?zoom=events') },
@@ -57,6 +70,7 @@ const SHOTS = [
   { file: 'search.png', device: DESKTOP, mode: 'light', show: openSearch },
   { file: 'event.png', device: DESKTOP, mode: 'light', show: (page) => openMilestone(page, '/all', 'Christmas together') },
   { file: 'memories.png', device: DESKTOP, mode: 'light', show: openMemories },
+  { file: 'yearbook.png', device: DESKTOP, mode: 'light', show: openYearbook },
   {
     file: 'editor.png',
     device: DESKTOP,

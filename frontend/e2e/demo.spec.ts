@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, TestInfo } from '@playwright/test'
-import { escapeRegExp, expect, expectInstallable, fixture, setPressed, test as base, touchscreen, waitForAnimations } from './support'
+import { readFile } from 'node:fs/promises'
+import { chooseLanguage, escapeRegExp, expect, expectInstallable, fixture, setPressed, test as base, touchscreen, waitForAnimations } from './support'
 
 // The public demo (playwright.demo.config.ts): the static build with its in-browser API. Besides
 // each test's own checks, nothing may go wrong unnoticed: no uncaught error, no console error (the
@@ -25,40 +26,161 @@ const test = base.extend<{ problems: string[] }>({
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 
-test('prepares a private printable yearbook @mobile', async ({ page }, testInfo) => {
+test('leaves other pages printable after visiting the yearbook', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'uses the desktop sidebar without a document reload')
+  await page.goto('/admin/categories')
+  const heading = page.getByRole('heading', { name: 'Categories', exact: true })
+  await expect(heading).toBeVisible()
+  await page.getByRole('link', { name: 'Yearbook' }).click()
+  await expect(page.getByRole('heading', { name: 'Yearbook' })).toBeVisible()
+  await page.getByRole('link', { name: 'Categories', exact: true }).click()
+  await expect(heading).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(heading).toBeVisible()
+})
+
+async function openYearbook(page: Page, day = '2026-12-25') {
+  await page.clock.setFixedTime(new Date(`${day}T10:00:00Z`))
   await page.goto('/admin/yearbook')
-  await page.getByRole('button', { name: 'Emma', exact: true }).click()
-  const choices = page.getByRole('region', { name: 'Available milestones' }).getByRole('checkbox')
-  await expect(choices.first()).toBeVisible()
-  await choices.first().check()
-  await choices.nth(1).check()
-  const preview = page.getByRole('region', { name: 'Book preview' })
-  await expect(preview.locator('article')).toHaveCount(3)
-  await expectLoaded(preview.locator('img').first())
-  await expect(page.getByRole('checkbox', { name: 'Include notes' })).not.toBeChecked()
-  await expect(page.getByRole('checkbox', { name: 'Include places' })).not.toBeChecked()
-  await expectAccessible(page, testInfo)
-  await page.getByRole('button', { name: 'Print or save PDF' }).click()
-  await expect(page.getByText(/outside Timelife.s access controls/)).toBeVisible()
-  await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(choices.first()).toBeChecked()
-  await waitForAnimations(page)
-  await page.screenshot({ path: testInfo.outputPath('yearbook-preview.png'), fullPage: true })
-  await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printed = 'yes' } })
+  await notifications(page).getByRole('status').filter({ hasText: /^Welcome to the Timelife demo/ }).getByRole('button').click()
+}
+
+async function chooseMilestones(page: Page, isMobile: boolean, titles: string[]) {
+  await page.getByRole('button', { name: 'Choose milestones' }).click()
+  const choices = page.getByRole('dialog', { name: 'Available milestones' })
+  for (const title of titles) {
+    await choices.getByRole('checkbox', { name: new RegExp(`^${escapeRegExp(title)}`) }).check()
+  }
+  await expect(choices.getByText(`${titles.length} milestones selected`)).toBeVisible()
+  await choices.getByRole('button', { name: isMobile ? 'View book' : 'Done' }).click()
+  await expect(choices).toBeHidden()
+  return page.getByRole('region', { name: 'Book preview' })
+}
+
+async function startPrint(page: Page) {
+  // Stand in for the native dialog only. Chromium renders the actual paged output with page.pdf().
+  await page.evaluate(() => {
+    window.print = () => { window.dispatchEvent(new Event('beforeprint')) }
+  })
   await page.getByRole('button', { name: 'Print or save PDF' }).click()
   await page.getByRole('button', { name: 'Continue to print' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-printed', 'yes')
+  const output = page.locator('[data-printing]')
+  await expect(output).toHaveCount(1)
+  await waitForAnimations(page)
   await page.emulateMedia({ media: 'print' })
-  await expect(page.locator('[aria-label="Book preview"] article').first()).toBeVisible()
-  await expect(page.getByText('Select all')).toBeHidden()
-  await page.pdf({ path: testInfo.outputPath('yearbook.pdf'), format: 'A4', printBackground: true })
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await expect(output).toBeVisible()
+  return output
+}
+
+test('the yearbook offers previous years when the current year is empty', async ({ page }) => {
+  await openYearbook(page, '2027-01-01')
+  await page.getByRole('button', { name: 'Emma', exact: true }).click()
+  await expect(page.getByText('There are no milestones for this selection.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print or save PDF' })).toBeDisabled()
+  await page.getByRole('button', { name: /Year/ }).click()
+  await page.getByRole('option', { name: '2026' }).click()
+  await expect(page.getByRole('button', { name: 'Choose milestones' })).toBeEnabled()
+})
+
+test('prepares a private printable yearbook @mobile', async ({ page, isMobile }, testInfo) => {
+  await openYearbook(page)
+  await page.getByRole('button', { name: 'Emma', exact: true }).click()
+  await page.getByRole('button', { name: 'Leo', exact: true }).click()
+  await expect(page.getByRole('switch', { name: 'Include notes' })).not.toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Include places' })).not.toBeChecked()
+  const titles = [
+    'Rolls over', 'Counts to three', 'First haircut', 'Two today!', 'Family holiday', 'First birthday!',
+    'First steps', 'Halloween dress-up', 'Christmas Eve baking', 'Christmas Day',
+  ]
+  const preview = await chooseMilestones(page, isMobile, titles)
+  await expect(preview.getByText('Page 1 of 11')).toBeVisible()
+  await expect(preview.getByText('Emma & Leo')).toBeVisible()
+  for (let turn = 0; turn < (isMobile ? 5 : 3); turn++) {
+    const next = preview.getByRole('button', { name: 'Next page' })
+    if (isMobile) await next.click()
+    else await next.press('Enter')
+  }
+  await expect(preview.getByText(isMobile ? 'Page 6 of 11' : 'Pages 6 and 7 of 11')).toBeVisible()
+  await expect(preview.getByRole('heading')).toHaveText(isMobile ? ['Family holiday'] : ['Family holiday', 'First birthday!'])
+  await expectLoaded(preview.locator('img').first())
+  const print = page.getByRole('button', { name: 'Print or save PDF' })
+  await expect(print).toBeInViewport()
+  await expectAccessible(page, testInfo)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expectAccessible(page, testInfo)
+  await print.click()
+  await expect(page.getByText(/outside Timelife.s access controls/)).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(preview.getByText('Family holiday')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText(/^To print the book/)).toBeVisible()
+  await expect(page.getByText('Family holiday')).toBeHidden()
   await page.emulateMedia({ media: 'screen' })
-  await page.getByRole('checkbox', { name: 'Include notes' }).check()
-  await preview.locator('article').nth(1).locator('p').evaluate((node) => {
-    node.textContent = `LONG TEXT START\n${'A long caption that must remain readable. '.repeat(400)}\nLONG TEXT END`
-  })
-  await page.emulateMedia({ media: 'print' })
-  await page.pdf({ path: testInfo.outputPath('yearbook-long-text.pdf'), format: 'A4', printBackground: true })
+  const output = await startPrint(page)
+  await expect(output.locator('article h2')).toHaveText(['Our year 2026', ...titles])
+  await expect(output.locator('img')).toHaveCount(9)
+  await expect(output.locator('time')).toHaveCount(10)
+  await expect(page.locator('body')).not.toHaveText(/High Street|Tenby|Two weeks by the sea|Alex Carter|Choose milestones/, { useInnerText: true })
+  await expect(print).toBeHidden()
+  await page.pdf({ path: testInfo.outputPath('yearbook.pdf'), format: 'A4', printBackground: true })
+  await page.emulateMedia({ media: 'screen', colorScheme: 'light' })
+  await expect(output).toHaveCount(0)
+  await expect(preview.getByText('Family holiday')).toBeVisible()
+
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 864 })
+  await chooseLanguage(page, isMobile, 'Español')
+  const translated = page.getByRole('region', { name: 'Vista previa del libro' })
+  await expect(translated.getByText('27 de junio de 2026')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await waitForAnimations(page)
+  await page.screenshot({ path: testInfo.outputPath('yearbook-preview.png'), scale: 'css' })
+})
+
+test('the yearbook continues long notes and prints video posters and Live Photo stills @mobile', async ({ page, isMobile }, testInfo) => {
+  await openYearbook(page)
+  const notes = `START\n${'A long caption that must remain readable. '.repeat(100).trim()}\nEND`
+  // The static demo handles uploads in this tab. Chromium can decode the WebM fixture for both clips.
+  const [clip, still] = await Promise.all(['paseo.webm', 'risas.jpg'].map((name) => readFile(fixture(name), 'base64')))
+  const sources = await page.evaluate(async ({ clip, still, notes }) => {
+    const video = new File([Uint8Array.from(atob(clip), (c) => c.charCodeAt(0))], 'picnic.webm', { type: 'video/webm' })
+    const photo = new File([Uint8Array.from(atob(still), (c) => c.charCodeAt(0))], 'picnic.jpg', { type: 'image/jpeg' })
+    const headers = { 'X-Timelife-Request': '1' }
+    const urls: string[] = []
+    for (const file of [video, photo]) {
+      const form = new FormData()
+      form.set('file', file)
+      if (file === photo) form.set('motion', video)
+      const upload = await fetch('/api/admin/uploads?purpose=event', { method: 'POST', body: form, headers })
+      if (!upload.ok) throw new Error(`Upload failed: ${upload.status}`)
+      const { id, display_url } = await upload.json()
+      const event = await fetch('/api/admin/events', {
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: file === video ? 'Video day' : 'Live day', date: file === video ? '2026-04-10' : '2026-04-11',
+          child_ids: [1], category_ids: [1], notes: file === video ? notes : '', images: [{ id, name: 'Picnic' }],
+        }),
+      })
+      if (!event.ok) throw new Error(`Creating milestone failed: ${event.status}`)
+      urls.push(display_url)
+    }
+    return urls
+  }, { clip, still, notes })
+  await page.getByRole('button', { name: 'Emma', exact: true }).click()
+  await page.getByText('Include notes', { exact: true }).click()
+  await page.getByText('Show dates', { exact: true }).click()
+  const preview = await chooseMilestones(page, isMobile, ['Live day', 'Video day'])
+  const position = await preview.getByText(/^Page 1 of /).innerText()
+  const total = Number(position.split(' ').at(-1))
+  expect(total).toBeGreaterThan(3)
+  const output = await startPrint(page)
+  await expect(output.locator('article')).toHaveCount(total)
+  await expect(output.locator('video, time')).toHaveCount(0)
+  expect(await output.locator('img').evaluateAll((images) => images.map((img) => img.getAttribute('src')))).toEqual(sources)
+  expect((await output.locator('article:not(:first-child) p').allTextContents()).join('')).toBe(notes)
+  await expect(output.locator('article').last().getByText('Live day')).toBeVisible()
+  await page.pdf({ path: testInfo.outputPath('yearbook-long-text.pdf'), format: 'A4', printBackground: false })
 })
 
 function timeline(page: Page, childName: string): Locator {

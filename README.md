@@ -54,7 +54,8 @@ and try every administration page. Nothing is stored or sent anywhere — reload
 - **Administration** to add milestones (drag-and-drop uploads, cover framing, the order of a day's milestones),
   children, categories, colours, users and a trash bin.
 - **Import and export**: one ZIP with everything, original photos included, to move to another server or keep a copy.
-- **Yearbook**: administrators can select a year's milestones and print a keepsake or save it as a PDF. It is not a restorable backup; printed copies and PDFs are outside Timelife's access controls.
+- **Yearbook**: administrators can choose milestones, turn the pages and print a keepsake or save a PDF locally.
+  Unlike a backup, it cannot be restored. Copies are outside Timelife's access controls.
 - **Spanish, English and Portuguese**, five colour themes with light and dark modes, and installable on a phone's home
   screen.
 - **What's new, in plain words**: after an update, everyone is told once what changed for them since their last visit;
@@ -84,10 +85,12 @@ Every detail is in [docs/features.md](docs/features.md).
     <td align="center">The milestone editor</td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/images/memories.png" alt="Today's memories open from the clock in the header: a milestone of a month ago and one of ten months ago, each with its photo, date and child" width="50%"></td>
+    <td width="50%"><img src="docs/images/memories.png" alt="Today's memories open from the clock in the header: a milestone of a month ago and one of ten months ago, each with its photo, date and child"></td>
+    <td width="50%"><img src="docs/images/yearbook.png" alt="Two pages of a family yearbook with photos and dates, with notes and places switched off"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center">Today's memories</td>
+    <td align="center">Today's memories</td>
+    <td align="center">The printable yearbook</td>
   </tr>
 </table>
 
