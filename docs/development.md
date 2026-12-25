@@ -53,9 +53,10 @@ The local stack (Compose project `timelife-local`, with its own volumes):
 ## Development without Docker
 
 Hot reload for backend and frontend (Python ≥ 3.12, [uv](https://docs.astral.sh/uv/), Node.js 24, and
-[FFmpeg](https://ffmpeg.org/) — `ffmpeg` and `ffprobe` on the `PATH` — for video uploads, e.g. `winget install
-Gyan.FFmpeg`, `brew install ffmpeg` or `apt install ffmpeg`). Add these development values to your `.env` (see the end
-of [`.env.example`](../.env.example)):
+[FFmpeg](https://ffmpeg.org/) — `ffmpeg` with `libx264` and `ffprobe` on the `PATH` — for video uploads and year
+films, e.g. `winget install Gyan.FFmpeg`, `brew install ffmpeg` or `apt install ffmpeg`). For film captions, install
+DejaVu Sans Bold (`DejaVuSans-Bold.ttf`, `fonts-dejavu-core` on Debian/Ubuntu). Docker includes both. Add these
+development values to your `.env` (see the end of [`.env.example`](../.env.example)):
 
 ```dotenv
 DATABASE_URL=sqlite+aiosqlite:///./data/timelife.db
@@ -108,8 +109,9 @@ uv run python scripts/export_openapi.py --check
 
 Tests use temporary SQLite databases by default. To run them against PostgreSQL like CI, set
 `TEST_DATABASE_URL=postgresql+asyncpg://postgres:<password>@localhost:5432/timelife_test` — the database must be named
-`timelife_test` and **is wiped by the tests**; never point it at real data. The video tests encode small clips with
-FFmpeg and are skipped when `ffmpeg`/`ffprobe` are not installed (CI installs them).
+`timelife_test` and **is wiped by the tests**; never point it at real data. The encoding tests are skipped when
+`ffmpeg`/`ffprobe` are not installed (CI installs them). `tests/test_year_video_render.py` counts decoded frames
+across the pacing thresholds and samples the transitions of mixed-media films at both output resolutions.
 
 Frontend (`frontend/`):
 
@@ -126,7 +128,7 @@ npm run e2e:demo              # Playwright smoke test of the static demo (builds
 
 The end-to-end suite (`frontend/e2e/`) drives the real backend serving the built SPA, so run `npm run build` first
 (and again after frontend changes) and keep the Python environment synced (`uv sync`); FFmpeg must be on the `PATH`
-(the `media` spec converts real videos). Playwright starts
+(the `media` spec converts real videos and `admin` downloads a year film). Playwright starts
 `uv run --no-sync python scripts/e2e_server.py` from the repository root: a fresh SQLite database and media folder
 under `.tmp/e2e-server/`, the default categories, 40 deterministic demo milestones and the development sign-in on
 <http://127.0.0.1:7810>; the folder is deleted when the server stops. Specs:
@@ -145,8 +147,8 @@ under `.tmp/e2e-server/`, the default categories, 40 deterministic demo mileston
 - `admin` — categories (names in three languages, colour, icon, order), a year's own colour (added, seen on the
   timeline, removed), a child's own line colour on *Todos juntos*, a user added with a generated temporary password
   who chooses their own at the first sign-in (in another browser) and then gets a new one from an administrator, the
-  events' date filter and same-day order, a milestone added from the timeline's **Nuevo hito** button, and the cover
-  framing;
+  events' date filter and same-day order, a milestone added from the timeline's **Nuevo hito** button, cover
+  framing and recovering a private video export after leaving the page;
 - `a11y` — axe-core (WCAG 2.2 A/AA and best practices) on every screen, desktop and phone, in light and dark modes,
   the first-password, recovery and new-password pages included, plus the key screens in every colour theme: no
   serious or critical violations;

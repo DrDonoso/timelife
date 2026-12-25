@@ -4,8 +4,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invalidateEventQueries } from '../../api/queries'
 import type { TimelineEventOut } from '../../api/schema.gen'
 import { ADMIN_SESSION, mockSignedIn, renderApp, reply, VIEWER_SESSION } from '../../utils/test-utils'
+import { eligibleEvents } from '../annualEvents'
 import { deferred, eventOut, imageOut, videoOut } from '../events/testing'
-import { eligibleEvents, fittingText } from './yearbook'
+import { fittingText } from './yearbook'
 
 function milestone(id: number, overrides: Partial<TimelineEventOut> = {}): TimelineEventOut {
   return {

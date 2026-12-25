@@ -1,7 +1,7 @@
 // Renders the screenshots of README.md and docs/ from the static demo, so they only ever show its
 // made-up sample data: `npm run gen:screenshots` builds the demo, serves dist-demo/ with Vite's
 // preview server and captures each view with Playwright's Chromium into ../docs/images/ (plus
-// themes.png, the family timeline on a phone in every colour theme). The memories and yearbook
+// themes.png, the family timeline on a phone in every colour theme). Memories and annual keepsakes
 // use fixed days so the same milestones are always available.
 //
 // Run it after visible interface changes and commit the PNGs. Uses Playwright's Chromium
@@ -63,6 +63,16 @@ async function openYearbook(page) {
   await page.mouse.move(0, 0)
 }
 
+async function openYearVideo(page) {
+  await page.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'))
+  await page.goto('/admin/year-video')
+  const preview = page.getByRole('region', { name: 'Preview' })
+  await preview.getByRole('slider').fill('1150')
+  await preview.getByRole('slider').blur()
+  await preview.getByText('Family holiday', { exact: true }).waitFor()
+  await page.mouse.move(0, 0)
+}
+
 const SHOTS = [
   { file: 'timeline.png', device: DESKTOP, mode: 'light', show: (page) => page.goto('/c/emma?zoom=events') },
   { file: 'family.png', device: DESKTOP, mode: 'dark', show: (page) => page.goto('/all?zoom=events') },
@@ -71,6 +81,7 @@ const SHOTS = [
   { file: 'event.png', device: DESKTOP, mode: 'light', show: (page) => openMilestone(page, '/all', 'Christmas together') },
   { file: 'memories.png', device: DESKTOP, mode: 'light', show: openMemories },
   { file: 'yearbook.png', device: DESKTOP, mode: 'light', show: openYearbook },
+  { file: 'year-video.png', device: DESKTOP, mode: 'light', show: openYearVideo },
   {
     file: 'editor.png',
     device: DESKTOP,

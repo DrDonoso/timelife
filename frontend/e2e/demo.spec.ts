@@ -138,12 +138,10 @@ test('prepares a private printable yearbook @mobile', async ({ page, isMobile },
   await page.screenshot({ path: testInfo.outputPath('yearbook-preview.png'), scale: 'css' })
 })
 
-test('the yearbook continues long notes and prints video posters and Live Photo stills @mobile', async ({ page, isMobile }, testInfo) => {
-  await openYearbook(page)
-  const notes = `START\n${'A long caption that must remain readable. '.repeat(100).trim()}\nEND`
+async function addVideoAndLivePhoto(page: Page, notes: string) {
   // The static demo handles uploads in this tab. Chromium can decode the WebM fixture for both clips.
   const [clip, still] = await Promise.all(['paseo.webm', 'risas.jpg'].map((name) => readFile(fixture(name), 'base64')))
-  const sources = await page.evaluate(async ({ clip, still, notes }) => {
+  return page.evaluate(async ({ clip, still, notes }) => {
     const video = new File([Uint8Array.from(atob(clip), (c) => c.charCodeAt(0))], 'picnic.webm', { type: 'video/webm' })
     const photo = new File([Uint8Array.from(atob(still), (c) => c.charCodeAt(0))], 'picnic.jpg', { type: 'image/jpeg' })
     const headers = { 'X-Timelife-Request': '1' }
@@ -167,6 +165,12 @@ test('the yearbook continues long notes and prints video posters and Live Photo 
     }
     return urls
   }, { clip, still, notes })
+}
+
+test('the yearbook continues long notes and prints video posters and Live Photo stills @mobile', async ({ page, isMobile }, testInfo) => {
+  await openYearbook(page)
+  const notes = `START\n${'A long caption that must remain readable. '.repeat(100).trim()}\nEND`
+  const sources = await addVideoAndLivePhoto(page, notes)
   await page.getByRole('button', { name: 'Emma', exact: true }).click()
   await page.getByText('Include notes', { exact: true }).click()
   await page.getByText('Show dates', { exact: true }).click()
@@ -181,6 +185,90 @@ test('the yearbook continues long notes and prints video posters and Live Photo 
   expect((await output.locator('article:not(:first-child) p').allTextContents()).join('')).toBe(notes)
   await expect(output.locator('article').last().getByText('Live day')).toBeVisible()
   await page.pdf({ path: testInfo.outputPath('yearbook-long-text.pdf'), format: 'A4', printBackground: false })
+})
+
+test('year video: compares and previews independent cuts without exporting @mobile', async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const jobs: string[] = []
+  page.on('request', (request) => { if (request.url().includes('/year-video/jobs')) jobs.push(request.method()) })
+  await page.goto('/admin/year-video')
+  await notifications(page).getByRole('status').filter({ hasText: /^Welcome to the Timelife demo/ }).getByRole('button').click()
+  const player = page.getByRole('region', { name: 'Preview' })
+  const slider = player.getByRole('slider', { name: 'Video position' })
+  await expect(player.getByText('Rolls over')).toBeVisible()
+  await expectLoaded(player.locator('img').first())
+  await expect(slider).toHaveValue('0')
+  await expect(page.getByRole('radio', { name: 'Full year 39 of 39 milestones 1:57' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: '1080p' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Soft fades' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Photo motion' })).not.toBeChecked()
+  await expect(page.getByRole('button', { name: 'Create MP4 video' })).toBeDisabled()
+  await expect(page.getByText(/requires your own Timelife server/)).toBeVisible()
+  await expectAccessible(page, testInfo)
+  await player.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(0)
+  await player.getByRole('button', { name: 'Pause' }).click()
+  await slider.press('End')
+  await expect(slider).toHaveValue('2925')
+  await expect(player.getByText('Scene 39 of 39')).toBeVisible()
+  await slider.press('Home')
+  await player.getByRole('button', { name: 'Next scene' }).click()
+  await expect(player.getByText(/^Scene 2 of /)).toBeVisible()
+  await page.getByText('Photo motion', { exact: true }).click()
+  await page.getByText('Soft fades', { exact: true }).click()
+  await expect(page.getByRole('switch', { name: 'Photo motion' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Soft fades' })).not.toBeChecked()
+  await page.getByRole('radio', { name: /^Highlights.*30 of .*1:30/ }).click()
+  const review = page.getByRole('button', { name: 'Review selection' })
+  await review.click()
+  const choices = page.getByRole('dialog', { name: 'Review selection' })
+  await expect(choices.getByRole('checkbox', { checked: true })).toHaveCount(30)
+  await expectAccessible(page, testInfo)
+  await choices.getByRole('button', { name: /^Replace / }).first().click()
+  await choices.getByRole('listitem').first().getByRole('button').click()
+  await expect(choices.getByRole('checkbox', { checked: true })).toHaveCount(30)
+  await choices.getByRole('checkbox', { checked: true }).first().uncheck()
+  await choices.getByRole('button', { name: 'Done' }).click()
+  await expect(choices).toBeHidden()
+  await expect(review).toBeFocused()
+  await expect(page.getByRole('radio', { name: /^Highlights.*29 of .*1:27/ })).toBeChecked()
+  await page.getByRole('radio', { name: /^Full year/ }).click()
+  await expect(player.getByText('Rolls over')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(jobs).toEqual([])
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: testInfo.outputPath('year-video-preview.png'), scale: 'css', fullPage: true })
+})
+
+test('year video: plays only the cover video muted and uses a Live Photo still', async ({ page }) => {
+  await openYearbook(page)
+  const [, still] = await addVideoAndLivePhoto(page, 'Not part of the film')
+  await page.getByRole('link', { name: 'Year in review' }).click()
+  await page.getByRole('button', { name: 'Review selection' }).click()
+  const choices = page.getByRole('dialog', { name: 'Review selection' })
+  await choices.getByRole('button', { name: 'Clear selection' }).click()
+  for (const title of ['Live day', 'Video day']) await choices.getByRole('checkbox', { name: new RegExp(`^${title}`) }).check()
+  await choices.getByRole('button', { name: 'Done' }).click()
+  const player = page.getByRole('region', { name: 'Preview' })
+  const video = player.locator('video')
+  await expect(video).toHaveCount(1)
+  await expect(video).toHaveJSProperty('paused', true)
+  await expect(video).toHaveJSProperty('muted', true)
+  await player.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0)
+  await player.getByRole('button', { name: 'Pause' }).click()
+  await expect(video).toHaveJSProperty('paused', true)
+  // The 1.5 s clip holds its last frame through the rest of the three-second scene.
+  await player.getByRole('slider').fill('55')
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) =>
+    element.paused && !element.seeking && element.duration - element.currentTime < 0.01,
+  )).toBe(true)
+  await player.getByRole('button', { name: 'Next scene' }).click()
+  await expect(video).toHaveCount(0)
+  await expect(player.locator('img').first()).toHaveAttribute('src', still)
+  await expect(player.getByText('Live day')).toBeVisible()
+  await expect(player).not.toContainText('Not part of the film')
 })
 
 function timeline(page: Page, childName: string): Locator {

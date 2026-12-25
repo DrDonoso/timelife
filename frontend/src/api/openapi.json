@@ -2719,6 +2719,300 @@
         ],
         "title": "YearColorOut",
         "type": "object"
+      },
+      "YearVideoCatalogOut": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/YearVideoSceneOut"
+            },
+            "title": "Scenes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "scenes"
+        ],
+        "title": "YearVideoCatalogOut",
+        "type": "object"
+      },
+      "YearVideoCoverOut": {
+        "additionalProperties": false,
+        "properties": {
+          "display_url": {
+            "title": "Display Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "photo",
+              "video",
+              "poster"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "thumb_url": {
+            "title": "Thumb Url",
+            "type": "string"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "thumb_url",
+          "display_url",
+          "video_url"
+        ],
+        "title": "YearVideoCoverOut",
+        "type": "object"
+      },
+      "YearVideoIn": {
+        "additionalProperties": false,
+        "properties": {
+          "child_ids": {
+            "items": {
+              "maximum": 2147483647.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Child Ids",
+            "type": "array"
+          },
+          "cut": {
+            "enum": [
+              "full",
+              "highlights"
+            ],
+            "title": "Cut",
+            "type": "string"
+          },
+          "dates": {
+            "title": "Dates",
+            "type": "boolean"
+          },
+          "event_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 2147483647.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Ids"
+          },
+          "fades": {
+            "title": "Fades",
+            "type": "boolean"
+          },
+          "locale": {
+            "enum": [
+              "es",
+              "en",
+              "pt"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "motion": {
+            "title": "Motion",
+            "type": "boolean"
+          },
+          "poster_ids": {
+            "items": {
+              "maximum": 2147483647.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "title": "Poster Ids",
+            "type": "array"
+          },
+          "resolution": {
+            "enum": [
+              720,
+              1080
+            ],
+            "title": "Resolution",
+            "type": "integer"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "year": {
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "child_ids",
+          "revision",
+          "cut",
+          "event_ids",
+          "poster_ids",
+          "locale",
+          "dates",
+          "fades",
+          "motion",
+          "resolution"
+        ],
+        "title": "YearVideoIn",
+        "type": "object"
+      },
+      "YearVideoJobOut": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/YearVideoIn"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "rendering",
+              "finalizing",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "options",
+          "status",
+          "done",
+          "total",
+          "error",
+          "expires_at"
+        ],
+        "title": "YearVideoJobOut",
+        "type": "object"
+      },
+      "YearVideoSceneOut": {
+        "additionalProperties": false,
+        "properties": {
+          "child_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Child Ids",
+            "type": "array"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearVideoCoverOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "day_order": {
+            "title": "Day Order",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "date",
+          "day_order",
+          "created_at",
+          "child_ids",
+          "cover"
+        ],
+        "title": "YearVideoSceneOut",
+        "type": "object"
       }
     }
   },
@@ -4447,6 +4741,205 @@
         "summary": "Set Year Color",
         "tags": [
           "Appearance"
+        ]
+      }
+    },
+    "/api/admin/year-video/jobs": {
+      "get": {
+        "operationId": "current_job_api_admin_year_video_jobs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/YearVideoJobOut"
+                  },
+                  "title": "Response Current Job Api Admin Year Video Jobs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Current Job",
+        "tags": [
+          "Year video"
+        ]
+      },
+      "post": {
+        "operationId": "create_job_api_admin_year_video_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YearVideoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearVideoJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Job",
+        "tags": [
+          "Year video"
+        ]
+      }
+    },
+    "/api/admin/year-video/jobs/{job_id}": {
+      "delete": {
+        "operationId": "discard_job_api_admin_year_video_jobs__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Job",
+        "tags": [
+          "Year video"
+        ]
+      }
+    },
+    "/api/admin/year-video/jobs/{job_id}/download": {
+      "get": {
+        "operationId": "download_job_api_admin_year_video_jobs__job_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Silent year film"
+          },
+          "206": {
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Requested byte range of the year film"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Job",
+        "tags": [
+          "Year video"
+        ]
+      }
+    },
+    "/api/admin/year-video/scenes": {
+      "get": {
+        "operationId": "catalog_api_admin_year_video_scenes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 9999,
+              "minimum": 1,
+              "title": "Year",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearVideoCatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Catalog",
+        "tags": [
+          "Year video"
         ]
       }
     },

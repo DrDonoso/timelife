@@ -32,6 +32,14 @@ flowchart LR
   `ready` or `failed`; conversions interrupted by a restart run again at startup). Run a single Uvicorn worker, as the
   container does. Videos that are already H.264 at most 1080p are only remuxed (seconds); others take roughly their own
   length or less on a modern CPU.
+- **Year in review** (`/api/admin/year-video/...`): the browser previews only the calendar year's live milestones
+  and processed covers. The server validates the selection and its revision, pins the scene order and rechecks it
+  before rendering and download. A single background encoder serves one outstanding job per administrator. Pillow
+  composes neighbouring scenes and captions on a 25 fps clock; FFmpeg decodes clips and writes one silent 16:9
+  H.264 MP4. Progress comes from encoded frames and `ffprobe` checks the result before publication. Temporary job
+  state and the film live in `.year-videos/<id>/` on the media volume, outside the backup ZIP. A restart restores
+  valid downloads and marks unfinished jobs for retry. Results expire after 24 hours or are removed on discard or
+  complete download. No export history is kept in the database.
 - **Sign-in**: e-mail and password always (salted scrypt hashes from Python's standard library, at most two computed
   at a time; a password stored with older parameters is rehashed at the next sign-in), plus **Google OpenID Connect**
   when configured: server-side authorization-code flow with PKCE, state and nonce, requesting only

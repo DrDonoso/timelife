@@ -15,9 +15,9 @@ ENV TZ=Europe/Madrid \
     UV_NO_CACHE=1 \
     UV_PYTHON_DOWNLOADS=never \
     PATH="/app/.venv/bin:$PATH"
-# FFmpeg identifies uploaded videos and converts them to H.264/AAC MP4 (zscale + tonemap for HDR).
+# FFmpeg handles uploads and year films. Pillow uses DejaVu for their localised captions.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 1000 app && useradd --uid 1000 --gid app --create-home app
 WORKDIR /app

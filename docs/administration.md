@@ -19,8 +19,9 @@ the names of buttons and pages are given here as they appear in Spanish.
 ## Roles
 
 - **viewer** (*Lector*) — sees every child's timeline, the event details, photos and videos;
-- **admin** — additionally adds and edits milestones, uploads photos and videos, and manages children, categories,
-  appearance, users, the trash and backups.
+- **admin** — additionally adds and edits milestones, uploads photos and videos, creates yearbooks and year-in-review
+  videos, and manages children, categories, appearance, users, the trash and backups. Each administrator can only
+  retrieve their own video export.
 
 Changing someone's role, disabling them or giving them a new password ends their sessions immediately. At least one
 enabled administrator always remains, and nobody changes their own role or access.

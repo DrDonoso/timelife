@@ -1,0 +1,239 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 34%);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.player {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-4));
+  min-width: 0;
+}
+
+.panel {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  aspect-ratio: 16 / 9;
+  padding: var(--space-4);
+  text-align: center;
+  font-weight: 750;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-xl);
+  color: var(--color-text-muted);
+}
+
+.cuts {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.cuts label,
+.list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.cuts label {
+  padding: var(--space-3);
+  cursor: pointer;
+  font-weight: 850;
+}
+
+.cuts input,
+.row input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+
+.cuts label:has(:checked),
+.list li[data-checked] {
+  color: var(--color-primary-soft-text);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.cuts strong {
+  margin-left: auto;
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.cuts small,
+.row small,
+.quality small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.effects {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--color-border);
+}
+
+.effects > label {
+  min-height: 36px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+.quality,
+.bulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+}
+
+.quality small {
+  width: 100%;
+  font-size: var(--text-xs);
+}
+
+.bulk {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  justify-content: flex-start;
+  padding-block: var(--space-2);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  padding-right: var(--space-2);
+}
+
+.row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-2);
+  gap: var(--space-3);
+  border: 0;
+  color: inherit;
+  background: none;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.row input {
+  scroll-margin-top: 8rem;
+}
+
+.row:has(:disabled),
+.cuts:disabled label {
+  cursor: default;
+}
+
+.row img,
+.row svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.summary {
+  margin-right: auto;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+}
+
+.export,
+.notice,
+.error {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.export {
+  color: var(--color-text-muted);
+}
+
+.notice,
+.error {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.track {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-3);
+}
+
+.track div {
+  height: 100%;
+  background: var(--color-primary);
+}
+
+@media (max-width: 1050px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .player {
+    position: static;
+  }
+}

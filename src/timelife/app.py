@@ -35,6 +35,7 @@ from . import (
     users,
     video,
     whats_new,
+    year_video,
 )
 from .config import Settings
 from .contracts import HealthOut, VersionOut
@@ -86,6 +87,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
         engine = create_db_engine(current.database_url)
         provider: google_auth.GoogleProvider | None = None
         jobs: video.VideoJobs | None = None
+        films: year_video.YearVideos | None = None
         backups: backup.Backups | None = None
         notifier: push.Notifier | None = None
         try:
@@ -95,6 +97,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
             application.state.mailer = mail.Mailer(current)
             jobs = video.VideoJobs(application.state.sessions, current.media_dir)
             application.state.video_jobs = jobs
+            films = year_video.YearVideos(application.state.sessions, current.media_dir)
+            application.state.year_videos = films
             backups = backup.Backups(application.state.sessions, current, jobs)
             application.state.backups = backups
             notifier = push.Notifier(application.state.sessions, current)
@@ -107,6 +111,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
                 await backups.start()
                 # Conversions interrupted by a restart run again.
                 await jobs.start()
+                await films.start()
             except SQLAlchemyError as error:
                 raise RuntimeError(
                     "Database not ready: check DATABASE_URL and run 'alembic upgrade head'"
@@ -119,6 +124,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
                 await notifier.stop()
             if backups is not None:
                 await backups.stop()
+            if films is not None:
+                await films.stop()
             if jobs is not None:
                 await jobs.stop()
             if provider is not None:
@@ -176,6 +183,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
         events.router,
         events.admin_router,
         timeline.router,
+        year_video.admin_router,
         appearance.router,
         appearance.admin_router,
         backup.admin_router,
