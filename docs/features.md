@@ -142,6 +142,10 @@ Under `/admin`, for administrators only.
   optional. Reset someone's password (they choose a new one at their next sign-in), change roles, disable or remove
   access.
 - **Papelera** — deleted events stay in the trash until they are restored or deleted permanently.
+- **Libro del año** — select a year, children and individual milestones, then preview and print or save a PDF in your
+  browser. Dates are optional; notes and locations are excluded unless explicitly enabled. The keepsake is prepared
+  locally and uses display images, not original uploads. A printed copy or PDF is outside Timelife's access controls
+  and cannot be restored as a backup.
 - **Importar y exportar** — **export** downloads one ZIP with everything: users, categories, children with their
   avatars and line colours, every milestone (the trash too) with its **original** photos, videos and Live Photo clips,
   year colours and appearance settings. Inside, the photos are in folders by year and milestone

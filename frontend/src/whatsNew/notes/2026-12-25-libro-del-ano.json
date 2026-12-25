@@ -1,0 +1,17 @@
+{
+  "kind": "new",
+  "audience": "admins",
+  "link": "/admin/yearbook",
+  "es": {
+    "title": "Crea un libro del año",
+    "body": "Elige hitos y prepara un libro para imprimir o guardar como PDF, sin compartir todo el archivo familiar."
+  },
+  "en": {
+    "title": "Create a yearbook",
+    "body": "Choose milestones and prepare a book to print or save as a PDF, without sharing the whole family archive."
+  },
+  "pt": {
+    "title": "Cria um livro do ano",
+    "body": "Escolhe marcos e prepara um livro para imprimir ou guardar em PDF, sem partilhar todo o arquivo da família."
+  }
+}

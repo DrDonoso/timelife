@@ -1,0 +1,31 @@
+.root { display: grid; gap: var(--space-5); }
+.controls, .preview { min-width: 0; }
+.filters, .options { display: grid; gap: var(--space-4); margin: var(--space-4) 0; }
+.year { display: grid; gap: var(--space-2); max-width: 10rem; font-weight: 700; }
+.year input { padding: var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }
+.sectionHeader { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sectionHeader h2 { margin-right: auto; font-size: 1.1rem; }
+.eventList { display: grid; gap: var(--space-2); padding: 0; list-style: none; max-height: 24rem; overflow: auto; }
+.event { display: flex; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.event small { display: block; color: var(--color-text-muted); }
+.options label { display: flex; align-items: center; gap: var(--space-2); }
+.preview { background: var(--color-surface-2); border-radius: var(--radius-lg); padding: var(--space-4); }
+.book { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4); }
+.cover, .page { padding: var(--space-5); background: #fffaf3; color: #382720; overflow-wrap: anywhere; }
+.cover { display: grid; align-content: center; min-height: 20rem; text-align: center; }
+.page img { display: block; max-width: 100%; max-height: 24rem; object-fit: contain; margin: var(--space-4) auto; }
+.notes { white-space: pre-wrap; }
+@media (min-width: 900px) {
+  .root { grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+}
+@media print {
+  :global(body *) { visibility: hidden; }
+  :global(html), :global(body), :global(#root) { margin: 0; padding: 0; overflow: visible; height: auto; }
+  .book, .book * { visibility: visible; }
+  .book { position: absolute; inset: 0 auto auto 0; display: block; width: 100%; }
+  .cover, .page { color: #000; background: #fff; padding: 0; min-height: 0; }
+  .cover { display: block; box-sizing: border-box; height: 85vh; text-align: center; padding-top: 30vh; }
+  .page { break-before: page; }
+  .page h2, .page time { break-after: avoid; }
+  .page img { max-height: 55vh; break-inside: avoid; }
+}
