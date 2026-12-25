@@ -145,7 +145,9 @@ Under `/admin`, for administrators only.
 - **Libro del año** — choose the year and children, then *Elegir hitos* to pick individual milestones or select all.
   Shared milestones appear once. Changing the year or children keeps only eligible selections and switches notes
   and places off again. Dates are optional. The [preview](images/yearbook.png) shows facing pages on wide screens
-  or one page at a time on phones (*Ver libro*). Each milestone starts a new page; long notes continue on the next.
+  or one page at a time on phones (*Ver libro*). Each milestone starts a new page. Photos fit the same space on
+  every page without cropping. The title and place adjust to fit below the photo, and long notes continue on the
+  next page.
   Use *Imprimir o guardar PDF*. Timelife checks the selection and loads the photos while you read the privacy
   notice. Once ready, tap *Continuar a impresión* to open the print dialog. Printing directly from the browser
   without confirming shows instructions instead of the book. Cancelling keeps your selection. The layout is designed

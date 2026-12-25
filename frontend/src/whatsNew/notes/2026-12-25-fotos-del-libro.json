@@ -1,0 +1,18 @@
+{
+  "kind": "fixed",
+  "audience": "admins",
+  "icon": "photo",
+  "link": "/admin/yearbook",
+  "es": {
+    "title": "Las fotos del libro del año mantienen su tamaño",
+    "body": "Los títulos largos, los lugares y las notas ya no hacen que las fotos se vean más pequeñas. Verás cada foto entera al hojear el libro, imprimirlo o guardarlo en PDF."
+  },
+  "en": {
+    "title": "Yearbook photos keep their size",
+    "body": "Long titles, place names and notes no longer shrink your photos. You’ll see the whole photo in the preview, on paper and in the PDF."
+  },
+  "pt": {
+    "title": "As fotografias do livro do ano mantêm o tamanho",
+    "body": "Os títulos longos, os locais e as notas já não fazem com que as fotografias fiquem mais pequenas. Vês cada fotografia por inteiro ao folhear o livro, ao imprimi-lo ou ao guardá-lo em PDF."
+  }
+}
