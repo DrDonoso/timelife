@@ -224,8 +224,8 @@
 
 .ruler .content {
   justify-content: flex-start;
-  /* Leave a line for differences in font rounding between screen and printer. */
-  padding-bottom: 5.5cqw;
+  /* Keep a line outside the measured clientHeight for different line breaks in print. */
+  margin-bottom: 5.5cqw;
 }
 
 .output,
