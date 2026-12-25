@@ -25,6 +25,42 @@ const test = base.extend<{ problems: string[] }>({
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 
+test('prepares a private printable yearbook @mobile', async ({ page }, testInfo) => {
+  await page.goto('/admin/yearbook')
+  await page.getByRole('button', { name: 'Emma', exact: true }).click()
+  const choices = page.getByRole('region', { name: 'Available milestones' }).getByRole('checkbox')
+  await expect(choices.first()).toBeVisible()
+  await choices.first().check()
+  await choices.nth(1).check()
+  const preview = page.getByRole('region', { name: 'Book preview' })
+  await expect(preview.locator('article')).toHaveCount(3)
+  await expectLoaded(preview.locator('img').first())
+  await expect(page.getByRole('checkbox', { name: 'Include notes' })).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Include places' })).not.toBeChecked()
+  await expectAccessible(page, testInfo)
+  await page.getByRole('button', { name: 'Print or save PDF' }).click()
+  await expect(page.getByText(/outside Timelife.s access controls/)).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(choices.first()).toBeChecked()
+  await waitForAnimations(page)
+  await page.screenshot({ path: testInfo.outputPath('yearbook-preview.png'), fullPage: true })
+  await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printed = 'yes' } })
+  await page.getByRole('button', { name: 'Print or save PDF' }).click()
+  await page.getByRole('button', { name: 'Continue to print' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-printed', 'yes')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('[aria-label="Book preview"] article').first()).toBeVisible()
+  await expect(page.getByText('Select all')).toBeHidden()
+  await page.pdf({ path: testInfo.outputPath('yearbook.pdf'), format: 'A4', printBackground: true })
+  await page.emulateMedia({ media: 'screen' })
+  await page.getByRole('checkbox', { name: 'Include notes' }).check()
+  await preview.locator('article').nth(1).locator('p').evaluate((node) => {
+    node.textContent = `LONG TEXT START\n${'A long caption that must remain readable. '.repeat(400)}\nLONG TEXT END`
+  })
+  await page.emulateMedia({ media: 'print' })
+  await page.pdf({ path: testInfo.outputPath('yearbook-long-text.pdf'), format: 'A4', printBackground: true })
+})
+
 function timeline(page: Page, childName: string): Locator {
   return page.getByRole('region', { name: `${childName}'s timeline` })
 }

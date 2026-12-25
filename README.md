@@ -54,6 +54,7 @@ and try every administration page. Nothing is stored or sent anywhere — reload
 - **Administration** to add milestones (drag-and-drop uploads, cover framing, the order of a day's milestones),
   children, categories, colours, users and a trash bin.
 - **Import and export**: one ZIP with everything, original photos included, to move to another server or keep a copy.
+- **Yearbook**: administrators can select a year's milestones and print a keepsake or save it as a PDF. It is not a restorable backup; printed copies and PDFs are outside Timelife's access controls.
 - **Spanish, English and Portuguese**, five colour themes with light and dark modes, and installable on a phone's home
   screen.
 - **What's new, in plain words**: after an update, everyone is told once what changed for them since their last visit;
