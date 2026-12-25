@@ -135,4 +135,33 @@ describe('yearbook', () => {
     expect(print).not.toHaveBeenCalled()
     print.mockRestore()
   })
+
+  it('does not print while a background refresh hides the preview', async () => {
+    const user = userEvent.setup()
+    const response = { child_id: null, total: 1, events: [milestone(1)], suggestions: [] }
+    const validating = deferred<typeof response>()
+    const refreshing = deferred<typeof response>()
+    let reads = 0
+    mockSignedIn(ADMIN_SESSION, {
+      'GET /api/timeline': () => {
+        reads += 1
+        return reads === 1 ? response : reads === 2 ? validating.promise : refreshing.promise
+      },
+      'GET /api/events/1': eventOut({ id: 1, title: 'Milestone 1', images: [], cover_image_id: null }),
+    })
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const { queryClient } = renderApp('/admin/yearbook')
+    await user.click(await screen.findByRole('button', { name: 'Ana' }))
+    await user.click(await screen.findByRole('checkbox', { name: /Milestone 1/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Imprimir o guardar PDF' })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
+    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
+    await act(async () => { void queryClient.invalidateQueries({ queryKey: ['yearbook', 'timeline'] }) })
+    await waitFor(() => expect(reads).toBe(3))
+    await act(async () => { validating.resolve(response); await validating.promise })
+    expect(await screen.findByText('Los recuerdos han cambiado. Revisa la selección antes de imprimir.')).toBeInTheDocument()
+    expect(print).not.toHaveBeenCalled()
+    await act(async () => { refreshing.resolve(response); await refreshing.promise })
+    print.mockRestore()
+  })
 })

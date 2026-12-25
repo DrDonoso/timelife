@@ -67,7 +67,7 @@ export function YearbookPage() {
   const failed = children.isError || timeline.isError || details.some((query) => query.isError)
   const ready = selected.length > 0 && books.length === selected.length && !loading && !failed
   const names = (children.data ?? []).filter((child) => childIds.includes(child.id)).map((child) => child.name).join(' & ')
-  const signature = JSON.stringify({ year, childIds, selected, books, dates, notes, locations, names })
+  const signature = JSON.stringify({ year, childIds, selected, books, dates, notes, locations, names, ready })
   const latestSignature = useRef(signature)
   const printAttempt = useRef(0)
   useEffect(() => {
