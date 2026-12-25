@@ -20,6 +20,8 @@ export interface ConfirmDialogProps {
    * and shows the translated error on failure.
    */
   onConfirm: () => unknown
+  /** Keep Cancel available while the action isn't ready yet. */
+  isConfirmDisabled?: boolean
   /** Externally controlled pending state (e.g. a mutation's `isPending`). */
   isPending?: boolean
 }
@@ -30,6 +32,7 @@ function ConfirmBody({
   confirmLabel,
   cancelLabel,
   onConfirm,
+  isConfirmDisabled,
   isPending,
   close,
 }: Omit<ConfirmDialogProps, 'isOpen' | 'onOpenChange' | 'title'> & { close: () => void }) {
@@ -69,7 +72,8 @@ function ConfirmBody({
         <Button variant="ghost" onPress={close} isDisabled={pending}>
           {cancelLabel ?? t('common.cancel')}
         </Button>
-        <Button variant={tone === 'danger' ? 'danger' : 'primary'} isLoading={pending} onPress={() => void confirm()}>
+        <Button variant={tone === 'danger' ? 'danger' : 'primary'} isDisabled={isConfirmDisabled}
+          isLoading={pending} onPress={() => void confirm()}>
           {confirmLabel ?? t('common.confirm')}
         </Button>
       </div>

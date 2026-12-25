@@ -57,19 +57,31 @@ async function chooseMilestones(page: Page, isMobile: boolean, titles: string[])
   return page.getByRole('region', { name: 'Book preview' })
 }
 
-async function startPrint(page: Page) {
-  // Stand in for the native dialog only. Chromium renders the actual paged output with page.pdf().
-  await page.evaluate(() => {
-    window.print = () => { window.dispatchEvent(new Event('beforeprint')) }
+async function startPrint(page: Page, isMobile: boolean) {
+  // Like a non-blocking print dialog, return before any events. page.pdf() fires them later.
+  const calls = await page.evaluateHandle(() => {
+    const snapshots: { active: boolean; ready: boolean }[] = []
+    window.print = () => {
+      const sheets = document.querySelector('[data-printing]')
+      snapshots.push({
+        active: navigator.userActivation.isActive,
+        ready: !!sheets && [...sheets.querySelectorAll('img')].every((image) => image.complete && image.naturalWidth > 0),
+      })
+    }
+    return snapshots
   })
   await page.getByRole('button', { name: 'Print or save PDF' }).click()
-  await page.getByRole('button', { name: 'Continue to print' }).click()
+  const confirm = page.getByRole('button', { name: 'Continue to print' })
+  if (isMobile) await confirm.tap()
+  else await confirm.click()
   const output = page.locator('[data-printing]')
   await expect(output).toHaveCount(1)
+  expect(await calls.jsonValue()).toEqual([{ active: true, ready: true }])
   await waitForAnimations(page)
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
   await expect(output).toBeVisible()
+  await expect(page.getByText(/^To print the book/)).toBeHidden()
   return output
 }
 
@@ -112,13 +124,18 @@ test('prepares a private printable yearbook @mobile', async ({ page, isMobile },
   await expectAccessible(page, testInfo)
   await print.click()
   await expect(page.getByText(/outside Timelife.s access controls/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue to print' })).toBeEnabled()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText(/^To print the book/)).toBeVisible()
+  await expect(page.locator('[data-printing]')).toHaveCount(0)
+  await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(preview.getByText('Family holiday')).toBeVisible()
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByText(/^To print the book/)).toBeVisible()
   await expect(page.getByText('Family holiday')).toBeHidden()
   await page.emulateMedia({ media: 'screen' })
-  const output = await startPrint(page)
+  const output = await startPrint(page, isMobile)
   await expect(output.locator('article h2')).toHaveText(['Our year 2026', ...titles])
   await expect(output.locator('img')).toHaveCount(9)
   await expect(output.locator('time')).toHaveCount(10)
@@ -178,7 +195,7 @@ test('the yearbook continues long notes and prints video posters and Live Photo 
   const position = await preview.getByText(/^Page 1 of /).innerText()
   const total = Number(position.split(' ').at(-1))
   expect(total).toBeGreaterThan(3)
-  const output = await startPrint(page)
+  const output = await startPrint(page, isMobile)
   await expect(output.locator('article')).toHaveCount(total)
   await expect(output.locator('video, time')).toHaveCount(0)
   expect(await output.locator('img').evaluateAll((images) => images.map((img) => img.getAttribute('src')))).toEqual(sources)

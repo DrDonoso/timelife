@@ -187,14 +187,15 @@ describe('yearbook', () => {
     expect(fittingText('ab🌻cd', (part) => part.length <= 3)).toBe('ab')
   })
 
-  it('revalidates a text-only year without fetching unused details, then discards the printable copy', async () => {
+  it('prints the verified pages in the confirming gesture even when beforeprint arrives later', async () => {
     const user = userEvent.setup()
     const events = Array.from({ length: 100 }, (_, i) => milestone(i + 1))
     const requests = mockSignedIn(ADMIN_SESSION, {
       'GET /api/timeline': { child_id: null, total: events.length, events, suggestions: [] },
     })
+    let sheetsAtPrint = 0
     const print = vi.spyOn(window, 'print').mockImplementation(() => {
-      window.dispatchEvent(new Event('beforeprint'))
+      sheetsAtPrint = document.querySelectorAll('[data-printing] article').length
     })
     renderApp('/admin/yearbook')
     await user.click(await screen.findByRole('button', { name: 'Ana' }))
@@ -202,9 +203,14 @@ describe('yearbook', () => {
     await user.click(button('Seleccionar todos'))
     await user.click(button('Listo'))
     await user.click(printButton())
-    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
-    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+    const confirm = await screen.findByRole('button', { name: 'Continuar a impresión' })
+    expect(document.querySelector('[data-printing]')).toBeNull()
+    fireEvent.click(confirm)
+    expect(print).toHaveBeenCalledOnce()
+    expect(sheetsAtPrint).toBe(101)
+    act(() => { window.dispatchEvent(new Event('beforeprint')) })
     expect(document.querySelectorAll('[data-printing] article')).toHaveLength(101)
+    expect(screen.queryByText(/No se ha podido abrir la impresión/)).not.toBeInTheDocument()
     const paths = requests.mock.calls.map(([input]) => String(input))
     expect(paths.filter((path) => path.startsWith('/api/timeline?'))).toHaveLength(2)
     expect(paths.filter((path) => path.startsWith('/api/events/'))).toHaveLength(0)
@@ -255,6 +261,50 @@ describe('yearbook', () => {
     print.mockRestore()
   })
 
+  it('discards failed print jobs and revokes the copy on return if afterprint never fires', async () => {
+    const user = userEvent.setup()
+    mockSignedIn(ADMIN_SESSION, {
+      'GET /api/timeline': { child_id: null, total: 1, events: [milestone(1)], suggestions: [] },
+    })
+    const print = vi.spyOn(window, 'print')
+      .mockImplementationOnce(() => { throw new DOMException('Printing blocked') })
+      .mockImplementation(() => { window.dispatchEvent(new Event('beforeprint')) })
+    renderApp('/admin/yearbook')
+    await chooseFirst(user)
+    await user.click(printButton())
+    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No se ha podido abrir la impresión/)
+    expect(document.querySelector('[data-printing]')).toBeNull()
+
+    await user.click(printButton())
+    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
+    expect(print).toHaveBeenCalledTimes(2)
+    expect(document.querySelectorAll('[data-printing] article')).toHaveLength(2)
+    fireEvent.keyDown(window, { key: 'p', ctrlKey: true })
+    act(() => { window.dispatchEvent(new Event('beforeprint')) })
+    expect(document.querySelector('[data-printing]')).toBeNull()
+    expect(screen.getByText('1 hito elegido')).toBeInTheDocument()
+  })
+
+  it('expires the private copy if the browser silently ignores the print request', async () => {
+    const user = userEvent.setup()
+    mockSignedIn(ADMIN_SESSION, {
+      'GET /api/timeline': { child_id: null, total: 1, events: [milestone(1)], suggestions: [] },
+    })
+    vi.spyOn(window, 'print').mockImplementation(() => {})
+    renderApp('/admin/yearbook')
+    await chooseFirst(user)
+    await user.click(printButton())
+    const confirm = await screen.findByRole('button', { name: 'Continuar a impresión' })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fireEvent.click(confirm)
+    expect(document.querySelector('[data-printing]')).not.toBeNull()
+    act(() => { vi.advanceTimersByTime(60_000) })
+    vi.useRealTimers()
+    expect(document.querySelector('[data-printing]')).toBeNull()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No se ha podido abrir la impresión/)
+  })
+
   it('does not expose the admin yearbook route to viewers', async () => {
     mockSignedIn(VIEWER_SESSION)
     const { router } = renderApp('/admin/yearbook')
@@ -272,12 +322,13 @@ describe('yearbook', () => {
     const { queryClient } = renderApp('/admin/yearbook')
     await chooseFirst(user)
     await user.click(printButton())
+    expect(await screen.findByRole('button', { name: 'Continuar a impresión' })).toBeEnabled()
     item = milestone(1, { title: 'Con otro título' })
     await act(async () => { await invalidateEventQueries(queryClient, 1) })
-    await user.click(button('Continuar a impresión'))
-    expect(await screen.findByText(/Los recuerdos han cambiado/)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Los recuerdos han cambiado/)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(print).not.toHaveBeenCalled()
-    await user.click(button('Página siguiente'))
+    await user.click(await screen.findByRole('button', { name: 'Página siguiente' }))
     expect(within(preview()).getByText('Con otro título')).toBeInTheDocument()
   })
 
@@ -295,7 +346,6 @@ describe('yearbook', () => {
     await user.click(screen.getByText('Incluir notas'))
     await waitFor(() => expect(printButton()).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
-    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
     expect(await screen.findByText('Los recuerdos han cambiado. Revisa la selección antes de imprimir.')).toBeInTheDocument()
     expect(print).not.toHaveBeenCalled()
     print.mockRestore()
@@ -313,11 +363,14 @@ describe('yearbook', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     renderApp('/admin/yearbook')
     await chooseFirst(user)
-    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
-    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
-    await user.keyboard('{Escape}')
+    await user.click(printButton())
+    expect(reads).toBe(2)
+    expect(button('Preparando el libro…')).toBeDisabled()
+    await user.click(button('Cancelar'))
     await act(async () => { pending.resolve(response); await pending.promise })
     expect(print).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-printing]')).toBeNull()
     print.mockRestore()
   })
 
@@ -337,8 +390,8 @@ describe('yearbook', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     const { queryClient } = renderApp('/admin/yearbook')
     await chooseFirst(user)
-    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
-    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
+    await user.click(printButton())
+    expect(reads).toBe(2)
     await act(async () => { void queryClient.invalidateQueries({ queryKey: ['timeline'] }) })
     await waitFor(() => expect(reads).toBe(3))
     await act(async () => { validating.resolve(response); await validating.promise })

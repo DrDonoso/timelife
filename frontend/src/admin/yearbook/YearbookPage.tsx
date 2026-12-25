@@ -12,7 +12,8 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { Select } from '../../components/Select'
 import { Spinner } from '../../components/Spinner'
 import { Switch } from '../../components/Switch'
-import { useI18n } from '../../i18n'
+import { useToast } from '../../contexts/ToastContext'
+import { useErrorMessage, useI18n } from '../../i18n'
 import { useDocumentTitle } from '../../utils/useDocumentTitle'
 import { useMediaQuery } from '../../utils/useMediaQuery'
 import { AlbumPreview, PrintOutput, useAlbumPages } from './Album'
@@ -21,51 +22,35 @@ import styles from './YearbookPage.module.css'
 
 type Yearbook = ReturnType<typeof useYearbook>
 type Pages = ReturnType<typeof useAlbumPages>['pages']
+type PrintJob = { pages: Pages; controller: AbortController; phase: 'preparing' | 'ready' | 'printing' }
 
 function usePrintBook(model: Yearbook, pages: Pages) {
-  const [review, setReview] = useState<Pages | null>(null)
-  const [staged, setStaged] = useState<Pages | null>(null)
+  const [job, setJob] = useState<PrintJob | null>(null)
   const output = useRef<HTMLDivElement>(null)
-  const attempt = useRef<AbortController | null>(null)
-  const latest = useRef(pages)
-  useLayoutEffect(() => { latest.current = pages }, [pages])
-  useLayoutEffect(() => {
-    const finish = () => {
-      output.current?.removeAttribute('data-printing')
-      setStaged(null)
-    }
-    window.addEventListener('afterprint', finish)
-    return () => {
-      window.removeEventListener('afterprint', finish)
-      attempt.current?.abort()
-    }
-  }, [])
+  const { show } = useToast()
+  const errorMessage = useErrorMessage()
+  const { setNotice } = model
+  const activeController = job?.controller
+  useLayoutEffect(() => () => activeController?.abort(), [activeController])
 
-  function changeOpen(next: boolean) {
-    if (!next && attempt.current) {
-      attempt.current.abort()
-      setStaged(null)
-    }
-    setReview(next ? pages : null)
+  // Invalidate a stale review, but keep the confirmed snapshot while the system dialog opens.
+  if (job && job.phase !== 'printing' && job.pages !== pages) {
+    setJob(null)
+    if (!model.notice) setNotice('changed')
   }
 
-  async function confirm() {
+  async function prepare() {
     const controller = new AbortController()
     const { signal } = controller
-    attempt.current = controller
-    let printing = false
+    setNotice(null)
+    flushSync(() => setJob({ pages, controller, phase: 'preparing' }))
     try {
-      model.setNotice(null)
-      const difference = pages === review ? await model.verify(signal) : 'changed'
-      if (difference || latest.current !== pages) {
-        if (!signal.aborted) model.setNotice(difference ?? 'changed')
-        return
-      }
+      const difference = await model.verify(signal)
       signal.throwIfAborted()
-      flushSync(() => setStaged(pages))
       const target = output.current
-      if (!target) {
-        model.setNotice('changed')
+      if (difference || !target) {
+        setJob(null)
+        setNotice(difference ?? 'changed')
         return
       }
       // Decode the actual print nodes, not detached copies that can succeed after a preview failed.
@@ -81,43 +66,56 @@ function usePrintBook(model: Yearbook, pages: Pages) {
         }
       })))
       signal.throwIfAborted()
-      if (latest.current !== pages || target !== output.current) {
-        model.setNotice('changed')
-        return
-      }
       const broken = errors.find((id) => id !== null)
       if (broken !== undefined) {
+        setJob(null)
         model.setImageError(broken)
         return
       }
-      flushSync(() => setReview(null))
-      // Only this print request can expose the staged sheets. Ctrl+P otherwise prints instructions.
-      const start = () => {
-        target.dataset.printing = 'true'
-        printing = true
-      }
-      window.addEventListener('beforeprint', start, { once: true })
-      try {
-        window.print()
-        if (!printing) model.setNotice('printError')
-      } catch {
-        printing = false
-        model.setNotice('printError')
-      } finally {
-        window.removeEventListener('beforeprint', start)
-      }
+      setJob({ pages, controller, phase: 'ready' })
     } catch (error) {
-      if (!signal.aborted) throw error
-    } finally {
-      controller.abort()
-      if (attempt.current === controller) {
-        attempt.current = null
-        if (!printing) setStaged(null)
-      }
+      if (signal.aborted) return
+      setJob(null)
+      show({ tone: 'error', message: errorMessage(error) })
     }
   }
 
-  return { open: review !== null, changeOpen, confirm, output: <PrintOutput ref={output} pages={staged === pages ? staged : null} /> }
+  function changeOpen(next: boolean) {
+    if (next) void prepare()
+    else setJob((current) => current?.phase === 'printing' ? current : null)
+  }
+
+  function confirm() {
+    if (job?.phase !== 'ready' || job.controller.signal.aborted || output.current?.dataset.printing) return
+    // Keep print() in the tap itself. WebKit can return before it fires beforeprint or takes its snapshot.
+    flushSync(() => setJob({ ...job, phase: 'printing' }))
+    const { signal } = job.controller
+    const finish = () => setJob(null)
+    const failed = () => {
+      finish()
+      setNotice('printError')
+    }
+    const startDeadline = window.setTimeout(failed, 60_000)
+    const clearDeadline = () => window.clearTimeout(startDeadline)
+    signal.addEventListener('abort', clearDeadline, { once: true })
+    window.addEventListener('beforeprint', clearDeadline, { signal })
+    window.addEventListener('afterprint', finish, { signal })
+    window.matchMedia('print').addEventListener('change', (event) => event.matches ? clearDeadline() : finish(), { signal })
+    // Don't leave a private copy available for a later Ctrl+P if the browser omits afterprint.
+    for (const type of ['pagehide', 'pointerdown', 'keydown']) {
+      window.addEventListener(type, finish, { signal, capture: true })
+    }
+    try {
+      window.print()
+    } catch {
+      failed()
+    }
+  }
+
+  return {
+    open: job !== null && job.phase !== 'printing', preparing: job?.phase === 'preparing', changeOpen, confirm,
+    output: <PrintOutput ref={output} pages={job?.pages ?? null} printing={job?.phase === 'printing'} />,
+  }
 }
 
 function Problems({ model }: { model: Yearbook }) {
@@ -272,7 +270,8 @@ export function YearbookPage() {
         <Milestones model={model} />
       </Modal>
       <ConfirmDialog isOpen={printer.open} onOpenChange={printer.changeOpen} tone="primary"
-        title={t('admin.yearbook.warningTitle')} confirmLabel={t('admin.yearbook.confirm')} onConfirm={printer.confirm}>
+        title={t('admin.yearbook.warningTitle')} isConfirmDisabled={printer.preparing}
+        confirmLabel={t(printer.preparing ? 'admin.yearbook.loading' : 'admin.yearbook.confirm')} onConfirm={printer.confirm}>
         {t('admin.yearbook.warning')}
       </ConfirmDialog>
       {ruler}
