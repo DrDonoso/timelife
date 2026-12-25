@@ -1,0 +1,18 @@
+{
+  "kind": "improved",
+  "audience": "admins",
+  "icon": "video",
+  "link": "/admin/year-video",
+  "es": {
+    "title": "Portada y música para el vídeo del año",
+    "body": "Puedes abrir el vídeo con una portada que reúne el año y la primera y la última foto de tu selección. Elige entre 10 pistas de uso libre y mira cómo las fotos se acercan, se alejan y se deslizan sobre un fondo difuminado."
+  },
+  "en": {
+    "title": "A cover and music for your year in review",
+    "body": "Open your video with the year and the first and last pictures from your selection. Choose from 10 royalty-free tracks as photos zoom in, zoom out and glide over a blurred background."
+  },
+  "pt": {
+    "title": "Capa e música para o vídeo do ano",
+    "body": "Podes abrir o vídeo com uma capa que junta o ano à primeira e à última foto da tua seleção. Escolhe entre 10 faixas de uso livre enquanto as fotos se aproximam, se afastam e deslizam sobre um fundo desfocado."
+  }
+}

@@ -2835,6 +2835,11 @@
             "title": "Fades",
             "type": "boolean"
           },
+          "intro": {
+            "default": false,
+            "title": "Intro",
+            "type": "boolean"
+          },
           "locale": {
             "enum": [
               "es",
@@ -2847,6 +2852,29 @@
           "motion": {
             "title": "Motion",
             "type": "boolean"
+          },
+          "music": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dawn",
+                  "kites",
+                  "fireflies",
+                  "islands",
+                  "sunday",
+                  "horizon",
+                  "orbit",
+                  "tide",
+                  "rain",
+                  "stars"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music"
           },
           "poster_ids": {
             "items": {
@@ -2885,9 +2913,11 @@
           "event_ids",
           "poster_ids",
           "locale",
+          "intro",
           "dates",
           "fades",
           "motion",
+          "music",
           "resolution"
         ],
         "title": "YearVideoIn",
@@ -4869,7 +4899,7 @@
                 }
               }
             },
-            "description": "Silent year film"
+            "description": "Year film with optional music"
           },
           "206": {
             "content": {

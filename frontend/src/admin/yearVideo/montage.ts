@@ -3,6 +3,7 @@ import type { YearVideoIn, YearVideoSceneOut } from '../../api/schema.gen'
 export type Cut = YearVideoIn['cut']
 export type Scene = YearVideoSceneOut
 export const FPS = 25
+export const INTRO_FRAMES = 3 * FPS
 export const MAX_HIGHLIGHTS = 30
 export const END_FADE = 12
 const HALF_DISSOLVE = 5
@@ -26,9 +27,9 @@ export function suggestHighlights(eligible: readonly Scene[]): Scene[] {
 }
 
 /** Same integer frame grid as year_video_render.py. Round boundaries, not individual durations. */
-export function frameCount(count: number, cut: Cut): number {
-  if (cut === 'highlights' || count <= 40) return count * 3 * FPS
-  return Math.max(120, count * 2) * FPS
+export function frameCount(count: number, cut: Cut, intro = false): number {
+  const seconds = cut === 'highlights' || count <= 40 ? count * 3 : Math.max(120, count * 2)
+  return seconds * FPS + (intro && count ? INTRO_FRAMES : 0)
 }
 
 export function clock(frames: number): string {
@@ -60,7 +61,25 @@ export function sceneTiming(index: number, total: number, count: number, fades: 
   return { start, length: end - start }
 }
 
-export function photoScale(frame: number, length: number): number {
+// As in year_video_render.py, the whole photo stays inside the frame, even at the ends of a pan.
+type Move = readonly [start: number, end: number, dx: number, dy: number]
+const PHOTO_MOVES: readonly Move[] = [
+  [0.96, 1, 0, 0],
+  [0.94, 0.94, 0.06, 0],
+  [1, 0.96, 0, 0],
+  [0.94, 0.94, 0, -0.06],
+  [0.94, 0.94, -0.06, 0],
+  [0.94, 0.94, 0, 0.06],
+]
+
+export function photoMoves(scenes: readonly Scene[]) {
+  let next = 0
+  return scenes.map(({ cover }) => cover && !cover.video_url ? PHOTO_MOVES[next++ % PHOTO_MOVES.length] : null)
+}
+
+export function photoTransform([start, end, dx, dy]: Move, frame: number, length: number): string {
   const t = frame / (length - 1)
-  return 0.96 + 0.04 * t * t * (3 - 2 * t)
+  const progress = t * t * (3 - 2 * t)
+  const travel = 100 * (progress - 0.5)
+  return `translate(${dx * travel}%, ${dy * travel}%) scale(${start + (end - start) * progress})`
 }

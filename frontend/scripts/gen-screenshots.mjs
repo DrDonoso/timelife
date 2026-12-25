@@ -67,9 +67,10 @@ async function openYearVideo(page) {
   await page.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'))
   await page.goto('/admin/year-video')
   const preview = page.getByRole('region', { name: 'Preview' })
-  await preview.getByRole('slider').fill('1150')
-  await preview.getByRole('slider').blur()
-  await preview.getByText('Family holiday', { exact: true }).waitFor()
+  await page.getByRole('button', { name: /Background music/ }).click()
+  await page.getByRole('option', { name: /First light/ }).click()
+  await page.getByText('Photo motion', { exact: true }).click()
+  await preview.getByText('Our year', { exact: true }).waitFor()
   await page.mouse.move(0, 0)
 }
 
@@ -81,7 +82,7 @@ const SHOTS = [
   { file: 'event.png', device: DESKTOP, mode: 'light', show: (page) => openMilestone(page, '/all', 'Christmas together') },
   { file: 'memories.png', device: DESKTOP, mode: 'light', show: openMemories },
   { file: 'yearbook.png', device: DESKTOP, mode: 'light', show: openYearbook },
-  { file: 'year-video.png', device: DESKTOP, mode: 'light', show: openYearVideo },
+  { file: 'year-video.png', device: { ...DESKTOP, viewport: { width: 1440, height: 940 } }, mode: 'light', show: openYearVideo },
   {
     file: 'editor.png',
     device: DESKTOP,

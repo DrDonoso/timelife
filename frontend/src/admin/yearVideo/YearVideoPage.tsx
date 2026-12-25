@@ -1,4 +1,4 @@
-import { IconCalendar, IconEdit, IconMovie, IconReplace } from '@tabler/icons-react'
+import { IconCalendar, IconEdit, IconMovie, IconMusic, IconReplace, IconVolumeOff } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../api/client'
@@ -26,6 +26,8 @@ import styles from './YearVideoPage.module.css'
 
 type Selection = ReadonlySet<number> | null
 type Choices = Record<Cut, Selection>
+type Track = NonNullable<YearVideoIn['music']>
+const TRACKS: readonly Track[] = ['dawn', 'kites', 'fireflies', 'islands', 'sunday', 'horizon', 'orbit', 'tide', 'rain', 'stars']
 
 function Review({ eligible, selected, cut, choose }: {
   eligible: Scene[]
@@ -130,12 +132,15 @@ function Composer({ state }: { state: VideoJobs }) {
     full: saved?.cut === 'full' && saved.event_ids ? new Set(saved.event_ids) : null,
     highlights: saved?.cut === 'highlights' && saved.event_ids ? new Set(saved.event_ids) : null,
   }))
+  const [intro, setIntro] = useState(saved?.intro ?? true)
   const [dates, setDates] = useState(saved?.dates ?? true)
   const [motion, setMotion] = useState(saved?.motion ?? !reduce)
   const [fades, setFades] = useState(saved?.fades ?? true)
+  const [music, setMusic] = useState<YearVideoIn['music']>(saved?.music ?? null)
   const [resolution, setResolution] = useState<720 | 1080>(saved?.resolution ?? 1080)
   const [review, setReview] = useState(false)
   const [failed, setFailed] = useState<number | null>(null)
+  const [musicFailed, setMusicFailed] = useState(false)
   const catalog = useQuery({
     queryKey: ['timeline', 'yearVideo', year],
     queryFn: ({ signal }) => api.get<YearVideoCatalogOut>('/api/admin/year-video/scenes', { params: { year }, signal }),
@@ -166,13 +171,14 @@ function Composer({ state }: { state: VideoJobs }) {
     }
   }, [choices, eligible, pinned])
   const selected = cuts[cut]
+  const total = frameCount(selected.length, cut, intro)
   const failedScene = selected.find(({ id }) => id === failed)
   const error = catalog.error ?? children.error ?? appearance.error
   const loading = catalog.isPending || children.isPending || appearance.isPending
   const posterScenes = selected.filter(({ cover }) => cover?.kind === 'poster')
   const locale = pinned?.locale ?? lang
-  const options: YearVideoIn | null = catalog.data && selected.length && !loading && !error && !failedScene && !catalog.isFetching ? {
-    year, child_ids: ids, revision: catalog.data.revision, cut, locale, dates, motion, fades, resolution,
+  const options: YearVideoIn | null = catalog.data && selected.length && !loading && !error && !failedScene && !musicFailed && !catalog.isFetching ? {
+    year, child_ids: ids, revision: catalog.data.revision, cut, locale, intro, dates, motion, fades, music, resolution,
     event_ids: cut === 'full' && selected.length === eligible.length ? null : selected.map(({ id }) => id),
     poster_ids: posterScenes.map(({ id }) => id),
   } : null
@@ -202,10 +208,20 @@ function Composer({ state }: { state: VideoJobs }) {
             <p>{t(!ids.length ? 'admin.yearbook.chooseChildren' : eligible.length ? 'admin.yearVideo.empty' : 'admin.yearbook.noMilestones')}</p>
           </div>
         ) : (
-          <VideoPreview key={`${cut}:${selected.map(({ id }) => id).join(',')}`} scenes={selected}
-            total={frameCount(selected.length, cut)} dates={dates} fades={fades} motion={motion} locale={locale}
-            suspended={review} failed={failedScene} onFailure={setFailed} />
+          <VideoPreview key={`${cut}:${intro}:${selected.map(({ id }) => id).join(',')}`} scenes={selected}
+            year={year} intro={intro} total={total} dates={dates} fades={fades} motion={motion} locale={locale} music={music}
+            suspended={review} failed={failedScene} onFailure={setFailed} musicFailed={musicFailed} onMusicFailure={setMusicFailed} />
         )}
+        <Select<Track | 'none'> className={styles.music} label={t('admin.yearVideo.music')}
+          description={t('admin.yearVideo.musicHint')} value={music ?? 'none'} isDisabled={locked}
+          options={[
+            { value: 'none', label: t('admin.yearVideo.noMusic'), icon: IconVolumeOff },
+            ...TRACKS.map((value) => ({ value, label: t(`admin.yearVideo.tracks.${value}`), icon: IconMusic })),
+          ]}
+          onChange={(value) => {
+            setMusicFailed(false)
+            setMusic(value === 'none' ? null : value)
+          }} />
       </div>
       <div className={styles.panel}>
         <Select label={t('admin.yearbook.year')} isDisabled={locked} value={year}
@@ -227,7 +243,7 @@ function Composer({ state }: { state: VideoJobs }) {
                 {t(`admin.yearVideo.${version}`)}
                 <small>{t('admin.yearVideo.count', { count: cuts[version].length, total: eligible.length })}</small>
               </span>
-              <strong>{clock(frameCount(cuts[version].length, version))}</strong>
+              <strong>{clock(frameCount(cuts[version].length, version, intro))}</strong>
             </label>
           ))}
         </fieldset>
@@ -237,6 +253,7 @@ function Composer({ state }: { state: VideoJobs }) {
           <p key={id} className={styles.notice} role="status">{t('admin.yearVideo.poster', { title })}</p>
         ))}
         <div className={styles.effects}>
+          <Switch isSelected={intro} isDisabled={locked} onChange={setIntro}>{t('admin.yearVideo.showCover')}</Switch>
           <Switch isSelected={fades} isDisabled={locked} onChange={setFades}>{t('admin.yearVideo.fades')}</Switch>
           <Switch isSelected={motion} isDisabled={locked} onChange={setMotion}>{t('admin.yearVideo.motion')}</Switch>
           <Switch isSelected={dates} isDisabled={locked} onChange={setDates}>{t('admin.yearbook.dates')}</Switch>
@@ -254,7 +271,7 @@ function Composer({ state }: { state: VideoJobs }) {
         footer={
           <>
             <strong className={styles.summary} aria-live="polite">
-              {t('admin.yearVideo.count', { count: selected.length, total: eligible.length })} · {clock(frameCount(selected.length, cut))}
+              {t('admin.yearVideo.count', { count: selected.length, total: eligible.length })} · {clock(total)}
             </strong>
             <Button variant="primary" onPress={() => setReview(false)}>{t('admin.yearbook.done')}</Button>
           </>

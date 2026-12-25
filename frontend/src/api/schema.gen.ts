@@ -507,8 +507,10 @@ export interface YearVideoIn {
   dates: boolean
   event_ids: number[] | null
   fades: boolean
+  intro: boolean
   locale: 'es' | 'en' | 'pt'
   motion: boolean
+  music: 'dawn' | 'kites' | 'fireflies' | 'islands' | 'sunday' | 'horizon' | 'orbit' | 'tide' | 'rain' | 'stars' | null
   poster_ids: number[]
   resolution: 720 | 1080
   revision: string

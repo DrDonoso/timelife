@@ -35,9 +35,11 @@ flowchart LR
 - **Year in review** (`/api/admin/year-video/...`): the browser previews only the calendar year's live milestones
   and processed covers. The server validates the selection and its revision, pins the scene order and rechecks it
   before rendering and download. A single background encoder serves one outstanding job per administrator. Pillow
-  composes neighbouring scenes and captions on a 25 fps clock; FFmpeg decodes clips and writes one silent 16:9
-  H.264 MP4. Progress comes from encoded frames and `ffprobe` checks the result before publication. Temporary job
-  state and the film live in `.year-videos/<id>/` on the media volume, outside the backup ZIP. A restart restores
+  composes neighbouring scenes, blurred covers and captions on a 25 fps clock. FFmpeg decodes clips without their
+  audio and writes a 16:9 H.264 MP4. The only optional audio stream is AAC from a selected local track in
+  `frontend/public/music/`, copied by Vite to `dist/music/`. Progress comes from encoded frames and `ffprobe`
+  checks the result before publication. Temporary job state and the film live in `.year-videos/<id>/` on the
+  media volume, outside the backup ZIP. A restart restores
   valid downloads and marks unfinished jobs for retry. Results expire after 24 hours or are removed on discard or
   complete download. No export history is kept in the database.
 - **Sign-in**: e-mail and password always (salted scrypt hashes from Python's standard library, at most two computed

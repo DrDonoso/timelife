@@ -8,6 +8,7 @@
 *.avif binary
 *.heic binary
 *.heif binary
+*.mp3 binary
 *.mp4 binary
 *.mov binary
 *.webm binary

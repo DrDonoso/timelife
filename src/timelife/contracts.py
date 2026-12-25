@@ -476,6 +476,9 @@ class TimelineOut(Contract):
 
 # Year in review
 VideoCut = Literal["full", "highlights"]
+VideoMusic = Literal[
+    "dawn", "kites", "fireflies", "islands", "sunday", "horizon", "orbit", "tide", "rain", "stars",
+]
 
 
 class YearVideoCoverOut(Contract):
@@ -502,6 +505,9 @@ class YearVideoCatalogOut(Contract):
 
 
 class YearVideoIn(Contract):
+    # Keep one schema for requests and saved jobs. Older state files have no intro or music.
+    model_config = ConfigDict(json_schema_mode_override="serialization")
+
     year: Annotated[int, Field(ge=1, le=9999)]
     child_ids: Annotated[list[Id], Field(min_length=1), AfterValidator(_unique)]
     revision: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
@@ -510,9 +516,11 @@ class YearVideoIn(Contract):
     event_ids: Annotated[list[Id], Field(min_length=1), AfterValidator(_unique)] | None
     poster_ids: Annotated[list[Id], AfterValidator(_unique)]
     locale: Locale
+    intro: bool = False
     dates: bool
     fades: bool
     motion: bool
+    music: VideoMusic | None = None
     resolution: Literal[720, 1080]
 
 

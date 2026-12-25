@@ -3,7 +3,7 @@ import { useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type { ImageOut } from '../api/schema.gen'
 import { IconButton } from '../components/IconButton'
-import { cx } from '../components/utils'
+import { cssUrl, cx } from '../components/utils'
 import { useI18n } from '../i18n'
 import styles from './Carousel.module.css'
 import { dotWindow, ownsArrowKeys } from './detailUtils'
@@ -49,10 +49,6 @@ type Arrow = 'previous' | 'next'
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
-}
-
-function cssUrl(url: string): string {
-  return `url("${url.replace(/["\\\n\r]/g, (char) => encodeURIComponent(char))}")`
 }
 
 function withId(set: ReadonlySet<string>, id: string): ReadonlySet<string> {
