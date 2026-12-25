@@ -19,7 +19,8 @@ as described in [SECURITY.md](SECURITY.md) — never in a public issue.
 ## Development setup
 
 You need [uv](https://docs.astral.sh/uv/) (Python 3.12 or newer; CI uses 3.14), Node.js 24,
-[FFmpeg](https://ffmpeg.org/) (`ffmpeg` and `ffprobe` on the `PATH`, for video uploads) and, optionally, Docker.
+[FFmpeg](https://ffmpeg.org/) (`ffmpeg` with `libx264` and `ffprobe` on the `PATH`), DejaVu Sans Bold for year
+video captions (`fonts-dejavu-core` on Debian/Ubuntu) and, optionally, Docker.
 
 ```sh
 git clone https://github.com/<you>/timelife.git && cd timelife

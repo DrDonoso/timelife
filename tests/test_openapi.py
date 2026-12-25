@@ -18,6 +18,7 @@ SCHEMA_NAMES = {
     "LocationOut", "WhatsNewOut", "WhatsNewSeenIn", "MemoriesOut", "MemoriesSeenIn",
     "PushConfigOut", "PushKeysIn", "PushSubscriptionIn", "PushEndpointIn", "PushPreferencesOut",
     "PushPreferencesIn",
+    "YearVideoCoverOut", "YearVideoSceneOut", "YearVideoCatalogOut", "YearVideoIn", "YearVideoJobOut",
 }
 
 # (method, path) → (success status, request schema, response schema); "[X]" means a list of X.
@@ -67,6 +68,11 @@ ENDPOINTS: dict[tuple[str, str], tuple[str, str | None, str | None]] = {
     ("get", "/api/events/{event_id}"): ("200", None, "EventOut"),
     ("get", "/api/children/{child_id}/timeline"): ("200", None, "TimelineOut"),
     ("get", "/api/timeline"): ("200", None, "TimelineOut"),
+    ("get", "/api/admin/year-video/scenes"): ("200", None, "YearVideoCatalogOut"),
+    ("get", "/api/admin/year-video/jobs"): ("200", None, "[YearVideoJobOut]"),
+    ("post", "/api/admin/year-video/jobs"): ("202", "YearVideoIn", "YearVideoJobOut"),
+    ("delete", "/api/admin/year-video/jobs/{job_id}"): ("204", None, None),
+    ("get", "/api/admin/year-video/jobs/{job_id}/download"): ("200", None, None),
     ("get", "/api/appearance"): ("200", None, "AppearanceOut"),
     ("put", "/api/admin/year-colors/{year}"): ("200", "YearColorIn", "AppearanceOut"),
     ("delete", "/api/admin/year-colors/{year}"): ("200", None, "AppearanceOut"),
@@ -151,6 +157,9 @@ def test_query_parameters(spec: dict[str, Any]) -> None:
     assert {"image/webp", "video/mp4"} <= set(media["responses"]["200"]["content"])
     variant = parameters(spec, "get", "/api/media/{image_id}/{variant}")["variant"]
     assert variant["schema"]["enum"] == ["thumb", "display", "video"]
+    film = spec["paths"]["/api/admin/year-video/jobs/{job_id}/download"]["get"]
+    for status in ("200", "206"):
+        assert "video/mp4" in film["responses"][status]["content"]
 
 
 def test_response_fields_are_always_present(spec: dict[str, Any]) -> None:

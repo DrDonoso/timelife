@@ -16,6 +16,7 @@ import type {
   UploadOut,
   UserOut,
   WhatsNewOut,
+  YearVideoCatalogOut,
 } from '../api/schema.gen'
 import { UNHANDLED_PREFIX, handlers, resetDemo } from './handlers'
 import { DemoApiError } from './validation'
@@ -411,6 +412,22 @@ describe('demo API', () => {
     ])
     const [item] = (await api.get<EventPageOut>('/api/admin/events', { params: { q: 'picnic' } })).items
     expect([item.image_count, item.video_count]).toEqual([2, 1])
+  })
+
+  it('previews a shared milestone once without private fields, and never starts a server render', async () => {
+    const path = '/api/admin/year-video'
+    const { scenes } = await api.get<YearVideoCatalogOut>(`${path}/scenes?year=2026`)
+    const shared = scenes.filter((scene) => scene.title === 'Family holiday')
+    expect(shared).toHaveLength(1)
+    expect(shared[0]).toMatchObject({ child_ids: [1, 2], cover: { kind: 'photo', video_url: null } })
+    expect(shared[0]).not.toHaveProperty('notes')
+    expect(shared[0]).not.toHaveProperty('location')
+    await api.del(`/api/admin/events/${shared[0].id}`)
+    const after = await api.get<YearVideoCatalogOut>(`${path}/scenes?year=2026`)
+    expect(after.scenes.map(({ id }) => id)).not.toContain(shared[0].id)
+    const unavailable = { status: 403, code: 'demo_unavailable' }
+    expect(await apiError(api.post(`${path}/jobs`, {}))).toEqual(unavailable)
+    expect(await apiError(api.get(`${path}/jobs/test/download`))).toEqual(unavailable)
   })
 
   it('summarises what an export would hold, but cannot export or import', async () => {

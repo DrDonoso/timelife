@@ -1,0 +1,178 @@
+.preview {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+/* These are the film's own colours and proportions, independent of the interface theme. */
+.screen {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 16 / 9;
+  background: black;
+  color: white;
+  overflow: hidden;
+}
+
+.film,
+.layer,
+.layer img,
+.layer video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.layer {
+  background: #33283e;
+}
+
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 10cqw 5cqw 5cqw;
+  font: 700 4.1cqw / 5cqw 'DejaVu Sans', var(--font-sans);
+  overflow-wrap: anywhere;
+  background: linear-gradient(transparent 2cqw, rgb(15 9 23 / 64%) 10cqw);
+}
+
+.caption[data-long] {
+  font-size: 3.5cqw;
+  line-height: 4.1cqw;
+}
+
+.caption time {
+  display: block;
+  margin-top: 0.625cqw;
+  font-size: 3cqw;
+  line-height: 3.875cqw;
+}
+
+.caption[data-card] {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 0;
+  text-align: center;
+  background: none;
+}
+
+.position {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: rgb(15 9 23 / 72%);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls,
+.filmstrip,
+.privacy,
+.thumbnails {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.controls {
+  padding: var(--space-3) var(--space-4);
+  font-weight: 800;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  cursor: pointer;
+  accent-color: var(--color-primary);
+}
+
+.filmstrip {
+  padding: var(--space-1) var(--space-2);
+}
+
+.thumbnails {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+
+.thumbnails button {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 20%;
+  min-width: 0;
+  min-height: 34px;
+  aspect-ratio: 1.55;
+  padding: 0;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.thumbnails button[aria-current] {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.thumbnails button:focus-visible {
+  box-shadow: 0 0 0 5px var(--color-focus);
+}
+
+.thumbnails img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.privacy {
+  gap: var(--space-1);
+  justify-content: center;
+  margin: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.error {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3);
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 540px) {
+  .filmstrip,
+  .thumbnails {
+    gap: var(--space-2);
+  }
+
+  .filmstrip {
+    padding-inline: var(--space-1);
+  }
+
+  .controls {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .privacy {
+    margin: var(--space-3);
+    font-size: var(--text-xs);
+  }
+}

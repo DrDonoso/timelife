@@ -6,6 +6,7 @@ import {
   IconDatabaseExport,
   IconMenu2,
   IconMoodKid,
+  IconMovie,
   IconPalette,
   IconTrash,
   IconUsers,
@@ -27,11 +28,12 @@ import { UserMenu } from '../shell/UserMenu'
 import { useIsMobile } from '../utils/useMediaQuery'
 import styles from './AdminLayout.module.css'
 
-type NavKey = 'events' | 'yearbook' | 'categories' | 'children' | 'appearance' | 'users' | 'trash' | 'backup'
+type NavKey = 'events' | 'yearbook' | 'yearVideo' | 'categories' | 'children' | 'appearance' | 'users' | 'trash' | 'backup'
 
 const NAV: ReadonlyArray<{ key: NavKey; to: string; icon: TablerIcon }> = [
   { key: 'events', to: '/admin/events', icon: IconCalendarEvent },
   { key: 'yearbook', to: '/admin/yearbook', icon: IconBook },
+  { key: 'yearVideo', to: '/admin/year-video', icon: IconMovie },
   { key: 'categories', to: '/admin/categories', icon: IconCategory },
   { key: 'children', to: '/admin/children', icon: IconMoodKid },
   { key: 'appearance', to: '/admin/appearance', icon: IconPalette },

@@ -56,6 +56,8 @@ and try every administration page. Nothing is stored or sent anywhere — reload
 - **Import and export**: one ZIP with everything, original photos included, to move to another server or keep a copy.
 - **Yearbook**: administrators can choose milestones, turn the pages and print a keepsake or save a PDF locally.
   Unlike a backup, it cannot be restored. Copies are outside Timelife's access controls.
+- **Year in review**: preview the full year or up to 30 highlights, then create a silent 1080p or 720p MP4 on
+  your own server. Only the administrator who started it can download it. The static demo offers the preview only.
 - **Spanish, English and Portuguese**, five colour themes with light and dark modes, and installable on a phone's home
   screen.
 - **What's new, in plain words**: after an update, everyone is told once what changed for them since their last visit;
@@ -91,6 +93,12 @@ Every detail is in [docs/features.md](docs/features.md).
   <tr>
     <td align="center">Today's memories</td>
     <td align="center">The printable yearbook</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/year-video.png" alt="Preview of a year in review, with the full year and highlights compared by scene count and duration" width="800"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Year in review</td>
   </tr>
 </table>
 

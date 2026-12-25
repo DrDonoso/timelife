@@ -39,6 +39,8 @@ const BACKEND_ERROR_CODES = [
   'slug_taken', 'child_in_use', 'category_not_found', 'category_in_use', 'invalid_order', 'upload_too_large',
   'unsupported_image', 'unsupported_media', 'unsupported_video', 'video_too_long', 'invalid_live_photo',
   'video_processing_failed', 'video_unavailable', 'image_dimensions_too_large', 'image_not_found', 'invalid_image',
+  'year_video_changed', 'year_video_busy', 'year_video_not_found', 'year_video_space', 'year_video_media',
+  'year_video_failed', 'year_video_interrupted',
   'invalid_cover', 'invalid_purpose', 'event_not_found', 'event_stale', 'event_not_deleted', 'invalid_child',
   'invalid_category', 'invalid_year', 'backup_busy', 'import_busy', 'import_not_found', 'import_not_uploading',
   'import_offset_mismatch', 'import_size_mismatch', 'import_no_space', 'import_not_ready', 'import_not_running',

@@ -546,6 +546,14 @@ const backup = [
   ),
 ]
 
+const yearVideo = [
+  http.get('/api/admin/year-video/scenes', answer(({ request }) =>
+    store.yearVideo(integer(new URL(request.url).searchParams.get('year'), 'year', 1, 9999)), { admin: true })),
+  http.all('/api/admin/year-video/*', answer(() => {
+    throw new DemoApiError(403, 'demo_unavailable')
+  }, { admin: true })),
+]
+
 /** Anything else under /api: a demo bug, made loud (console error + 501). */
 const unhandled = http.all('/api/*', ({ request }) => {
   const { pathname } = new URL(request.url)
@@ -566,5 +574,6 @@ export const handlers = [
   ...appearance,
   ...users,
   ...backup,
+  ...yearVideo,
   unhandled,
 ]

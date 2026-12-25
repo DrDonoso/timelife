@@ -474,6 +474,58 @@ class TimelineOut(Contract):
     suggestions: list[TimelineSuggestionOut]
 
 
+# Year in review
+VideoCut = Literal["full", "highlights"]
+
+
+class YearVideoCoverOut(Contract):
+    id: uuid.UUID
+    kind: Literal["photo", "video", "poster"]
+    thumb_url: str
+    display_url: str
+    video_url: str | None
+
+
+class YearVideoSceneOut(Contract):
+    id: int
+    title: str
+    date: dt.date
+    day_order: int
+    created_at: UtcDatetime
+    child_ids: list[int]
+    cover: YearVideoCoverOut | None
+
+
+class YearVideoCatalogOut(Contract):
+    revision: str
+    scenes: list[YearVideoSceneOut]
+
+
+class YearVideoIn(Contract):
+    year: Annotated[int, Field(ge=1, le=9999)]
+    child_ids: Annotated[list[Id], Field(min_length=1), AfterValidator(_unique)]
+    revision: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+    cut: VideoCut
+    # Null means the entire filtered year. An empty list is never an export.
+    event_ids: Annotated[list[Id], Field(min_length=1), AfterValidator(_unique)] | None
+    poster_ids: Annotated[list[Id], AfterValidator(_unique)]
+    locale: Locale
+    dates: bool
+    fades: bool
+    motion: bool
+    resolution: Literal[720, 1080]
+
+
+class YearVideoJobOut(Contract):
+    id: uuid.UUID
+    options: YearVideoIn
+    status: Literal["queued", "rendering", "finalizing", "ready", "failed"]
+    done: int
+    total: int
+    error: str | None
+    expires_at: UtcDatetime | None
+
+
 # Appearance
 class YearColorOut(Contract):
     year: int

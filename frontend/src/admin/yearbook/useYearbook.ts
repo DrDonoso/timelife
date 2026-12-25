@@ -4,7 +4,8 @@ import { api, isApiError } from '../../api/client'
 import { EMPTY_FILTERS, fetchTimeline, qk, useAppearance, useChildren, useTimeline } from '../../api/queries'
 import type { ChildOut, EventOut, TimelineEventOut } from '../../api/schema.gen'
 import { useToday } from '../../utils/useToday'
-import { coverOf, createBookQueue, eligibleEvents, type Book } from './yearbook'
+import { eligibleEvents } from '../annualEvents'
+import { coverOf, createBookQueue, type Book } from './yearbook'
 
 function loadEvent(id: number, signal: AbortSignal) {
   return api.get<EventOut>(`/api/events/${id}`, { signal })

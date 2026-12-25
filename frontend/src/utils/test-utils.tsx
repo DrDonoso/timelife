@@ -219,6 +219,7 @@ export async function preloadLazyRoutes(): Promise<void> {
     import('../admin/appearance/AppearancePage'),
     import('../admin/users/UsersPage'),
     import('../admin/backup/BackupPage'),
+    import('../admin/yearVideo/YearVideoPage'),
     import('../event-detail/EventDetailRoute'),
     import('../event-detail/NewEventRoute'),
     import('../admin/events/EventEditor'),

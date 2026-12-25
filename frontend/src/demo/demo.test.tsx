@@ -69,6 +69,7 @@ describe('the public demo', () => {
   it.each([
     ['/admin/events', 'Events', '82 events'],
     ['/admin/events/new', 'New event', 'Emma'],
+    ['/admin/year-video', 'Year in review', 'Downloading an MP4 requires your own Timelife server.'],
     ['/admin/categories', 'Categories', 'Language & communication'],
     ['/admin/children', 'Children', '2 children'],
     ['/admin/appearance', 'Colours & appearance', 'Year colours'],

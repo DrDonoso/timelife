@@ -31,7 +31,8 @@ explicit message.
 | An import says *El servidor se reinició mientras importaba* | Nothing was changed: start it again from **Importar y exportar** (the uploaded file is still there). |
 | An exported ZIP larger than 4 GB does not open on a Mac | macOS's Archive Utility struggles with large ZIP64 archives: open it with The Unarchiver or 7-Zip. Timelife imports it either way. |
 | A video stays *Procesando…* | Conversions run one at a time in the background: long or 4K videos take a while. `docker compose logs app` reports failures (`Video conversion failed …`); a video that cannot be converted shows an error in the editor — remove it and try another file. |
-| `video_unavailable` when uploading a video | FFmpeg is missing (only when running the backend outside Docker): install it (`ffmpeg` and `ffprobe` on the `PATH`). |
+| `video_unavailable` when uploading a video or creating a year film | FFmpeg is missing (only when running the backend outside Docker): install it (`ffmpeg` and `ffprobe` on the `PATH`). Year films also need the DejaVu Sans Bold font for captions. |
+| A year film was interrupted or ran out of space | Free space on the media volume if necessary, open **Administración → Vídeo del año** and retry the saved selection. Choose 720p to reduce the load. Downloads expire after 24 hours and are removed after a complete transfer. |
 | A Live Photo uploads without motion | Its video was not selected with it: both files must be chosen together and share the name (`IMG_1234.HEIC` + `IMG_1234.MOV`), or upload the `.livp` from iCloud.com. Safari on the iPhone only sends the still. |
 | `Permission denied` under `/app/data/media` | The container runs as uid 1000. With a bind mount instead of the named volume, `chown -R 1000:1000` the host folder. |
 | `503 frontend_not_built` | Development backend without a frontend build: use the Vite dev server or run `npm run build` in `frontend/`. |

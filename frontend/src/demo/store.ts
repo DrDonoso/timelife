@@ -23,6 +23,8 @@ import type {
   UploadOut,
   UserOut,
   WhatsNewOut,
+  YearVideoCatalogOut,
+  YearVideoSceneOut,
 } from '../api/schema.gen'
 import { foldText, searchTimeline, searchTokens } from '../search/searchText'
 import { normalizeCrop, type PictureSize } from '../utils/crop'
@@ -496,6 +498,27 @@ export class DemoStore {
 
   private liveEvents(): StoredEvent[] {
     return [...this.events.values()].filter((event) => event.deletedAt === null)
+  }
+
+  yearVideo(year: number): YearVideoCatalogOut {
+    const scenes: YearVideoSceneOut[] = []
+    for (const event of this.liveEvents()) {
+      if (Number(event.date.slice(0, 4)) !== year) continue
+      const image = this.cover(event)
+      if (event.coverImageId && (!image || image.pending || image.purpose !== 'event')) continue
+      const cover = image && this.imageOut(image)
+      const clip = cover?.kind === 'video' ? cover.video_url : null
+      scenes.push({
+        id: event.id, title: event.title, date: event.date, day_order: event.dayOrder,
+        created_at: event.createdAt, child_ids: event.childIds.toSorted((a, b) => a - b),
+        cover: cover && {
+          id: cover.id, kind: cover.kind === 'image' ? 'photo' : clip ? 'video' : 'poster',
+          thumb_url: cover.thumb_url, display_url: cover.display_url, video_url: clip,
+        },
+      })
+    }
+    // No revision is submitted: the demo never starts a server render.
+    return { revision: 'demo', scenes }
   }
 
   // Reference data ----------------------------------------------------------------------------

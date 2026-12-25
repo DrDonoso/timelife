@@ -16,6 +16,7 @@ const AppearancePage = lazy(() => import('./appearance/AppearancePage').then((m)
 const UsersPage = lazy(() => import('./users/UsersPage').then((m) => ({ default: m.UsersPage })))
 const BackupPage = lazy(() => import('./backup/BackupPage').then((m) => ({ default: m.BackupPage })))
 const YearbookPage = lazy(() => import('./yearbook/YearbookPage').then((m) => ({ default: m.YearbookPage })))
+const YearVideoPage = lazy(() => import('./yearVideo/YearVideoPage').then((m) => ({ default: m.YearVideoPage })))
 
 function AdminNotFound() {
   const { t } = useI18n()
@@ -43,6 +44,7 @@ export const adminRoutes: RouteObject[] = [
       { path: 'events/new', element: <EventEditorPage /> },
       { path: 'events/:eventId', element: <EventEditorPage /> },
       { path: 'yearbook', element: <YearbookPage /> },
+      { path: 'year-video', element: <YearVideoPage /> },
       { path: 'categories', element: <CategoriesPage /> },
       { path: 'children', element: <ChildrenPage /> },
       { path: 'appearance', element: <AppearancePage /> },

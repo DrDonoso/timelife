@@ -290,6 +290,40 @@ async function removeEvent(page: Page, id: number): Promise<void> {
   await send(page.request, 'DELETE', `/api/admin/trash/${id}`)
 }
 
+test('year video: resumes a private MP4 after leaving and consumes it on download', async ({ page }, testInfo) => {
+  const event = await addEvent(page, `Recuerdo ${uniqueSuffix(testInfo)}`, '2011-01-14')
+  const jobs = '/api/admin/year-video/jobs'
+  try {
+    await page.goto('/admin/year-video')
+    await page.getByRole('button', { name: /Año/ }).click()
+    await page.getByRole('option', { name: '2011' }).click()
+    await expect(page.getByRole('region', { name: 'Vista previa' })).toContainText(event.title)
+    await page.getByRole('radio', { name: '720p' }).click()
+    const accepted = page.waitForResponse((response) => response.url().endsWith(jobs) && response.request().method() === 'POST')
+    await page.getByRole('button', { name: 'Crear vídeo MP4' }).click()
+    expect((await accepted).status()).toBe(202)
+    await page.goto('/admin/categories')
+    await page.getByRole('link', { name: 'Vídeo del año' }).click()
+    await expect(page.getByText('Vídeo listo · 2011 · 720p · 0:03')).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Descargar MP4' }).click()
+    const warning = page.getByRole('dialog', { name: 'Antes de descargar' })
+    await expect(warning.getByText(/fuera de los controles de acceso/)).toBeVisible()
+    const download = page.waitForEvent('download')
+    await warning.getByRole('link', { name: 'Descargar MP4' }).click()
+    const file = await download
+    expect(file.suggestedFilename()).toBe('timelife-2011.mp4')
+    const bytes = readFileSync(await file.path())
+    expect(bytes.subarray(4, 8).toString()).toBe('ftyp')
+    await expect(page.getByRole('button', { name: 'Crear vídeo MP4' })).toBeEnabled()
+    expect(await getJson(page.request, jobs)).toEqual([])
+  } finally {
+    for (const job of await getJson<{ id: string }[]>(page.request, jobs)) {
+      await send(page.request, 'DELETE', `${jobs}/${job.id}`)
+    }
+    await removeEvent(page, event.id)
+  }
+})
+
 test('events: filter by dates and choose which milestone of a day comes first', async ({ page }, testInfo) => {
   const suffix = uniqueSuffix(testInfo)
   const date = '2023-03-14'

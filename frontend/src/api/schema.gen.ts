@@ -487,3 +487,50 @@ export interface YearColorOut {
   color: string
   year: number
 }
+
+export interface YearVideoCatalogOut {
+  revision: string
+  scenes: YearVideoSceneOut[]
+}
+
+export interface YearVideoCoverOut {
+  display_url: string
+  id: string
+  kind: 'photo' | 'video' | 'poster'
+  thumb_url: string
+  video_url: string | null
+}
+
+export interface YearVideoIn {
+  child_ids: number[]
+  cut: 'full' | 'highlights'
+  dates: boolean
+  event_ids: number[] | null
+  fades: boolean
+  locale: 'es' | 'en' | 'pt'
+  motion: boolean
+  poster_ids: number[]
+  resolution: 720 | 1080
+  revision: string
+  year: number
+}
+
+export interface YearVideoJobOut {
+  done: number
+  error: string | null
+  expires_at: string | null
+  id: string
+  options: YearVideoIn
+  status: 'queued' | 'rendering' | 'finalizing' | 'ready' | 'failed'
+  total: number
+}
+
+export interface YearVideoSceneOut {
+  child_ids: number[]
+  cover: YearVideoCoverOut | null
+  created_at: string
+  date: string
+  day_order: number
+  id: number
+  title: string
+}

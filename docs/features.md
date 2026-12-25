@@ -150,6 +150,22 @@ Under `/admin`, for administrators only.
   portrait A4; other paper sizes, scaling and PDF support depend on the browser. Cancelling keeps your selection.
   The book is prepared locally with metadata-free display images, video posters and Live Photo stills, never the
   original uploads. A printed copy or PDF is outside Timelife's access controls and cannot be restored as a backup.
+- **Vídeo del año** — choose a calendar year and one or more children, or *Todos juntos*. The [preview](images/year-video.png)
+  starts paused. Both cuts show how many milestones are selected and how long the video will run, transitions included.
+  Shared milestones count once, in chronological order, including the order you set within each day.
+  - *Año completo* starts with every visible milestone. Each scene lasts three seconds up to 40 milestones. From
+    41 to 60, the film runs two minutes. Above 60 it grows by two seconds per milestone, with no scene limit.
+  - *Resumen* suggests up to 30 milestones spread across the months, three seconds each. In *Revisar selección*,
+    remove, restore or swap milestones. Switching between cuts keeps your edits to each one.
+  - A scene shows the title, optionally the date, and the cover photo, Live Photo still or start of a muted video.
+    Short clips hold their last frame. A warning identifies videos still processing or unavailable after conversion:
+    their processed poster is used instead. A milestone without media gets a text card. Soft fades and gentle photo
+    motion are independent; with reduced motion the photos start still.
+  - Choose 1080p (default) or 720p for a lighter load, then *Crear vídeo MP4*. Your server does the work. You can
+    leave and come back to see progress or download the file. Cancelling or retrying keeps the selection. Only the
+    administrator who started the export can download it, until the first complete transfer, explicit discard or
+    24 hours after it is ready. An interrupted transfer can be retried. The MP4 has no audio, notes, places or
+    original metadata. **A downloaded copy is outside Timelife's access controls.** There is no public link.
 - **Importar y exportar** — **export** downloads one ZIP with everything: users, categories, children with their
   avatars and line colours, every milestone (the trash too) with its **original** photos, videos and Live Photo clips,
   year colours and appearance settings. Inside, the photos are in folders by year and milestone
