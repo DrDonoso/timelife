@@ -6,7 +6,7 @@ export interface Book {
   entries: {
     id: number
     title: string
-    image: Pick<ImageOut, 'display_url' | 'width' | 'height'> | undefined
+    image: Pick<ImageOut, 'display_url'> | undefined
     date: string | null
     location: string | null
     notes: string

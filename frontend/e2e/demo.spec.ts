@@ -155,10 +155,10 @@ test('prepares a private printable yearbook @mobile', async ({ page, isMobile },
   await page.screenshot({ path: testInfo.outputPath('yearbook-preview.png'), scale: 'css' })
 })
 
-async function addVideoAndLivePhoto(page: Page, notes: string) {
+async function addVideoAndLivePhoto(page: Page, notes: string, live: { title: string; location?: string } = { title: 'Live day' }) {
   // The static demo handles uploads in this tab. Chromium can decode the WebM fixture for both clips.
   const [clip, still] = await Promise.all(['paseo.webm', 'risas.jpg'].map((name) => readFile(fixture(name), 'base64')))
-  return page.evaluate(async ({ clip, still, notes }) => {
+  return page.evaluate(async ({ clip, still, notes, live }) => {
     const video = new File([Uint8Array.from(atob(clip), (c) => c.charCodeAt(0))], 'picnic.webm', { type: 'video/webm' })
     const photo = new File([Uint8Array.from(atob(still), (c) => c.charCodeAt(0))], 'picnic.jpg', { type: 'image/jpeg' })
     const headers = { 'X-Timelife-Request': '1' }
@@ -173,16 +173,54 @@ async function addVideoAndLivePhoto(page: Page, notes: string) {
       const event = await fetch('/api/admin/events', {
         method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: file === video ? 'Video day' : 'Live day', date: file === video ? '2026-04-10' : '2026-04-11',
-          child_ids: [1], category_ids: [1], notes: file === video ? notes : '', images: [{ id, name: 'Picnic' }],
+          ...(file === video ? { title: 'Video day', date: '2026-04-10', notes } : { ...live, date: '2026-04-11' }),
+          child_ids: [1], category_ids: [1], images: [{ id, name: 'Picnic' }],
         }),
       })
       if (!event.ok) throw new Error(`Creating milestone failed: ${event.status}`)
       urls.push(display_url)
     }
     return urls
-  }, { clip, still, notes })
+  }, { clip, still, notes, live })
 }
+
+test('yearbook photos keep their full size with notes and long captions @mobile', async ({ page, isMobile }) => {
+  await openYearbook(page)
+  const live = { title: 'Picnic '.padEnd(120, 'W'), location: 'Park '.padEnd(200, 'W') }
+  await addVideoAndLivePhoto(page, 'A sunny day.', live)
+  await page.getByRole('button', { name: 'Emma', exact: true }).click()
+  await page.getByText('Include notes', { exact: true }).click()
+  await page.getByText('Include places', { exact: true }).click()
+  const preview = await chooseMilestones(page, isMobile, ['Video day', live.title])
+
+  async function photoBox(book: Locator, title: string) {
+    const image = book.locator('article').filter({ hasText: title }).locator('img')
+    await expectLoaded(image)
+    const { width, height, offset, available, overflow } = await image.evaluate((img) => {
+      const sheet = img.closest('article')!
+      const content = sheet.firstElementChild!
+      const { width, height, top } = img.getBoundingClientRect()
+      return {
+        width, height, offset: top - sheet.getBoundingClientRect().top,
+        available: content.clientWidth, overflow: content.scrollHeight - content.clientHeight,
+      }
+    })
+    // Both fixtures are 4:3. With object-fit: contain, either dimension can limit the visible width.
+    expect(Math.min(width, height * 4 / 3)).toBeGreaterThanOrEqual(available - 1)
+    expect(overflow).toBeLessThanOrEqual(1)
+    return { width, height, offset }
+  }
+
+  const next = preview.getByRole('button', { name: 'Next page' })
+  await next.click()
+  const first = await photoBox(preview, 'Video day')
+  if (isMobile) await next.click()
+  expect(await photoBox(preview, live.title)).toEqual(first)
+  const output = await startPrint(page, isMobile)
+  await expect(output.getByText(live.location)).toBeVisible()
+  await expect(output.getByText('A sunny day.')).toBeVisible()
+  expect(await photoBox(output, live.title)).toEqual(await photoBox(output, 'Video day'))
+})
 
 test('the yearbook continues long notes and prints video posters and Live Photo stills @mobile', async ({ page, isMobile }, testInfo) => {
   await openYearbook(page)

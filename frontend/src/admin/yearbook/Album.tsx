@@ -10,7 +10,7 @@ import styles from './Album.module.css'
 
 type Sheet =
   | { kind: 'cover'; year: string; names: string }
-  | ({ kind: 'entry' } & Book['entries'][number])
+  | ({ kind: 'entry'; captionSize?: string } & Book['entries'][number])
   | { kind: 'continued'; notes: string }
 
 interface PageProps {
@@ -24,15 +24,14 @@ function Page({ sheet, number, mode, onImageError }: PageProps) {
   const { t, formatDate } = useI18n()
   const { palette } = useThemeColors()
   const entry = sheet.kind === 'entry' ? sheet : null
-  const compact = entry && (entry.title.length > 40 || (entry.location?.length ?? 0) > 50)
   return (
     <article
       data-theme="light"
       data-palette={palette}
-      className={cx(styles.sheet, sheet.kind === 'cover' && styles.cover, compact && styles.compact)}
+      className={cx(styles.sheet, sheet.kind === 'cover' && styles.cover)}
     >
       <ThemeScope mode="light">
-        <div className={styles.content}>
+        <div className={styles.content} style={{ fontSize: entry?.captionSize }}>
           {sheet.kind === 'cover' ? (
             <>
               <div className={styles.emblem} aria-hidden="true">
@@ -47,7 +46,7 @@ function Page({ sheet, number, mode, onImageError }: PageProps) {
               {entry && (
                 <>
                   {entry.image ? (
-                    <div className={styles.photo} style={{ aspectRatio: `${entry.image.width} / ${entry.image.height}` }}>
+                    <div className={styles.photo}>
                       {mode !== 'measure' && (
                         <img
                           alt=""
@@ -77,6 +76,14 @@ function Page({ sheet, number, mode, onImageError }: PageProps) {
   )
 }
 
+/** Fit the caption below the fixed photo before filling the remaining space with notes. */
+function fitCaption(body: HTMLElement) {
+  for (let size = 7; size >= 2 && body.scrollHeight > body.clientHeight; size -= 0.5) {
+    body.style.fontSize = `${size}cqw`
+  }
+  return body.style.fontSize
+}
+
 function textForPage(notes: string, body: HTMLElement) {
   const paragraph = body.querySelector<HTMLElement>(`.${styles.notes}`)
   if (!paragraph) throw new Error('Missing yearbook text measurement area')
@@ -93,12 +100,14 @@ function paginate(originals: Sheet[], ruler: HTMLDivElement) {
   const pages: Sheet[] = []
   let index = 0
   for (const sheet of originals) {
-    if (sheet.kind !== 'entry' || !sheet.notes) {
+    if (sheet.kind !== 'entry') {
       pages.push(sheet)
       continue
     }
-    const first = textForPage(sheet.notes, bodies[index++])
-    pages.push({ ...sheet, notes: first })
+    const body = bodies[index++]
+    const captionSize = fitCaption(body)
+    const first = sheet.notes && textForPage(sheet.notes, body)
+    pages.push({ ...sheet, captionSize, notes: first })
     let remaining = sheet.notes.slice(first.length)
     while (remaining) {
       const notes = textForPage(remaining, continuation)
@@ -118,9 +127,8 @@ export function useAlbumPages(book: Book | null) {
   ] : [], [book])
   const ruler = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<{ source: Sheet[]; lang: string; pages: Sheet[] } | null>(null)
-  const withNotes = originals.filter((sheet) => sheet.kind === 'entry' && sheet.notes)
   const measured = layout?.source === originals && layout.lang === lang ? layout.pages : null
-  const measure = withNotes.length > 0 && !measured
+  const measure = originals.length > 0 && !measured
   useLayoutEffect(() => {
     const node = ruler.current
     if (!measure || !node) return
@@ -132,10 +140,10 @@ export function useAlbumPages(book: Book | null) {
   }, [originals, lang, measure])
 
   return {
-    pages: withNotes.length ? measured ?? [] : originals,
+    pages: measured ?? [],
     ruler: measure && (
       <div className={styles.ruler} ref={ruler} inert aria-hidden="true">
-        {withNotes.map((sheet, index) => <Page key={index} mode="measure" sheet={sheet} number={0} />)}
+        {originals.map((sheet, index) => sheet.kind === 'entry' && <Page key={index} mode="measure" sheet={sheet} number={0} />)}
         <Page mode="measure" sheet={{ kind: 'continued', notes: '' }} number={0} />
       </div>
     ),

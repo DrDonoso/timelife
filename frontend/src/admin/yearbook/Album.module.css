@@ -79,7 +79,16 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3cqw;
+  gap: min(3cqw, 0.45em);
+  font-size: 7.8cqw;
+}
+
+.content:has(.photo) {
+  justify-content: flex-start;
+}
+
+.content:has(.photo):has(.notes:not(:empty)) {
+  gap: min(1.7cqw, 0.45em);
 }
 
 .content > * {
@@ -131,7 +140,7 @@
 .title {
   font-family: Georgia, ui-serif, serif;
   color: var(--color-primary-soft-text);
-  font-size: 7.8cqw;
+  font-size: inherit;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -147,39 +156,29 @@
 }
 
 .photo {
+  display: flex;
+  align-items: flex-end;
   width: 100%;
-  max-height: 76cqw;
+  height: 76cqw;
 }
 
 .photo img {
   width: 100%;
-  height: 100%;
+  max-height: 100%;
   object-fit: contain;
   border-radius: 2cqw;
 }
 
-.content:has(.notes) .photo {
-  max-height: 55cqw;
-}
-
-.compact .content .photo {
-  max-height: 36cqw;
-}
-
-.compact .title {
-  font-size: 4.6cqw;
-}
-
 .date,
 .place {
-  font-size: 4cqw;
+  font-size: min(4cqw, 0.85em);
   line-height: 1.25;
   font-weight: 750;
   color: var(--color-text-muted);
 }
 
 .place {
-  font-size: 3.5cqw;
+  font-size: min(3.5cqw, 0.65em);
 }
 
 .place svg {
@@ -187,10 +186,6 @@
   width: 1em;
   height: 1em;
   vertical-align: -0.14em;
-}
-
-.compact .place {
-  font-size: 3cqw;
 }
 
 .flourish {
@@ -204,6 +199,10 @@
   line-height: 1.45;
   text-align: start;
   white-space: pre-wrap;
+}
+
+.notes:empty {
+  display: none;
 }
 
 .number {
@@ -225,8 +224,8 @@
 
 .ruler .content {
   justify-content: flex-start;
-  /* Leave a line for differences in font rounding between screen and printer. */
-  padding-bottom: 5.5cqw;
+  /* Keep a line outside the measured clientHeight for different line breaks in print. */
+  margin-bottom: 5.5cqw;
 }
 
 .output,
