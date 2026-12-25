@@ -46,7 +46,7 @@ and try every administration page. Nothing is stored or sent anywhere — reload
   with the number of milestones they hold.
 - **Milestones with photos, videos and notes**: categories, place and the children involved, in a card with a photo
   carousel, full-screen photos, playable videos and iPhone **Live Photos**.
-- **Search and filters** by title, date range and category.
+- **Search** titles, notes and places, with highlighted matches. Filter by date range and category.
 - **Memories, "on this day"**: the milestones that turn a month (up to 11) or a whole year old today, told once when
   you come in — or in a notification at 9:00 — and kept under the clock in the header.
 - **Notifications** on phones and computers (an iPhone too, with the app on the Home Screen): the day's memories, the

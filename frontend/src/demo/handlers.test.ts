@@ -183,7 +183,8 @@ describe('demo API', () => {
     const timeline = await api.get<TimelineOut>('/api/children/2/timeline', { params: { q: 'first', category_id: [6, 1] } })
     expect(timeline.child_id).toBe(2)
     expect(timeline.events.length).toBeGreaterThan(0)
-    expect(timeline.events.every((event) => /first/i.test(event.title))).toBe(true)
+    expect(timeline.events.every((event) => event.child_ids.includes(2) && event.category_ids.some((id) => id === 6 || id === 1))).toBe(true)
+    expect(timeline.suggestions.every((item) => timeline.events.some((event) => event.id === item.event_id))).toBe(true)
     expect(await apiError(api.get('/api/children/2/timeline', { params: { date_from: '2026-02-30' } }))).toEqual({
       status: 422,
       code: 'invalid_request',
@@ -193,7 +194,14 @@ describe('demo API', () => {
     const family = await api.get<TimelineOut>('/api/timeline', { params: { q: 'first' } })
     expect(family.child_id).toBeNull()
     expect(family.events.length).toBeGreaterThan(timeline.events.length)
-    expect(family.events.every((event) => /first/i.test(event.title))).toBe(true)
+    expect(family.suggestions).toHaveLength(8)
+    expect(family.suggestions.every((item) => item.title_match)).toBe(true)
+    const notes = await api.get<TimelineOut>('/api/children/2/timeline', { params: { q: 'giraffes' } })
+    const place = await api.get<TimelineOut>('/api/timeline', { params: { q: 'Cotswold' } })
+    expect(notes.events.map((event) => event.title)).toEqual(['First trip to the zoo'])
+    expect(notes.suggestions[0].notes_excerpt).toContain('giraffes')
+    expect(place.events).toEqual(notes.events)
+    expect(place.suggestions[0].location).toBe('Cotswold Wildlife Park')
   })
 
   it('answers validation errors like FastAPI and requires the CSRF header on writes', async () => {

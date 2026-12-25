@@ -4,10 +4,15 @@ import type { search as source } from '../es/search'
 export const search: Messages<typeof source> = {
   bar: {
     label: 'Pesquisar marcos',
-    placeholder: 'Pesquisar marcos…',
+    placeholder: 'Pesquisar por título, notas ou local…',
     clear: 'Apagar a pesquisa',
     shortcut: 'Prime / para pesquisar',
     results: 'Marcos encontrados',
+    found: { one: '{count} marco encontrado', other: '{count} marcos encontrados' },
+    title: 'Título',
+    notes: 'Notas',
+    place: 'Local',
+    open: 'Abrir o marco',
     searching: 'A pesquisar…',
     noResults: 'Nenhum marco corresponde a «{query}».',
     noResultsFiltered: 'Os filtros de datas ou categorias também se aplicam.',

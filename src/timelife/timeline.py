@@ -3,9 +3,11 @@ newest first, filtered like the search panel asks. A fixed number of queries wha
 of events (no per-event loading), so long timelines stay fast."""
 
 import datetime as dt
+import re
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from heapq import nsmallest
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -15,14 +17,75 @@ from sqlalchemy.orm import aliased
 
 from . import crops
 from .auth import DB, CurrentUser
-from .contracts import Id, IdPath, SearchQuery, TimelineCoverOut, TimelineEventOut, TimelineOut
+from .contracts import (
+    Id,
+    IdPath,
+    SearchQuery,
+    TimelineCoverOut,
+    TimelineEventOut,
+    TimelineOut,
+    TimelineSuggestionOut,
+)
 from .db import Child, Event, EventCategory, EventChild, Image
 from .errors import AppError
-from .events import NEWEST_FIRST, linked_to, matches_text, tagged_with_any
+from .events import NEWEST_FIRST, linked_to, matches_text, tagged_with_any, title_search
+from .text import normalize_search, note_excerpt, search_tokens
 
 router = APIRouter(prefix="/api", tags=["Timeline"])
 
 CategoryIds = Annotated[list[Id] | None, Query()]
+MAX_SUGGESTIONS = 8
+
+
+def title_rank(title: str, tokens: Sequence[str]) -> int:
+    """Word starts, other full title matches, mixed matches, then details alone."""
+    if not all(token in title for token in tokens):
+        return 2 if any(token in title for token in tokens) else 3
+    words = re.split(r"[\W_]+", title)
+    return 0 if all(any(word.startswith(token) for word in words) for token in tokens) else 1
+
+
+async def suggestions(
+    db: AsyncSession,
+    titles: Iterable[tuple[int, str]],
+    tokens: Sequence[str],
+    scope: Sequence[ColumnElement[bool]],
+) -> list[TimelineSuggestionOut]:
+    if not tokens:
+        return []
+    # Stable ties keep the timeline order. Only read notes for the few previews that need them.
+    best = nsmallest(MAX_SUGGESTIONS, titles, key=lambda item: title_rank(item[1], tokens))
+    missing = {
+        event_id: [token for token in tokens if token not in title] for event_id, title in best
+    }
+    ids = [event_id for event_id, rest in missing.items() if rest]
+    details: dict[int, tuple[str, str | None]] = {}
+    if ids:
+        rows = await db.execute(
+            select(Event.id, Event.notes, Event.location).where(Event.id.in_(ids), *scope)
+        )
+        details = {event_id: (notes, location) for event_id, notes, location in rows}
+
+    result = []
+    for event_id, rest in missing.items():
+        excerpt = place = None
+        if rest:
+            if event_id not in details:  # No longer in scope, e.g. trashed during the search.
+                continue
+            notes, location = details[event_id]
+            excerpt = note_excerpt(notes, rest)
+            folded = normalize_search(location or "")
+            if any(token in folded for token in rest):
+                place = location
+        result.append(
+            TimelineSuggestionOut(
+                event_id=event_id,
+                title_match=len(rest) < len(tokens),
+                notes_excerpt=excerpt,
+                location=place,
+            )
+        )
+    return result
 
 
 def cover_out(
@@ -43,16 +106,17 @@ async def timeline_out(
     date_to: dt.date | None,
     category_id: Sequence[int] | None,
 ) -> TimelineOut:
-    """The timeline of ``child_id``, or of every child when None. ``q``: titles containing every
-    word (accents and case ignored); ``date_from``/``date_to``: inclusive range; ``category_id``:
-    events with any of them. ``total`` counts all the timeline's events outside the trash,
-    ignoring the filters."""
+    """The timeline of ``child_id``, or of every child when None. ``q``: every word across title,
+    notes and place (accents and case ignored); ``date_from``/``date_to``: inclusive range;
+    ``category_id``: events with any of them. ``total`` counts all the timeline's events
+    outside the trash, ignoring the filters."""
     if date_from is not None and date_to is not None and date_from > date_to:
         raise AppError("invalid_request", 422, fields={"date_to": "value_error"})
     live: list[ColumnElement[bool]] = [Event.deleted_at.is_(None)]
     if child_id is not None:
         live.append(linked_to(child_id))
-    scope = [*live, *matches_text(q)]
+    tokens = search_tokens(q or "")
+    scope = [*live, *matches_text(tokens, details=True)]
     if date_from is not None:
         scope.append(Event.date >= date_from)
     if date_to is not None:
@@ -109,6 +173,9 @@ async def timeline_out(
     return TimelineOut(
         child_id=child_id,
         total=total or 0,
+        suggestions=await suggestions(
+            db, ((row.id, title_search(row.title)) for row in rows), tokens, scope
+        ),
         events=[
             TimelineEventOut(
                 id=row.id,
@@ -142,9 +209,6 @@ async def child_timeline(
     date_to: dt.date | None = None,
     category_id: CategoryIds = None,
 ) -> TimelineOut:
-    # ``q``: titles containing every word (accents and case ignored); ``date_from``/``date_to``:
-    # inclusive range; repeated ``category_id``: events with any of them. ``total`` counts all
-    # the child's events outside the trash, ignoring the filters.
     if date_from is not None and date_to is not None and date_from > date_to:
         raise AppError("invalid_request", 422, fields={"date_to": "value_error"})
     if await db.scalar(select(Child.id).where(Child.id == child_id)) is None:

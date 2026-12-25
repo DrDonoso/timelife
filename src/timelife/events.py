@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
-from sqlalchemy import ColumnElement, and_, func, insert, select
+from sqlalchemy import ColumnElement, and_, func, insert, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, selectinload
@@ -61,7 +61,7 @@ from .db import (
     utcnow,
 )
 from .errors import AppError
-from .text import normalize_search, search_tokens
+from .text import details_search, normalize_search, search_tokens
 
 router = APIRouter(prefix="/api", tags=["Events"])
 admin_router = APIRouter(prefix="/api/admin", tags=["Events"])
@@ -83,10 +83,11 @@ def title_search(title: str) -> str:
     return normalize_search(title)[:TITLE_SEARCH_LENGTH]
 
 
-def matches_text(q: str | None) -> list[ColumnElement[bool]]:
-    """Conditions keeping the events whose title contains every normalized word of ``q``."""
+def matches_text(tokens: Sequence[str], *, details: bool = False) -> list[ColumnElement[bool]]:
+    """Each word must appear in the title or, on the timeline, the notes or place."""
+    fields = (Event.title_search, Event.details_search) if details else (Event.title_search,)
     return [
-        Event.title_search.contains(token, autoescape=True) for token in search_tokens(q or "")
+        or_(*(field.contains(token, autoescape=True) for field in fields)) for token in tokens
     ]
 
 
@@ -276,6 +277,7 @@ def write(event: Event, body: EventIn, user_id: int | None, now: dt.datetime) ->
     event.date = body.date
     event.notes = body.notes
     event.location = body.location
+    event.details_search = details_search(body.notes, body.location)
     event.cover_image_id = chosen_cover(body)
     event.updated_by_id = user_id
     event.updated_at = now
@@ -452,7 +454,7 @@ async def list_events(
     # ``date_from``/``date_to`` is an inclusive date range.
     if date_from is not None and date_to is not None and date_from > date_to:
         raise AppError("invalid_request", 422, fields={"date_to": "value_error"})
-    scope = [Event.deleted_at.is_(None), *matches_text(q)]
+    scope = [Event.deleted_at.is_(None), *matches_text(search_tokens(q or ""))]
     if child_id is not None:
         scope.append(linked_to(child_id))
     if category_id is not None:

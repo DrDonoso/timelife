@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { matchingPreset, presetRange } from './datePresets'
-import { foldText, highlightSegments, matchesTokens, normalizeQuery, rankMatches, searchTokens } from './searchText'
+import { foldText, highlightSegments, matchesTokens, normalizeQuery, searchTimeline, searchTokens } from './searchText'
 
 const marked = (text: string, query: string) =>
   highlightSegments(text, searchTokens(query))
@@ -22,20 +22,37 @@ describe('search tokens and matching (mirror of the backend)', () => {
     expect(searchTokens('  Pasos  pasos JARDÍN ')).toEqual(['pasos', 'jardin'])
   })
 
-  it('requires every token to be contained in the title', () => {
+  it('requires every token to be contained in the searched text', () => {
     expect(matchesTokens('Primeros pasos en el jardín', ['jard', 'paso'])).toBe(true)
     expect(matchesTokens('Primeros pasos', ['pasos', 'luna'])).toBe(false)
     expect(matchesTokens('Cualquier cosa', [])).toBe(true)
   })
 
-  it('ranks word-start matches first and otherwise keeps the original order', () => {
-    const items = [{ title: 'Repaso de vocales' }, { title: 'Paseo por el parque' }, { title: 'Primeros pasos' }, { title: 'Luna' }]
-    expect(rankMatches(items, searchTokens('pas')).map((item) => item.title)).toEqual([
-      'Paseo por el parque',
-      'Primeros pasos',
-      'Repaso de vocales',
+  it('ranks title word starts, substrings and mixed matches without changing timeline order', () => {
+    const items = [
+      { id: 1, title: 'Luna', notes: 'De paseo', location: 'Jardín' },
+      { id: 2, title: 'Repaso del jardín' },
+      { id: 3, title: 'Paseo', location: 'Jardín' },
+      { id: 4, title: 'Primeros pasos en el jardín' },
+      { id: 5, title: 'Pasos sin ayuda' },
+    ]
+    const { events, suggestions } = searchTimeline(items, searchTokens('pas JARDIN'))
+    expect(events.map((event) => event.id)).toEqual([1, 2, 3, 4])
+    expect(suggestions).toEqual([
+      { event_id: 4, title_match: true, notes_excerpt: null, location: null },
+      { event_id: 2, title_match: true, notes_excerpt: null, location: null },
+      { event_id: 3, title_match: true, notes_excerpt: null, location: 'Jardín' },
+      { event_id: 1, title_match: false, notes_excerpt: 'De paseo', location: 'Jardín' },
     ])
-    expect(rankMatches(items, [])).toEqual([])
+    expect(searchTimeline(items, [])).toEqual({ events: items, suggestions: [] })
+  })
+
+  it('keeps accents and expansions in a short excerpt near the end of long notes', () => {
+    const notes = `${'😀ß '.repeat(1000)}Una Straße con un Cafe\u0301.`
+    const { suggestions } = searchTimeline([{ id: 1, title: 'Viaje', notes }], searchTokens('strasse cafe'))
+    const excerpt = suggestions[0].notes_excerpt ?? ''
+    expect(excerpt).toMatch(/^….*Straße con un Cafe\u0301\.$/u)
+    expect(Array.from(excerpt).length).toBeLessThanOrEqual(121)
   })
 })
 

@@ -22,7 +22,7 @@ const NOTHING: MemoriesOut = { announced_on: null, opened_on: null }
 /** Signed in as a viewer with the family's milestones and the memories' days so far; returns what gets saved. */
 function signedIn(events: TimelineEventOut[], state: MemoriesOut = NOTHING, whatsNewSeen: string[] = NOTES.map((note) => note.id)) {
   const saved: MemoriesSeenIn[] = []
-  const empty = (childId: number): TimelineOut => ({ child_id: childId, total: 0, events: [] })
+  const empty = (childId: number): TimelineOut => ({ child_id: childId, total: 0, events: [], suggestions: [] })
   mockSignedIn(VIEWER_SESSION, {
     'GET /api/whats-new': { seen: whatsNewSeen },
     'POST /api/whats-new/seen': ({ body }: MockRequest) => body,
@@ -31,7 +31,7 @@ function signedIn(events: TimelineEventOut[], state: MemoriesOut = NOTHING, what
       saved.push(body as MemoriesSeenIn)
       return { ...state, ...(body as MemoriesSeenIn) }
     },
-    'GET /api/timeline': { child_id: null, total: events.length, events } satisfies TimelineOut,
+    'GET /api/timeline': { child_id: null, total: events.length, events, suggestions: [] } satisfies TimelineOut,
     'GET /api/children/1/timeline': empty(1),
     'GET /api/children/2/timeline': empty(2),
   })

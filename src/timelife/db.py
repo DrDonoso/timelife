@@ -244,6 +244,8 @@ class Event(Base):
     day_order: Mapped[int] = mapped_column(default=0, server_default="0")
     notes: Mapped[str] = mapped_column(Text, default="")
     location: Mapped[str | None] = mapped_column(String(200))
+    # Only used in search predicates; don't load a second copy of the notes with each event.
+    details_search: Mapped[str] = mapped_column(Text, server_default="", deferred=True)
     # No foreign key on purpose (images.event_id already points here); the app keeps it valid.
     cover_image_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     version: Mapped[int] = mapped_column(default=1)

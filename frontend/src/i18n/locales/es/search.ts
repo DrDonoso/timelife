@@ -2,10 +2,15 @@
 export const search = {
   bar: {
     label: 'Buscar hitos',
-    placeholder: 'Buscar hitos…',
+    placeholder: 'Buscar por título, notas o lugar…',
     clear: 'Borrar la búsqueda',
     shortcut: 'Pulsa / para buscar',
     results: 'Hitos encontrados',
+    found: { one: '{count} hito encontrado', other: '{count} hitos encontrados' },
+    title: 'Título',
+    notes: 'Notas',
+    place: 'Lugar',
+    open: 'Abrir el hito',
     searching: 'Buscando…',
     noResults: 'Ningún hito coincide con «{query}».',
     noResultsFiltered: 'Los filtros de fechas o categorías también se aplican.',

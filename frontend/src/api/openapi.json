@@ -2122,6 +2122,13 @@
             "title": "Events",
             "type": "array"
           },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineSuggestionOut"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -2130,9 +2137,54 @@
         "required": [
           "child_id",
           "total",
-          "events"
+          "events",
+          "suggestions"
         ],
         "title": "TimelineOut",
+        "type": "object"
+      },
+      "TimelineSuggestionOut": {
+        "additionalProperties": false,
+        "description": "One of the timeline events, with context for matches outside its title.",
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "integer"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes_excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Excerpt"
+          },
+          "title_match": {
+            "title": "Title Match",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "event_id",
+          "title_match",
+          "notes_excerpt",
+          "location"
+        ],
+        "title": "TimelineSuggestionOut",
         "type": "object"
       },
       "TrashItemOut": {

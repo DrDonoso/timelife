@@ -1,0 +1,18 @@
+{
+  "kind": "improved",
+  "audience": "everyone",
+  "icon": "search",
+  "link": "/all",
+  "es": {
+    "title": "Encuentra un hito por sus notas o por el lugar",
+    "body": "Si no recuerdas el título, escribe el lugar o algún detalle que apuntaste en las notas. Las sugerencias resaltan las palabras que buscaste."
+  },
+  "en": {
+    "title": "Find a milestone by its notes or place",
+    "body": "If you can't remember the title, type the place or a detail you wrote in the notes. The suggestions highlight the words you searched for."
+  },
+  "pt": {
+    "title": "Encontra um marco pelas notas ou pelo local",
+    "body": "Se não te lembras do título, escreve o local ou um pormenor que anotaste. As sugestões destacam as palavras que procuraste."
+  }
+}

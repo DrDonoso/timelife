@@ -490,3 +490,25 @@ async def test_sqlite_birthdays_migration_keeps_users_devices_and_ids(tmp_path: 
     tables, differences = await inspect_database(sqlite_url(path))
     assert tables == TABLES
     assert differences == []
+
+
+def test_sqlite_search_backfills_details_and_keeps_event_ids(tmp_path: Path) -> None:
+    path = tmp_path / "search.db"
+    migrate(sqlite_url(path), "0011")
+    sqlite_run(
+        path,
+        *(INSERT_EVENT.format(name) for name in ("uno", "dos", "tres", "cuatro")),
+        ("UPDATE events SET notes = ?, location = ? WHERE id = 1", ("Día\n  de sol", "Cádiz")),
+        "UPDATE events SET notes = 'Straße', deleted_at = created_at WHERE id = 2",
+        "DELETE FROM events WHERE id = 4",
+    )
+    migrate(sqlite_url(path))
+    columns = ("id", "title_search", "details_search")
+    _, rows = sqlite_table(path, "events", columns)
+    assert rows == [(1, "uno", "dia de sol cadiz"), (2, "dos", "strasse"), (3, "tres", "")]
+
+    migrate(sqlite_url(path), "0011", command="downgrade")
+    sqlite_run(path, INSERT_EVENT.format("cinco"))
+    ddl, rows = sqlite_table(path, "events", columns)
+    assert "AUTOINCREMENT" in ddl and "details_search" not in ddl
+    assert rows == [(1, "uno"), (2, "dos"), (3, "tres"), (5, "cinco")]

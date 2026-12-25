@@ -4,10 +4,15 @@ import type { search as source } from '../es/search'
 export const search: Messages<typeof source> = {
   bar: {
     label: 'Search milestones',
-    placeholder: 'Search milestones…',
+    placeholder: 'Search by title, notes or place…',
     clear: 'Clear search',
     shortcut: 'Press / to search',
     results: 'Matching milestones',
+    found: { one: '{count} milestone found', other: '{count} milestones found' },
+    title: 'Title',
+    notes: 'Notes',
+    place: 'Place',
+    open: 'Open milestone',
     searching: 'Searching…',
     noResults: 'No milestone matches “{query}”.',
     noResultsFiltered: 'Date and category filters apply too.',

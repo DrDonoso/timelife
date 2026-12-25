@@ -36,7 +36,14 @@ from .helpers_backup import (
     state,
     upload_archive,
 )
-from .helpers_events import add_child, category_ids, create_event, listed_titles, trash
+from .helpers_events import (
+    add_child,
+    category_ids,
+    create_event,
+    listed_titles,
+    timeline_titles,
+    trash,
+)
 from .helpers_media import clip, image_bytes, requires_ffmpeg, upload, uploaded, wait_for_videos
 
 
@@ -283,6 +290,7 @@ def test_replace_restores_exactly_what_was_exported(
     # Same ids (links keep working), new image folders, old ones removed, the archive deleted.
     walk = admin.get(f"/api/admin/events/{created['events'][0]}").json()
     assert walk["title"] == "Primeros pasos"
+    assert timeline_titles(admin, lucia, q="abuelos Madrid") == ["Primeros pasos"]
     folders = image_folders(config)
     assert len(folders) == 5 and not folders & old_folders
     assert image_rows(admin) == 5 and image_rows(admin, pending=True) == 0
@@ -511,6 +519,8 @@ def test_merge_into_an_emptied_timeline(admin: TestClient) -> None:
     assert counts(report, "media") == (5, 0, 0)
     after = state(admin)
     assert [child["slug"] for child in after["children"]] == ["lucia", "pablo"]
+    lucia = admin.get("/api/children").json()[0]
+    assert timeline_titles(admin, lucia["id"], q="abuelos Madrid") == ["Primeros pasos"]
     # The children it creates get their line colours back.
     assert [child["color"] for child in after["children"]] == ["#aa3366", None]
     assert after["children"][0]["avatar"] == before["children"][0]["avatar"]

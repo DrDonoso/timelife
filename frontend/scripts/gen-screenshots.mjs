@@ -44,10 +44,17 @@ async function openMemories(page) {
   await page.getByRole('dialog', { name: 'Today’s memories' }).getByRole('link').first().waitFor()
 }
 
+async function openSearch(page) {
+  await page.goto('/all?zoom=events')
+  await page.getByRole('combobox', { name: 'Search milestones' }).fill('giraffes')
+  await page.getByRole('option', { name: 'First trip to the zoo' }).locator('mark').waitFor()
+}
+
 const SHOTS = [
   { file: 'timeline.png', device: DESKTOP, mode: 'light', show: (page) => page.goto('/c/emma?zoom=events') },
   { file: 'family.png', device: DESKTOP, mode: 'dark', show: (page) => page.goto('/all?zoom=events') },
   { file: 'months.png', device: DESKTOP, mode: 'light', show: (page) => page.goto('/all?zoom=months') },
+  { file: 'search.png', device: DESKTOP, mode: 'light', show: openSearch },
   { file: 'event.png', device: DESKTOP, mode: 'light', show: (page) => openMilestone(page, '/all', 'Christmas together') },
   { file: 'memories.png', device: DESKTOP, mode: 'light', show: openMemories },
   {

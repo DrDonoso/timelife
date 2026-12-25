@@ -139,5 +139,5 @@ export function demoEvents({ childId = 1, seed = 7 }: DemoTimelineOptions = {}):
 
 export function demoTimeline(options: DemoTimelineOptions = {}): TimelineOut {
   const events = demoEvents(options)
-  return { child_id: options.childId ?? 1, total: events.length, events }
+  return { child_id: options.childId ?? 1, total: events.length, events, suggestions: [] }
 }

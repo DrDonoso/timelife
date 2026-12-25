@@ -20,6 +20,10 @@ Try it at **<https://demo.timelife.lauvid.com>**.
 - **HTTPS only.** Browsers run service workers only over HTTPS (or on `localhost`), and some not in private windows
   (Firefox); without one the page explains that the demo cannot start.
 
+Try searching for `giraffes` on Emma's timeline or *All together*. The suggestion for **First trip to the zoo**
+highlights the word in the notes. Search for `Cotswold` to find the same trip by its place, or `zoo giraffes`
+to combine a title word and a note word.
+
 ## Run it locally
 
 No Python needed:
