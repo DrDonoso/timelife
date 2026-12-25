@@ -65,6 +65,40 @@ def test_composition_counts_actual_frames_before_encoding(
     scenes = [scene(i + 1) for i in range(count)]
     frames = film.Renderer().frames(tmp_path, scenes, options(cut=cut))
     assert sum(1 for _ in frames) == seconds * 25
+    assert film.frame_count(count, cut, intro=True) == (seconds + 3) * 25
+
+
+@pytest.mark.parametrize("fades", [False, True])
+def test_opening_uses_the_first_and_last_images_without_changing_milestone_frames(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fades: bool,
+) -> None:
+    monkeypatch.setattr(film, "dimensions", lambda _: (160, 90))
+    scenes = [scene(1), scene(2, "photo"), scene(3, "photo"), scene(4, "poster"), scene(5)]
+    for item, color in zip(scenes[1:4], ("red", "green", "blue"), strict=True):
+        picture(tmp_path, item, color)
+    renderer = film.Renderer()
+    frames = renderer.frames(tmp_path, scenes, options(intro=True, motion=True, fades=fades))
+    opening = [next(frames) for _ in range(75)]
+    assert opening[0].getpixel((26, 45)) == (255, 0, 0)
+    assert opening[0].getpixel((134, 45)) == (0, 0, 255)
+    assert (opening[-1].getpixel((26, 45))[0] < 255) == fades
+    original = renderer.frames(tmp_path, scenes, options(motion=True, fades=fades))
+    for frame, expected in zip(frames, original, strict=True):
+        assert ImageChops.difference(frame, expected).getbbox() is None
+
+
+def test_cover_without_photos_shows_the_localised_title_and_year_even_without_dates(tmp_path: Path) -> None:
+    def first(year: int, locale: str) -> Image.Image:
+        opts = options(intro=True, year=year, locale=locale, dates=False)
+        return next(film.Renderer().frames(tmp_path, [scene(1)], opts))
+
+    cover = first(2025, "es")
+    top = (0, 0, 1280, 360)
+    assert ImageChops.difference(cover, first(2025, "pt")).crop(top).getbbox()
+    assert ImageChops.difference(cover, first(2025, "en")).crop(top).getbbox()
+    changed_year = ImageChops.difference(cover, first(2026, "es"))
+    assert not changed_year.crop(top).getbbox()
+    assert changed_year.crop((0, 360, 1280, 720)).getbbox()
 
 
 @pytest.mark.parametrize("fades", [False, True])
@@ -208,11 +242,16 @@ def test_bundled_music_fills_the_film_and_fades_out(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, music: VideoMusic,
 ) -> None:
     monkeypatch.setattr(film, "dimensions", lambda _: (160, 90))
-    # First light is 48 seconds long: the last two seconds of a 54-second film need a loop.
-    count = 18 if music == "dawn" else 1
+    # First light is 48 seconds long: this cut with a cover needs a loop.
+    intro = music == "dawn"
+    count = 17 if intro else 1
     target = tmp_path / "year.mp4"
-    film.Renderer().render(tmp_path, [scene(i + 1) for i in range(count)], options(music=music), target)
-    measure(target, (160, 90), count * 3, music=True)
+    opts = options(music=music, intro=intro)
+    film.Renderer().render(tmp_path, [scene(i + 1) for i in range(count)], opts, target)
+    measure(target, (160, 90), 54 if intro else 3, music=True)
+    if intro:
+        first, transition = decoded(target, [0, 75]).values()
+        assert first.getextrema()[0][1] > 210 and transition.getextrema()[0][1] < 10
     tail = array("h", subprocess.check_output([
         "ffmpeg", "-v", "error", "-sseof", "-2", "-i", str(target), "-map", "0:a:0",
         "-ar", "8000", "-ac", "1", "-f", "s16le", "pipe:1",

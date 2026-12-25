@@ -156,9 +156,13 @@ Under `/admin`, for administrators only.
   starts paused. Both cuts show how many milestones are selected and how long the video will run, transitions included.
   Shared milestones count once, in chronological order, including the order you set within each day.
   - *Año completo* starts with every visible milestone. Each scene lasts three seconds up to 40 milestones. From
-    41 to 60, the film runs two minutes. Above 60 it grows by two seconds per milestone, with no scene limit.
+    41 to 60, the milestones fill two minutes. Above 60 they take two seconds each, with no scene limit.
   - *Resumen* suggests up to 30 milestones spread across the months, three seconds each. In *Revisar selección*,
     remove, restore or swap milestones. Switching between cuts keeps your edits to each one.
+  - *Mostrar portada* adds three seconds before the milestones, included in the displayed duration. The cover
+    shows *Nuestro año*, the year and the first and last available pictures from the selection (still posters
+    for videos). With just one picture it appears once; a text-only selection gets a title and year. Turn this
+    off to start directly with the first milestone.
   - A scene shows the title, optionally the date, and the cover photo, Live Photo still or start of a muted video.
     Short clips hold their last frame. A warning identifies videos still processing or unavailable after conversion:
     their processed poster is used instead. A blurred copy of the photo or video poster fills the space around it.

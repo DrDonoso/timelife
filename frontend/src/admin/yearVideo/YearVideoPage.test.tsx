@@ -25,7 +25,7 @@ function job(overrides: Partial<YearVideoJobOut> = {}): YearVideoJobOut {
   return {
     id: 'film', status: 'rendering', done: 36, total: 75, error: null, expires_at: null,
     options: {
-      year: 2025, locale: 'pt', dates: true, fades: false, motion: false, music: 'stars', resolution: 720,
+      year: 2025, locale: 'pt', intro: false, dates: true, fades: false, motion: false, music: 'stars', resolution: 720,
       cut: 'highlights', child_ids: [1], event_ids: [2], poster_ids: [2], revision: 'abc',
     },
     ...overrides,
@@ -39,11 +39,42 @@ async function review(user: ReturnType<typeof userEvent.setup>) {
 
 beforeAll(async () => { await import('./YearVideoPage') })
 
+it('opens with the first and last pictures of the cut, without renumbering milestones', async () => {
+  const user = userEvent.setup()
+  const all = [
+    event(1),
+    event(2, { cover: { ...poster, display_url: '/first' } }),
+    event(3, { cover: { ...poster, display_url: '/middle' } }),
+    event(4, { cover: { ...poster, kind: 'video', display_url: '/last', video_url: '/clip' } }),
+  ]
+  mockSignedIn(ADMIN_SESSION, { [`GET ${jobs}`]: [], [scenes]: { revision: 'abc', scenes: all } })
+  renderApp(page)
+  const coverImages = async () => Array.from((await preview()).querySelectorAll('[data-visible] > img'), (img) => img.getAttribute('src'))
+  const player = await preview()
+  expect(within(player).getByText('Nuestro año')).toBeVisible()
+  expect(player.querySelector('strong')).toHaveTextContent(String(new Date().getFullYear()))
+  expect(await coverImages()).toEqual(['/first', '/last'])
+  expect(player.querySelector('video')).toBeNull()
+  expect(radio(/Año completo.*4 de 4.*0:15/)).toBeChecked()
+  await user.click(button('Escena siguiente'))
+  expect(within(player).getByText('Escena 1 de 4')).toBeVisible()
+  expect(within(player).getByText('Hito 1')).toBeVisible()
+  await user.click(button(`Portada de ${new Date().getFullYear()}`))
+  expect(within(player).getByRole('slider')).toHaveValue('0')
+  const choices = await review(user)
+  await user.click(choices.getByRole('checkbox', { name: /^Hito 4 / }))
+  await user.click(button('Listo'))
+  expect(await coverImages()).toEqual(['/first', '/middle'])
+})
+
 it('preserves both cuts across swaps at the highlights limit, removal and emptying the full year', async () => {
   const user = userEvent.setup()
   const all = Array.from({ length: 31 }, (_, i) => event(i + 1))
   mockSignedIn(ADMIN_SESSION, { [`GET ${jobs}`]: [], [scenes]: { revision: 'abc', scenes: all } })
   renderApp(page)
+  expect(within(await preview()).getByText('Nuestro año')).toBeVisible()
+  expect(radio(/Año completo.*31 de 31.*1:36/)).toBeChecked()
+  await user.click(screen.getByText('Mostrar portada'))
   expect(within(await preview()).getByText('Hito 1')).toBeVisible()
   expect(radio(/Año completo.*31 de 31.*1:33/)).toBeChecked()
   expect(radio('1080p')).toBeChecked()
@@ -84,14 +115,14 @@ it('preserves both cuts across swaps at the highlights limit, removal and emptyi
 it('filters shared events once, retries a broken cover and submits the reviewed poster and switches', async () => {
   const user = userEvent.setup()
   const shared = event(1, { child_ids: [1, 2], cover: poster })
-  const post = vi.fn(({ body }: MockRequest) => reply(202, job({ options: body as YearVideoIn })))
+  const post = vi.fn(({ body }: MockRequest) => reply(202, job({ total: 150, options: body as YearVideoIn })))
   mockSignedIn(ADMIN_SESSION, {
     [`GET ${jobs}`]: [], [`POST ${jobs}`]: post, [`DELETE ${jobs}/film`]: reply(204),
     [scenes]: { revision: 'abc', scenes: [event(2, { child_ids: [2] }), shared, shared] },
   })
   renderApp(page)
   const player = await preview()
-  expect(radio(/Año completo.*2 de 2.*0:06/)).toBeChecked()
+  expect(radio(/Año completo.*2 de 2.*0:09/)).toBeChecked()
   expect(screen.getByText(/imagen de portada de «Hito 1»/)).toBeVisible()
   expect(player.querySelector('video')).toBeNull()
   fireEvent.error(player.querySelector('img')!)
@@ -99,16 +130,16 @@ it('filters shared events once, retries a broken cover and submits the reviewed 
   await user.click(button('Reintentar'))
   expect(create()).toBeEnabled()
   await user.click(button('Ana'))
-  expect(radio(/Año completo.*1 de 1.*0:03/)).toBeChecked()
+  expect(radio(/Año completo.*1 de 1.*0:06/)).toBeChecked()
   await user.click(radio('720p'))
   await user.click(screen.getByText('Mostrar fechas'))
   await user.click(screen.getByText('Fundidos suaves'))
   expect((await preview()).querySelector('time')).toBeNull()
   await user.click(create())
-  expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '48')
+  expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '24')
   expect(post.mock.calls[0][0].body).toEqual({
     year: new Date().getFullYear(), locale: 'es', child_ids: [1], cut: 'full', event_ids: null, poster_ids: [1],
-    resolution: 720, dates: false, motion: true, fades: false, music: null, revision: 'abc',
+    resolution: 720, intro: true, dates: false, motion: true, fades: false, music: null, revision: 'abc',
   })
   await user.click(button('Cancelar creación'))
   expect(await screen.findByRole('button', { name: 'Crear vídeo MP4' })).toBeEnabled()
@@ -164,6 +195,7 @@ it('recovers an export, keeps the reviewed still even after conversion and requi
   expect(player.querySelector('audio')).toHaveAttribute('src', '/music/stars.mp3')
   expect(screen.getByRole('button', { name: /Música de fondo/ })).toBeDisabled()
   expect(player.querySelector('time')).toHaveTextContent('2 de janeiro de 2025')
+  expect(screen.getByRole('switch', { name: 'Mostrar portada' })).not.toBeChecked()
   expect(requests.mock.calls.some(([url]) => String(url).endsWith('scenes?year=2025'))).toBe(true)
   expect(radio(/Resumen.*1 de 2/)).toBeChecked()
   expect(button('Revisar selección')).toBeDisabled()

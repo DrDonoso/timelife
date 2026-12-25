@@ -35,6 +35,13 @@ describe('year video timing', () => {
     expect(at(149, false).opacity).toBe(1)
   })
 
+  it('adds three seconds only to non-empty cuts, outside the pacing thresholds', () => {
+    expect(frameCount(0, 'full', true)).toBe(0)
+    expect(clock(frameCount(30, 'highlights', true))).toBe('1:33')
+    expect(clock(frameCount(41, 'full', true))).toBe('2:03')
+    expect(clock(frameCount(61, 'full', true))).toBe('2:05')
+  })
+
   it('alternates zoom and pans by still, skipping text cards and playing clips', () => {
     const photo = { id: 'photo', kind: 'photo', display_url: '/photo', thumb_url: '/thumb', video_url: null } as const
     const clip = { ...photo, kind: 'video', video_url: '/clip' } as const

@@ -287,7 +287,7 @@ class YearVideos:
             fingerprint=revision(items),
             job=YearVideoJobOut(
                 id=uuid.uuid4(), options=options, status="queued", done=0,
-                total=frame_count(len(items), options.cut), error=None, expires_at=None,
+                total=frame_count(len(items), options.cut, intro=options.intro), error=None, expires_at=None,
             ),
         )
         async with self.lock:

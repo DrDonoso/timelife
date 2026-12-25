@@ -2835,6 +2835,11 @@
             "title": "Fades",
             "type": "boolean"
           },
+          "intro": {
+            "default": false,
+            "title": "Intro",
+            "type": "boolean"
+          },
           "locale": {
             "enum": [
               "es",
@@ -2908,6 +2913,7 @@
           "event_ids",
           "poster_ids",
           "locale",
+          "intro",
           "dates",
           "fades",
           "motion",

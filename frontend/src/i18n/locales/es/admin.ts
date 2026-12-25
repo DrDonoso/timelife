@@ -29,6 +29,8 @@ export const admin = {
     replacing: 'Elige otro hito en lugar de «{title}».',
     empty: 'Elige al menos un hito para ver el vídeo.',
     preview: 'Vista previa',
+    cover: 'Portada de {year}',
+    showCover: 'Mostrar portada',
     position: 'Escena {index} de {total}',
     play: 'Reproducir',
     pause: 'Pausar',

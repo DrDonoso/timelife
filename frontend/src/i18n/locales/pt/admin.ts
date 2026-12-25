@@ -32,6 +32,8 @@ export const admin: Messages<typeof source> = {
     replacing: 'Escolhe outro marco para substituir «{title}».',
     empty: 'Escolhe pelo menos um marco para pré-visualizares o vídeo.',
     preview: 'Pré-visualização',
+    cover: 'Capa de {year}',
+    showCover: 'Mostrar capa',
     position: 'Cena {index} de {total}',
     play: 'Reproduzir',
     pause: 'Pausar',

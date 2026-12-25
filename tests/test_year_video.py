@@ -346,8 +346,9 @@ def test_recovery_and_retention_from_completion(
     monkeypatch.setattr(year_video, "utcnow", lambda: now)
     with app_client(config) as client:
         login_as(client)
-        path = start(client, {**selection(client), "music": "stars"})
+        path = start(client, {**selection(client), "music": "stars", "intro": True})
         job = finished(client)
+        assert job["total"] == 150 and job["options"]["intro"] is True
         assert job["options"]["music"] == "stars"
         assert dt.datetime.fromisoformat(job["expires_at"]) == now + dt.timedelta(hours=24)
         folder, = manager(client).root.iterdir()
@@ -375,7 +376,8 @@ def test_restart_removes_interrupted_movie_and_preserves_review(
     path = folder / "state.json"
     state = json.loads(path.read_bytes())
     state["job"].update(status="rendering", expires_at=None)
-    del state["job"]["options"]["music"]  # State from before the soundtrack option.
+    del state["job"]["options"]["intro"]  # State from before the cover and soundtrack options.
+    del state["job"]["options"]["music"]
     path.write_text(json.dumps(state))
     (folder / "year.partial").write_bytes(b"partial")
     with app_client(config) as client:

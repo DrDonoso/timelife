@@ -32,6 +32,8 @@ export const admin: Messages<typeof source> = {
     replacing: 'Choose a different milestone to replace “{title}”.',
     empty: 'Choose at least one milestone to preview the video.',
     preview: 'Preview',
+    cover: 'Cover for {year}',
+    showCover: 'Show cover',
     position: 'Scene {index} of {total}',
     play: 'Play',
     pause: 'Pause',

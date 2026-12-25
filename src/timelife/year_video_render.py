@@ -17,6 +17,8 @@ from .contracts import Locale, VideoCut, VideoMusic, YearVideoIn, YearVideoScene
 from .errors import AppError
 
 FPS = 25
+INTRO_FRAMES = 3 * FPS
+INTRO_TITLES = {"es": "Nuestro año", "en": "Our year", "pt": "O nosso ano"}
 END_FADE = 12
 HALF_DISSOLVE = 5
 MATTE = "#33283e"
@@ -44,11 +46,10 @@ Size = tuple[int, int]
 Frames = Generator[Image.Image, None, None]
 
 
-def frame_count(count: int, cut: VideoCut) -> int:
+def frame_count(count: int, cut: VideoCut, *, intro: bool = False) -> int:
     """Keep in step with admin/yearVideo/montage.ts."""
-    if cut == "highlights" or count <= 40:
-        return count * 3 * FPS
-    return max(120, count * 2) * FPS
+    seconds = count * 3 if cut == "highlights" or count <= 40 else max(120, count * 2)
+    return seconds * FPS + (INTRO_FRAMES if intro and count else 0)
 
 
 def dimensions(resolution: int) -> Size:
@@ -120,6 +121,14 @@ class Caption:
         return result
 
 
+def display_image(folder: Path) -> Image.Image:
+    try:
+        with Image.open(folder / "display.webp", formats=["WEBP"]) as source:
+            return source.convert("RGBA")
+    except (OSError, ValueError):
+        raise AppError("year_video_media") from None
+
+
 def backdrop(picture: Image.Image, size: Size) -> Image.Image:
     """Blur an enlarged cover once per scene, including the poster behind a moving clip."""
     small = ImageOps.fit(picture, (160, 90), Image.Resampling.BILINEAR, bleed=0.1)
@@ -128,6 +137,49 @@ def backdrop(picture: Image.Image, size: Size) -> Image.Image:
     blurred = base.filter(ImageFilter.GaussianBlur(8))
     saturated = ImageEnhance.Color(blurred).enhance(1.25)
     return ImageEnhance.Brightness(saturated).enhance(0.8).resize(size, Image.Resampling.BILINEAR)
+
+
+def opening(
+    media_dir: Path, scenes: list[YearVideoSceneOut], options: YearVideoIn, black: Image.Image
+) -> Frames:
+    """Bookend the title with the first and last processed covers of this cut, never the clips."""
+    width, height = black.size
+    covers = [scene.cover.id for scene in scenes if scene.cover]
+    if len(covers) > 1:
+        covers = [covers[0], covers[-1]]
+    card = ImageOps.colorize(Image.linear_gradient("L").resize(black.size), "#392644", "#7a344e")
+    single = len(covers) == 1
+    side = round(width * (0.30 if single else 0.21))
+    rim = round(width * 0.01)
+    for i, cover_id in enumerate(covers):
+        picture = display_image(media_dir / str(cover_id))
+        if not i:
+            card = Image.blend(card, backdrop(picture, black.size), 0.30)
+        photo = ImageOps.fit(picture, (side, side), Image.Resampling.LANCZOS)
+        paper = Image.new("RGBA", (side + 2 * rim, side + 5 * rim), "#fff8ec")
+        paper.paste(photo, (rim, rim), photo)
+        print_photo = paper.rotate(-6 if single or i else 6, Image.Resampling.BICUBIC, expand=True)
+        center = 0.72 if single else (0.84 if i else 0.16)
+        x, y = round(center * width - print_photo.width / 2), (height - print_photo.height) // 2
+        shadow = Image.new("L", black.size)
+        shadow.paste(print_photo.getchannel("A"), (x, y + rim))
+        card.paste((24, 12, 32), mask=shadow.filter(ImageFilter.GaussianBlur(rim)).point(lambda v: v * 0.35))
+        card.paste(print_photo, (x, y), print_photo)
+
+    draw = ImageDraw.Draw(card)
+    x = round(width * (0.29 if single else 0.5))
+    gold = "#ffcf8a"
+    y = round(height * 0.27)
+    for sign in (-1, 1):
+        draw.line((x + sign * width * 0.04, y, x + sign * width * 0.10, y), gold, max(1, round(width * 0.002)))
+    draw.text((x, y), "\N{BLACK HEART SUIT}", gold, font(round(width * 0.05)), anchor="mm")
+    draw.text((x, height * 0.41), INTRO_TITLES[options.locale], "#fff8ec", font(round(width * 0.046)), anchor="mm")
+    draw.text((x, height * 0.62), str(options.year), "#fff8ec", font(round(width * 0.13)), anchor="mm")
+    for remaining in range(INTRO_FRAMES, 0, -1):
+        if options.fades and remaining < END_FADE:
+            yield Image.blend(black, card, remaining / END_FADE)
+        else:
+            yield card
 
 
 def stills(picture: Image.Image, background: Image.Image, length: int, move: Move | None) -> Frames:
@@ -258,11 +310,7 @@ class Renderer:
                 yield card
             return
         folder = media_dir / str(cover.id)
-        try:
-            with Image.open(folder / "display.webp", formats=["WEBP"]) as source:
-                picture = source.convert("RGBA")
-        except (OSError, ValueError):
-            raise AppError("year_video_media") from None
+        picture = display_image(folder)
         background = backdrop(picture, size)
         if cover.kind == "video":
             yield from self.clip(folder / "video.mp4", background, length)
@@ -278,6 +326,8 @@ class Renderer:
         half = HALF_DISSOLVE if options.fades else 0
         moves = cycle(PHOTO_MOVES) if options.motion else None
         black = Image.new("RGB", size)
+        if options.intro and scenes:
+            yield from opening(media_dir, scenes, options, black)
         previous = current = None
         old_caption = None
         try:
@@ -324,7 +374,7 @@ class Renderer:
         self, media_dir: Path, scenes: list[YearVideoSceneOut], options: YearVideoIn, target: Path
     ) -> None:
         width, height = dimensions(options.resolution)
-        total = frame_count(len(scenes), options.cut)
+        total = frame_count(len(scenes), options.cut, intro=options.intro)
         partial = target.with_suffix(".partial")
         video.tool("ffprobe")
         timer = threading.Timer(max(video.MIN_CONVERSION_SECONDS, total / FPS * video.CONVERSION_FACTOR), self.stop)

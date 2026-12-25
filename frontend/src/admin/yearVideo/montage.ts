@@ -3,6 +3,7 @@ import type { YearVideoIn, YearVideoSceneOut } from '../../api/schema.gen'
 export type Cut = YearVideoIn['cut']
 export type Scene = YearVideoSceneOut
 export const FPS = 25
+export const INTRO_FRAMES = 3 * FPS
 export const MAX_HIGHLIGHTS = 30
 export const END_FADE = 12
 const HALF_DISSOLVE = 5
@@ -26,9 +27,9 @@ export function suggestHighlights(eligible: readonly Scene[]): Scene[] {
 }
 
 /** Same integer frame grid as year_video_render.py. Round boundaries, not individual durations. */
-export function frameCount(count: number, cut: Cut): number {
-  if (cut === 'highlights' || count <= 40) return count * 3 * FPS
-  return Math.max(120, count * 2) * FPS
+export function frameCount(count: number, cut: Cut, intro = false): number {
+  const seconds = cut === 'highlights' || count <= 40 ? count * 3 : Math.max(120, count * 2)
+  return seconds * FPS + (intro && count ? INTRO_FRAMES : 0)
 }
 
 export function clock(frames: number): string {
