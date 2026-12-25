@@ -186,7 +186,7 @@ def decoded(path: Path, indices: list[int]) -> dict[int, Image.Image]:
     select = "+".join(f"eq(n\\,{i})" for i in indices)
     data = subprocess.check_output([
         "ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-vf", f"select={select},scale=160:90",
-        "-vsync", "0", "-pix_fmt", "rgb24", "-threads:v", "1", "-f", "rawvideo", "pipe:1",
+        "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-threads:v", "1", "-f", "rawvideo", "pipe:1",
     ])
     length = 160 * 90 * 3
     assert len(data) == length * len(indices)
