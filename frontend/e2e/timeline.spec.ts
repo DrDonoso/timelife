@@ -277,6 +277,50 @@ test('search suggestions open the chosen event', async ({ page, isMobile }) => {
   await expect(link).toBeInViewport()
 })
 
+test('search finds a place and a note, keeps other filters and opens the highlighted event by keyboard', async ({ page, isMobile }) => {
+  const { child } = subject
+  const { events } = await getJson<TimelineOut>(page.request, `/api/children/${child.id}/timeline?q=jirafas`)
+  expect(events).toHaveLength(1)
+  const [zoo] = events
+  expect(zoo.title).not.toMatch(/jirafas/i)
+  const filters = `from=${zoo.date}&to=${zoo.date}&cat=${zoo.category_ids[0]}`
+  await page.goto(`/c/${child.slug}?${filters}`)
+  if (isMobile) await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  const search = page.getByRole('combobox', { name: 'Buscar hitos' })
+  const option = page.getByRole('option', { name: zoo.title, exact: true })
+  await search.fill('aquarium')
+  await expect(option.locator('mark')).toHaveText(['Aquarium'])
+  await expect(option).toHaveAccessibleDescription(/Lugar: Zoo Aquarium de Madrid/)
+  await search.press('Escape')
+  await search.press('Escape')
+  await expect(search).toHaveValue('')
+  await expect(page).toHaveURL(`/c/${child.slug}?${filters}`)
+  await search.fill('JIRAFAS')
+  await expect(option.locator('mark')).toHaveText(['jirafas'])
+  await expect(option).toHaveAccessibleDescription(/Notas: .*jirafas/)
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await expect(page.getByRole('dialog', { name: zoo.title })).toBeVisible()
+  await expectView(page, 'events', `e${zoo.id}`)
+  expect(searchParam(page, 'q')).toBe('JIRAFAS')
+})
+
+test('search submits every match, not just the eight suggestions', async ({ page, isMobile }) => {
+  const { child } = subject
+  const { events } = await getJson<TimelineOut>(page.request, `/api/children/${child.id}/timeline?q=primer`)
+  expect(events.length).toBeGreaterThan(8)
+  await page.goto(`/c/${child.slug}?zoom=events`)
+  if (isMobile) await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  const search = page.getByRole('combobox', { name: 'Buscar hitos' })
+  await search.fill('primer')
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(8)
+  await expect(page.getByText(`${events.length} hitos encontrados`)).toBeVisible()
+  await search.press('Enter')
+  await expect(page.getByRole('listbox')).toBeHidden()
+  const list = timelineRegion(page, child.name).getByRole('list', { name: hitos(events.length) })
+  await expect(list.getByRole('listitem').first()).toHaveAttribute('aria-setsize', String(events.length))
+})
+
 test('phones show the photos full screen, swiping between them', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'full-screen photos are a phone feature')
   const { child, events } = subject

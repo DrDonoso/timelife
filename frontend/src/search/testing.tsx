@@ -6,7 +6,7 @@ import { FilterPanel } from './FilterPanel'
 import { FilterPanelProvider } from './FilterPanelContext'
 import { FilterToggleButton } from './FilterToggleButton'
 import { SearchBar } from './SearchBar'
-import { foldText, searchTokens } from './searchText'
+import { searchTimeline, searchTokens } from './searchText'
 
 function event(id: number, title: string, date: string, categoryIds: number[], cover = false): TimelineEventOut {
   return {
@@ -47,12 +47,11 @@ export function timelineHandler(events: readonly TimelineEventOut[] = TIMELINE_E
     const categoryIds = url.searchParams.getAll('category_id').map(Number)
     const matching = events.filter(
       (item) =>
-        tokens.every((token) => foldText(item.title).includes(token)) &&
         (!from || item.date >= from) &&
         (!to || item.date <= to) &&
         (categoryIds.length === 0 || item.category_ids.some((id) => categoryIds.includes(id))),
     )
-    return { child_id: TEST_CHILDREN[0].id, total: events.length, events: matching }
+    return { child_id: TEST_CHILDREN[0].id, total: events.length, ...searchTimeline(matching, tokens) }
   }
 }
 

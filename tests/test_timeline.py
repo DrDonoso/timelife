@@ -19,6 +19,7 @@ from .helpers_events import (
     category_ids,
     create_event,
     image_items,
+    listed_titles,
     pending_images,
     reorder_day,
     set_day_order,
@@ -69,6 +70,7 @@ def test_signed_in_users_read_a_childs_timeline(admin: TestClient, family: dict[
         assert body == {
             "child_id": lucia,
             "total": 2,
+            "suggestions": [],
             "events": [
                 {
                     "id": shared["id"],
@@ -114,6 +116,7 @@ def test_a_child_without_events_has_an_empty_timeline(
         "child_id": family["mateo"],
         "total": 0,
         "events": [],
+        "suggestions": [],
     }
 
 
@@ -239,6 +242,104 @@ def test_search_wildcards_match_literally(admin: TestClient, family: dict[str, i
     assert timeline_titles(admin, family["lucia"], q="_") == ["Hora_de_dormir"]
 
 
+def test_search_explains_words_across_fields_on_both_timelines(
+    admin: TestClient, family: dict[str, int]
+) -> None:
+    lucia = family["lucia"]
+    event = create_event(
+        admin, [lucia, family["mateo"]], [family["general"]],
+        title="Visita al zoo", notes="Le encantaron las jirafas.\n¡Qué día!",
+        location="Jardín de San Sebastián",
+    )
+    assert listed_titles(admin, q="jirafas") == []  # Admin search stays title-only.
+    login_as(admin, "viewer")
+    for query, title, note, place in [
+        ("JIRAFAS", False, True, False),
+        ("sebastian jardín", False, False, True),
+        ("DIA zoo JIRAFAS sebastian", True, True, True),
+        ("jirafas jardin jirafas", False, True, True),
+        ("zoo", True, False, False),
+    ]:
+        body = timeline(admin, lucia, q=query)
+        assert [item["id"] for item in body["events"]] == [event["id"]]
+        assert not {"notes", "location", "details_search"} & body["events"][0].keys()
+        assert body["suggestions"] == [{
+            "event_id": event["id"],
+            "title_match": title,
+            "notes_excerpt": "Le encantaron las jirafas. ¡Qué día!" if note else None,
+            "location": event["location"] if place else None,
+        }]
+        assert family_timeline(admin, q=query) == {**body, "child_id": None}
+
+    for query in ("jirafas nieve", "zoole", "díajardín"):
+        assert family_timeline(admin, q=query) == {
+            "child_id": None, "total": 1, "events": [], "suggestions": [],
+        }
+
+
+def test_suggestions_rank_all_matches_without_reordering_or_limiting_the_timeline(
+    admin: TestClient, family: dict[str, int]
+) -> None:
+    child, category = [family["lucia"]], [family["general"]]
+    first = create_event(admin, child, category, title="Paseo al sol", notes="Sol")
+    middle = create_event(admin, child, category, title="Girasoles del paseo")
+    mixed = create_event(admin, child, category, title="De paseo", location="Puerta del Sol")
+    details = [
+        create_event(admin, child, category, title=str(index), notes="Paseo al sol")
+        for index in range(9)
+    ]
+    body = timeline(admin, child[0], q="sol paseo")
+    assert [item["id"] for item in body["events"]] == [
+        event["id"] for event in [*reversed(details), mixed, middle, first]
+    ]
+    assert [item["event_id"] for item in body["suggestions"]] == [
+        event["id"] for event in [first, middle, mixed, *reversed(details[-5:])]
+    ]
+    assert body["suggestions"][0]["notes_excerpt"] is None
+    assert body["suggestions"][2]["location"] == "Puerta del Sol"
+
+
+def test_search_details_follow_filters_edits_and_trash(
+    admin: TestClient, family: dict[str, int]
+) -> None:
+    lucia, mateo, general = family["lucia"], family["mateo"], family["general"]
+    target = create_event(admin, [lucia], [general], notes="100% sol", location="Plaza_sur")
+    create_event(admin, [mateo], [general], notes="100% sol")
+    create_event(admin, [lucia], [family["sleep"]], notes="100% sol")
+    create_event(admin, [lucia], [general], date="2025-03-21", location="100% sol")
+    params = {"category_id": [general], "date_from": target["date"], "date_to": target["date"]}
+    body = timeline(admin, lucia, q="sol", **params)
+    assert body["total"] == 3
+    assert [entry["id"] for entry in body["events"]] == [target["id"]]
+    assert [entry["event_id"] for entry in body["suggestions"]] == [target["id"]]
+    assert len(family_timeline(admin, q="sol", **params)["events"]) == 2
+
+    assert admin.delete(f"/api/admin/events/{target['id']}").status_code == 204
+    assert timeline(admin, lucia, q="sol", **params) == {
+        "child_id": lucia, "total": 2, "events": [], "suggestions": [],
+    }
+    assert family_timeline(admin, q="_")["suggestions"] == []
+    restored = admin.post(f"/api/admin/trash/{target['id']}/restore").json()
+    assert timeline_titles(admin, lucia, q="_ %") == [target["title"]]
+    edited = update_event(admin, restored, notes="Lluvia", location=None).json()
+    assert timeline(admin, lucia, q="%", **params)["suggestions"] == []
+    assert family_timeline(admin, q="_")["events"] == []
+    assert timeline_titles(admin, lucia, q="lluvia") == [target["title"]]
+    assert update_event(admin, edited, notes="").status_code == 200
+    assert timeline_titles(admin, lucia, q="lluvia") == []
+
+
+def test_a_long_note_returns_only_context_around_the_original_match(
+    admin: TestClient, family: dict[str, int]
+) -> None:
+    notes = "Antes " + "ß " * 1800 + "en la Straße del Cafe\u0301" + " fin" * 300
+    create_event(admin, [family["lucia"]], [family["general"]], notes=notes)
+    [suggestion] = family_timeline(admin, q="STRASSE CAFE")["suggestions"]
+    excerpt = suggestion["notes_excerpt"]
+    assert excerpt.startswith("…") and excerpt.endswith("…")
+    assert "Straße del Cafe\u0301" in excerpt and len(excerpt) <= 122
+
+
 def test_the_date_range_is_inclusive(admin: TestClient, family: dict[str, int]) -> None:
     lucia = family["lucia"]
     for date in ("2025-01-01", "2025-01-15", "2025-01-31", "2025-02-01"):
@@ -356,7 +457,8 @@ def test_long_timelines_take_a_fixed_number_of_queries(
                 "title": f"Hito {number}",
                 "title_search": f"hito {number}",
                 "date": dt.date(2020, 1, 1) + dt.timedelta(days=number),
-                "notes": "",
+                "notes": "En el jardín.",
+                "details_search": "en el jardin.",
                 "version": 1,
                 "created_at": now,
                 "updated_at": now,
@@ -428,6 +530,11 @@ def test_long_timelines_take_a_fixed_number_of_queries(
         filtered = timeline(admin, lucia, q="hito", category_id=categories[:2],
                             date_from="2020-01-01")
         assert len(statements) == unfiltered
+        statements.clear()
+        notes = timeline(admin, lucia, q="jardin")
+        assert len(statements) == unfiltered + 1
+        assert len(notes["events"]) == len(body["events"])
+        assert len(notes["suggestions"]) == 8
     finally:
         sa_event.remove(engine, "before_cursor_execute", record)
 
@@ -479,7 +586,7 @@ def test_the_family_timeline_has_every_childs_events_once(
     admin: TestClient, family: dict[str, int]
 ) -> None:
     lucia, mateo = family["lucia"], family["mateo"]
-    assert family_timeline(admin) == {"child_id": None, "total": 0, "events": []}
+    assert family_timeline(admin) == {"child_id": None, "total": 0, "events": [], "suggestions": []}
     shared = create_event(admin, [mateo, lucia], [family["general"]], title="Juntos",
                           date="2025-09-19")
     hers = create_event(admin, [lucia], [family["general"]], title="De Lucía", date="2025-03-22")

@@ -387,7 +387,15 @@ export interface TimelineEventOut {
 export interface TimelineOut {
   child_id: number | null
   events: TimelineEventOut[]
+  suggestions: TimelineSuggestionOut[]
   total: number
+}
+
+export interface TimelineSuggestionOut {
+  event_id: number
+  location: string | null
+  notes_excerpt: string | null
+  title_match: boolean
 }
 
 export interface TrashItemOut {

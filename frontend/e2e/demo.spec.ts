@@ -109,6 +109,29 @@ test('a milestone opens with its photos, also from a deep link @mobile', async (
   await expect(page.getByRole('dialog', { name: 'First steps' })).toBeVisible()
 })
 
+test('search highlights notes, places and words across fields on All together @mobile', async ({ page, isMobile }, testInfo) => {
+  await page.goto('/all?zoom=events')
+  if (isMobile) await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const search = page.getByRole('combobox', { name: 'Search milestones' })
+  const option = page.getByRole('option', { name: 'First trip to the zoo', exact: true })
+  await search.fill('giraffes')
+  await expect(page.getByText('1 milestone found')).toBeVisible()
+  await expect(option.locator('mark')).toHaveText(['giraffes'])
+  await expect(option.locator('mark')).toBeInViewport()
+  await expect(option).toHaveAccessibleDescription(/Notes: Emma loved the giraffes/)
+  await expectAccessible(page, testInfo)
+  await search.fill('Cotswold')
+  await expect(option.locator('mark')).toHaveText(['Cotswold'])
+  await expect(option).toHaveAccessibleDescription(/Place: Cotswold Wildlife Park/)
+  await search.fill('giraffes nowhere')
+  await expect(page.getByText('No milestone matches “giraffes nowhere”.')).toBeVisible()
+  await search.fill('zoo giraffes')
+  await expect(option.locator('mark')).toHaveText(['zoo', 'giraffes'])
+  await option.click()
+  await expect(page.getByRole('dialog', { name: 'First trip to the zoo' })).toBeVisible()
+  await expect(page).toHaveURL(/\/all\/e\/\d+\?/)
+})
+
 test("tells about the day's memories, and lists them by age @mobile", async ({ page }, testInfo) => {
   // A day with two memories in the sample data: a month after Emma's "Rides her trike" (17 October)
   // and ten months after Leo's "Rolls over" (17 January).

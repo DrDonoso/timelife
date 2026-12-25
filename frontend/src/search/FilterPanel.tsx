@@ -72,7 +72,7 @@ function ResultSummary({ timeline, filtered }: { timeline: TimelineQuery; filter
   const updating = timeline.isFetching && (timeline.isPlaceholderData || !timeline.data)
   let text: string
   let ratio: number | null = null
-  if (timeline.data) {
+  if (timeline.data && !timeline.isPlaceholderData) {
     const shown = timeline.data.events.length
     const total = timeline.data.total
     text = filtered
@@ -112,7 +112,7 @@ function FilterPanelBody({ variant, onDone }: { variant: 'panel' | 'drawer'; onD
   // Bumped by "clear filters" so the date fields drop drafts and pending (not yet applied) edits.
   const [resets, setResets] = useState(0)
   const drawer = variant === 'drawer'
-  const shown = timeline.data?.events.length
+  const shown = timeline.isPlaceholderData ? undefined : timeline.data?.events.length
 
   return (
     <>

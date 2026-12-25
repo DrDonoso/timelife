@@ -85,7 +85,7 @@ from .db import (
 from .errors import AppError
 from .events import title_search
 from .seed import CATEGORIES, SEEDED_CATEGORIES_KEY
-from .text import normalize_search
+from .text import details_search, normalize_search
 
 log = logging.getLogger(__name__)
 
@@ -1002,6 +1002,7 @@ class Importer:
                 day_order=orders.get(id(entry), entry.day_order),
                 notes=entry.notes,
                 location=entry.location,
+                details_search=details_search(entry.notes, entry.location),
                 version=entry.version,
                 created_by_id=self.user(emails, entry.created_by),
                 updated_by_id=self.user(emails, entry.updated_by),

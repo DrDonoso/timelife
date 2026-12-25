@@ -31,7 +31,7 @@ const EVENTS = [
   event(4, 'Duerme toda la noche', '2025-12-24', [5]),
   event(5, 'Primera sonrisa', '2025-06-10', [9]),
 ]
-const TIMELINE: TimelineOut = { child_id: 1, total: EVENTS.length, events: EVENTS }
+const TIMELINE: TimelineOut = { child_id: 1, total: EVENTS.length, events: EVENTS, suggestions: [] }
 const APPEARANCE: AppearanceOut = {
   year_colors: [],
   event_years: [2026, 2025],
@@ -524,7 +524,7 @@ describe('TimelinePage: all together', () => {
     { ...event(6, 'Leo gatea', '2026-03-15', [6]), child_ids: [2] },
     ...EVENTS,
   ]
-  const FAMILY: TimelineOut = { child_id: null, total: FAMILY_EVENTS.length, events: FAMILY_EVENTS }
+  const FAMILY: TimelineOut = { child_id: null, total: FAMILY_EVENTS.length, events: FAMILY_EVENTS, suggestions: [] }
   const region = () => screen.getByRole('region', { name: 'Línea de tiempo de todos juntos' })
 
   function mockFamily(extra: Record<string, MockHandler> = {}, session = ADMIN_SESSION) {

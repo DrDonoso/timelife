@@ -42,10 +42,17 @@ Everything Timelife does, in detail. The [README](../README.md#features) has the
 
 ## Search and filters
 
-- Search bar (`/` shortcut) with accent- and case-insensitive title search and instant suggestions that jump straight
-  to the event.
-- Filter panel: date range (with presets such as *this year* or *last 12 months*) and categories. Hub counts follow
-  the filters.
+- On a child's timeline or *All together*, press `/` or tap the magnifying glass. Every word must match the same
+  milestone, but the words can be in different fields. In the [demo](demo.md), `zoo giraffes` finds the zoo trip
+  because *zoo* is in the title and *giraffes* is in the notes. Accents, capital letters and word order don't matter.
+- Up to eight suggestions put title matches first and highlight the matching words in the title, a short note
+  excerpt or the place. Select one to open it, or use the arrow keys and Enter. Press Enter without selecting one
+  to see **all** matches on the timeline, newest first. Shared milestones appear once.
+- Date range (including presets such as *this year* or *last 12 months*) and category filters apply to suggestions,
+  results and hub counts. Clear the search with the × in the field to keep those filters.
+- Search runs on your server. The timeline receives short previews, not a copy of every note.
+
+![The demo's All together search for giraffes highlights the word in the notes of First trip to the zoo](images/search.png)
 
 ## Memories
 

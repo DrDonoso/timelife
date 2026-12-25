@@ -1,9 +1,10 @@
-import { IconAlertTriangle, IconCornerDownLeft, IconSearch, IconSearchOff, IconX } from '@tabler/icons-react'
+import { IconAlertTriangle, IconArrowRight, IconCheck, IconCornerDownLeft, IconMapPin, IconNotes, IconSearch, IconSearchOff, IconX } from '@tabler/icons-react'
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { ButtonContext, ComboBox, Group, Input, ListBox, ListBoxItem, Popover, Text } from 'react-aria-components'
 import { useLocation, useNavigate } from 'react-router'
 import { useCategories, useTimeline } from '../api/queries'
-import type { CategoryOut, TimelineEventOut } from '../api/schema.gen'
+import type { CategoryOut, TimelineEventOut, TimelineOut, TimelineSuggestionOut } from '../api/schema.gen'
+import { AvatarGroup } from '../components/Avatar'
 import { IconButton } from '../components/IconButton'
 import overlay from '../components/Overlay.module.css'
 import { Spinner } from '../components/Spinner'
@@ -16,13 +17,11 @@ import { categoriesById, pickCategories } from '../utils/categories'
 import { NEUTRAL_COLOR, hubFill, segmentedRing } from '../utils/color'
 import { useIsMobile } from '../utils/useMediaQuery'
 import styles from './SearchBar.module.css'
-import { MAX_QUERY_LENGTH, highlightSegments, normalizeQuery, rankMatches, searchTokens } from './searchText'
+import { MAX_QUERY_LENGTH, highlightSegments, normalizeQuery, searchTokens } from './searchText'
 import { searchString, useTimelineFilters } from './useTimelineFilters'
 
 /** Delay between the last keystroke and the URL `q` update (→ timeline refetch). */
 export const SEARCH_DEBOUNCE_MS = 250
-/** Suggestions shown in the typeahead. */
-export const MAX_SEARCH_RESULTS = 8
 
 type ResultsStatus = 'results' | 'searching' | 'error' | 'empty'
 
@@ -54,13 +53,13 @@ function Highlight({ text, tokens }: { text: string; tokens: readonly string[] }
   )
 }
 
-/** Small cover circle with the category ring (fallback: category gradient + icon), in the palette's colours. */
+/** Cover with the category ring (fallback: category gradient + icon), in the palette's colours. */
 function ResultThumb({ event, categories }: { event: TimelineEventOut; categories: readonly CategoryOut[] }) {
   const { adapt } = useThemeColors()
   const colors = categories.length ? categories.map((category) => adapt(category.color)) : [adapt(NEUTRAL_COLOR)]
   const primary = categories[0]
   return (
-    <span className={styles.thumb} style={{ '--ring': segmentedRing(colors) } as CSSProperties} data-thumb="">
+    <span className={cx(styles.thumb, event.cover && styles.cover)} style={{ '--ring': segmentedRing(colors) } as CSSProperties} data-thumb="">
       <span
         className={styles.thumbInner}
         style={{ background: event.cover ? event.cover.dominant_color : hubFill(colors[0]) }}
@@ -71,6 +70,97 @@ function ResultThumb({ event, categories }: { event: TimelineEventOut; categorie
           <CategoryIcon icon={primary?.icon} size={18} stroke={2} className={styles.thumbIcon} />
         )}
       </span>
+    </span>
+  )
+}
+
+interface SearchResult {
+  event: TimelineEventOut
+  match: TimelineSuggestionOut
+}
+
+/** The timeline stays chronological. Only the suggestions are in relevance order. */
+function resultsFor(data: TimelineOut | undefined): SearchResult[] | null {
+  const results: SearchResult[] = []
+  if (!data?.events.length) return results
+  for (const match of data.suggestions) {
+    const event = data.events.find((item) => item.id === match.event_id)
+    if (!event) return null
+    results.push({ event, match })
+  }
+  return results
+}
+
+function ResultHeader({ count, results }: { count: number; results: SearchResult[] }) {
+  const { t } = useI18n()
+  const fields = [
+    [t('search.bar.title'), results.some(({ match }) => match.title_match)],
+    [t('search.bar.notes'), results.some(({ match }) => match.notes_excerpt)],
+    [t('search.bar.place'), results.some(({ match }) => match.location)],
+  ] as const
+  return (
+    <div className={styles.summary}>
+      <span role="status">{t('search.bar.found', { count })}</span>
+      <span className={styles.fields} aria-hidden="true">
+        {fields.map(([label, active]) => (
+          <span key={label} className={styles.indicator} data-match={active || undefined}>
+            {active && <IconCheck size={13} stroke={2.5} />}
+            {label}
+          </span>
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function ResultText({ event, match, tokens, single }: SearchResult & { tokens: readonly string[]; single: boolean }) {
+  const { t, formatDate, locale } = useI18n()
+  const { isAll, children } = useCurrentChild()
+  const people = isAll ? children.filter((child) => event.child_ids.includes(child.id)) : []
+  return (
+    <span className={styles.optionText}>
+      <span className={styles.optionTitle}>
+        <Highlight text={event.title} tokens={tokens} />
+      </span>
+      {/* Read through the option's aria-describedby, not twice as part of its name too. */}
+      <Text slot="description" className={styles.description} aria-hidden="true">
+        <span className={styles.meta}>
+          {people.length > 0 && (
+            <>
+              <span aria-hidden="true" className={styles.avatars}>
+                <AvatarGroup people={people.map(({ id, name, avatar }) => ({ id, name, image: avatar }))} size={18} />
+              </span>
+              <span className={styles.names}>{new Intl.ListFormat(locale).format(people.map((child) => child.name))}</span>
+              <span>·</span>
+            </>
+          )}
+          <time dateTime={event.date}>{formatDate(event.date, 'medium')}</time>
+        </span>{' '}
+        {match.title_match && <span className="visually-hidden">{t('search.bar.title')}</span>}{' '}
+        {match.notes_excerpt && (
+          <span className={styles.context}>
+            <IconNotes size={16} aria-hidden="true" />
+            <span>
+              <span className="visually-hidden">{t('search.bar.notes')}:</span>{' '}
+              <Highlight text={match.notes_excerpt} tokens={tokens} />
+            </span>
+          </span>
+        )}{' '}
+        {match.location && (
+          <span className={styles.context}>
+            <IconMapPin size={16} aria-hidden="true" />
+            <span>
+              <span className="visually-hidden">{t('search.bar.place')}:</span>{' '}
+              <Highlight text={match.location} tokens={tokens} />
+            </span>
+          </span>
+        )}
+      </Text>
+      {single && (
+        <span className={styles.open} aria-hidden="true">
+          {t('search.bar.open')} <IconArrowRight size={16} />
+        </span>
+      )}
     </span>
   )
 }
@@ -110,7 +200,7 @@ function EmptyResults({ status, query, filtered }: { status: ResultsStatus; quer
  * `zoom=events&focus=e<id>` so the timeline jumps to it.
  */
 export function SearchBar() {
-  const { t, formatDate, formatNumber } = useI18n()
+  const { t, formatNumber } = useI18n()
   const isMobile = useIsMobile()
   const navigate = useNavigate()
   const location = useLocation()
@@ -224,23 +314,17 @@ export function SearchBar() {
 
   const query = normalizeQuery(inputValue)
   const tokens = useMemo(() => searchTokens(query), [query])
-  const events = timeline.data?.events
-  const matches = useMemo(() => (events ? rankMatches(events, tokens) : []), [events, tokens])
-  const results = useMemo(() => matches.slice(0, MAX_SEARCH_RESULTS), [matches])
   const byId = useMemo(() => categoriesById(categories.data), [categories.data])
 
-  // Typing may start before the children have loaded: suggestions open right away ("searching").
+  // Never show a previous query's snippets while the URL or the server catches up.
   const waitingForChild = scope === null && childLoading
-  const upToDate = query === filters.q && !timeline.isPlaceholderData
-  const status: ResultsStatus =
-    results.length > 0
-      ? 'results'
-      : !upToDate || waitingForChild || (timeline.isPending && timeline.isFetching)
-        ? 'searching'
-        : timeline.isError && !timeline.data
-          ? 'error'
-          : 'empty'
-  const busy = query !== '' && (query !== filters.q || timeline.isFetching || waitingForChild)
+  const busy = query !== '' && (query !== filters.q || timeline.isFetching || timeline.isPlaceholderData || waitingForChild)
+  const data = !busy && !timeline.isError && scope !== null && tokens.length > 0 ? timeline.data : undefined
+  const matches = useMemo(() => resultsFor(data), [data])
+  const results = matches ?? []
+  const count = data?.events.length ?? 0
+  const single = count === 1
+  const status: ResultsStatus = busy ? 'searching' : timeline.isError || !matches ? 'error' : results.length ? 'results' : 'empty'
   const otherFilters = Boolean(filters.from || filters.to || filters.categoryIds.length)
 
   return (
@@ -295,32 +379,26 @@ export function SearchBar() {
           )}
         </Group>
         <Popover className={cx(overlay.popover, styles.popover)} offset={8} placement="bottom start">
-          <ListBox<TimelineEventOut>
+          {results.length > 0 && <ResultHeader count={count} results={results} />}
+          <ListBox<SearchResult>
             ref={listRef}
             className={styles.list}
             aria-label={t('search.bar.results')}
             // Items are cached by identity: re-render them when the highlighted tokens change.
-            dependencies={[tokens, byId]}
+            dependencies={[tokens, byId, single]}
             renderEmptyState={() => <EmptyResults status={status} query={query} filtered={otherFilters} />}
           >
-            {(event) => (
-              <ListBoxItem id={event.id} textValue={event.title} className={styles.option} onAction={() => openEvent(event)}>
+            {({ event, match }) => (
+              <ListBoxItem id={event.id} textValue={event.title} className={cx(styles.option, single && styles.single)} onAction={() => openEvent(event)}>
                 <ResultThumb event={event} categories={pickCategories(event.category_ids, byId)} />
-                <span className={styles.optionText}>
-                  <Text slot="label" className={styles.optionTitle}>
-                    <Highlight text={event.title} tokens={tokens} />
-                  </Text>
-                  <Text slot="description" className={styles.optionDate}>
-                    {formatDate(event.date, 'medium')}
-                  </Text>
-                </span>
-                <IconCornerDownLeft size={16} stroke={2} aria-hidden="true" className={styles.enter} />
+                <ResultText event={event} match={match} tokens={tokens} single={single} />
+                {!single && <IconCornerDownLeft size={16} stroke={2} aria-hidden="true" className={styles.enter} />}
               </ListBoxItem>
             )}
           </ListBox>
-          {matches.length > results.length && (
+          {results.length > 0 && count > results.length && (
             <p className={styles.more}>
-              {t('search.bar.more', { shown: formatNumber(results.length), count: matches.length })}
+              {t('search.bar.more', { shown: formatNumber(results.length), count })}
             </p>
           )}
         </Popover>

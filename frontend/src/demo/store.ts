@@ -1,7 +1,7 @@
 /**
  * The demo's database: everything lives in memory, starts from the scenario on every page load
  * and follows the backend's rules (src/timelife/*.py): newest-first ordering, accent-insensitive
- * title search, the trash, optimistic versions, permanent slugs, pending uploads, "in use"
+ * search, the trash, optimistic versions, permanent slugs, pending uploads, "in use"
  * protections and the administrator safeguards. Errors are the backend's codes ({@link DemoApiError}).
  */
 import type {
@@ -24,6 +24,7 @@ import type {
   UserOut,
   WhatsNewOut,
 } from '../api/schema.gen'
+import { foldText, searchTimeline, searchTokens } from '../search/searchText'
 import { normalizeCrop, type PictureSize } from '../utils/crop'
 import { dominantColor, photoArt, renderArt, type Art, type Variant } from './artwork'
 import { buildScenario, CATEGORIES, isoInstant, USERS, type Scenario } from './scenario'
@@ -197,11 +198,7 @@ function isLivePhoto(image: StoredImage): boolean {
 
 /** Accent/case-insensitive search form (src/timelife/text.py `normalize_search`). */
 export function normalizeSearch(text: string): string {
-  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/\s+/u).filter(Boolean).join(' ')
-}
-
-function searchTokens(q: string | undefined): string[] {
-  return [...new Set(normalizeSearch(q ?? '').split(' ').filter(Boolean))]
+  return foldText(text).trim().replace(/\s+/gu, ' ')
 }
 
 /** ASCII slug of a name, at most 80 characters ('child' if empty). */
@@ -531,20 +528,20 @@ export class DemoStore {
     if (dateFrom && dateTo && dateFrom > dateTo) throw new DemoApiError(422, 'invalid_request', { fields: { date_to: 'value_error' } })
     if (childId !== null && !this.children.has(childId)) throw new DemoApiError(404, 'child_not_found')
     const live = this.liveEvents().filter((event) => childId === null || event.childIds.includes(childId))
-    const tokens = searchTokens(q)
     const wanted = new Set(categoryIds)
-    const events = live
+    const filtered = live
       .filter(
         (event) =>
-          tokens.every((token) => event.titleSearch.includes(token)) &&
           (!dateFrom || event.date >= dateFrom) &&
           (!dateTo || event.date <= dateTo) &&
           (wanted.size === 0 || event.categoryIds.some((id) => wanted.has(id))),
       )
       .toSorted(NEWEST_FIRST)
+    const { events, suggestions } = searchTimeline(filtered, searchTokens(q ?? ''))
     return {
       child_id: childId,
       total: live.length,
+      suggestions,
       events: events.map((event) => {
         const cover = this.cover(event)
         return {
@@ -580,7 +577,7 @@ export class DemoStore {
 
   adminEvents({ q, childId, categoryId, dateFrom, dateTo, page, pageSize }: AdminEventsQuery): EventPageOut {
     if (dateFrom && dateTo && dateFrom > dateTo) throw new DemoApiError(422, 'invalid_request', { fields: { date_to: 'value_error' } })
-    const tokens = searchTokens(q)
+    const tokens = searchTokens(q ?? '')
     const matching = this.liveEvents()
       .filter(
         (event) =>

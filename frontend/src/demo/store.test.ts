@@ -90,6 +90,25 @@ describe('timeline', () => {
     expect(failure(() => store.timeline(99, {}))).toEqual({ status: 404, code: 'child_not_found' })
   })
 
+  it('finds details across fields once, respecting filters, edits and the trash', () => {
+    const event = store.createEvent(eventInput({ title: 'Boat trip', notes: 'Año nuevo', location: 'Cádiz' }))
+    const q = 'ANO cadiz boat'
+    const result = store.timeline(1, { q, categoryIds: [1], dateFrom: event.date, dateTo: event.date })
+    expect(result.events.map((item) => item.id)).toEqual([event.id])
+    expect(result.events[0]).not.toHaveProperty('notes')
+    expect(result.suggestions).toEqual([{ event_id: event.id, title_match: true, notes_excerpt: 'Año nuevo', location: 'Cádiz' }])
+    expect(store.timeline(null, { q }).suggestions).toEqual(result.suggestions)
+    for (const excluded of [store.timeline(2, { q }), store.timeline(1, { q, categoryIds: [2] }), store.timeline(null, { q, dateTo: '2026-10-19' })]) {
+      expect(excluded).toMatchObject({ events: [], suggestions: [] })
+    }
+    expect(store.adminEvents({ q: 'cadiz', page: 1, pageSize: 20 }).total).toBe(0)
+    store.deleteEvent(event.id, 1)
+    expect(store.timeline(null, { q })).toMatchObject({ events: [], suggestions: [] })
+    const restored = store.restoreEvent(event.id)
+    store.updateEvent(event.id, { ...eventInput(), version: restored.version })
+    expect(store.timeline(1, { q: 'cadiz' })).toMatchObject({ events: [], suggestions: [] })
+  })
+
   it('puts every child’s milestones together in the family timeline, shared ones once', () => {
     const family = store.timeline(null, {})
     const ids = family.events.map((event) => event.id)

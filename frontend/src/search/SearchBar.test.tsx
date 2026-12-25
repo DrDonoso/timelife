@@ -1,9 +1,10 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { TEST_CHILDREN, mockSignedIn } from '../utils/test-utils'
+import type { TimelineOut } from '../api/schema.gen'
+import { TEST_CHILDREN, mockSignedIn, reply, type MockRequest } from '../utils/test-utils'
 import { SEARCH_DEBOUNCE_MS } from './SearchBar'
-import { currentUrl, renderSearch, timelineHandler } from './testing'
+import { TIMELINE_EVENTS, currentUrl, renderSearch, timelineHandler } from './testing'
 
 const TIMELINE = 'GET /api/children/1/timeline'
 
@@ -76,7 +77,8 @@ describe('SearchBar', () => {
     await setup()
     await user.type(searchInput(), 'pa')
     const listbox = await screen.findByRole('listbox', { name: 'Hitos encontrados' })
-    const options = await within(listbox).findAllByRole('option')
+    await within(listbox).findByRole('option', { name: 'Pasos sin ayuda' })
+    const options = within(listbox).getAllByRole('option')
     expect(options).toHaveLength(8)
     // Word-start matches first ("Repaso…" only matches mid-word and is the 9th).
     expect(options.map((option) => option.querySelector('.optionTitle')?.textContent)).toEqual([
@@ -93,7 +95,7 @@ describe('SearchBar', () => {
 
     const first = options[0]
     expect(first).toHaveAccessibleName('Pasos sin ayuda')
-    expect(first).toHaveAccessibleDescription('14 jun 2026')
+    expect(first).toHaveAccessibleDescription('14 jun 2026 Título')
     expect(within(first).getByText('Pa', { selector: 'mark' })).toBeInTheDocument()
     expect(first.querySelector('img')).toHaveAttribute('src', '/api/media/11/thumb')
     const ring = first.querySelector<HTMLElement>('[data-thumb]')
@@ -109,6 +111,48 @@ describe('SearchBar', () => {
     await user.type(searchInput(), 'JARDIN')
     const option = await screen.findByRole('option', { name: 'Primer día en el jardín de infancia' })
     expect(within(option).getByText('jardín', { selector: 'mark' })).toBeInTheDocument()
+  })
+
+  it('uses server order and shows highlighted note and place matches even without a title hit', async () => {
+    const user = userEvent.setup()
+    const [school, walk, sleep] = TIMELINE_EVENTS
+    const data: TimelineOut = {
+      child_id: 1, total: 12, events: [school, walk, sleep],
+      suggestions: [
+        { event_id: walk.id, title_match: true, notes_excerpt: null, location: null },
+        { event_id: school.id, title_match: false, notes_excerpt: '…sus primeros pasos <3', location: null },
+        { event_id: sleep.id, title_match: false, notes_excerpt: null, location: 'Los Pasos' },
+      ],
+    }
+    mockSignedIn(undefined, { [TIMELINE]: data })
+    const { router } = renderSearch('/c/ana?cat=1,2')
+    await user.type(searchInput(), 'PASOS')
+    await screen.findByText('3 hitos encontrados')
+    const [title, note, place] = screen.getAllByRole('option')
+    expect(title).toHaveAccessibleName(walk.title)
+    expect(note).toHaveAccessibleName(school.title)
+    expect(note).toHaveAccessibleDescription(/Notas: …sus primeros pasos <3/)
+    expect(within(note).getByText('pasos', { selector: 'mark' })).toBeVisible()
+    expect(place).toHaveAccessibleDescription(/Lugar: Los Pasos/)
+    expect(within(place).getByText('Pasos', { selector: 'mark' })).toBeVisible()
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    await waitFor(() => expect(currentUrl(router)).toBe(`/c/ana/e/${school.id}?cat=1,2&q=PASOS&zoom=events&focus=e${school.id}`))
+  })
+
+  it('drops previous previews and counts during typing and a failed refetch', async () => {
+    const user = userEvent.setup()
+    const timeline = timelineHandler()
+    mockSignedIn(undefined, {
+      [TIMELINE]: (request: MockRequest) => request.url.searchParams.get('q') === 'pasosx' ? reply(500, { code: 'internal_error' }) : timeline(request),
+    })
+    renderSearch()
+    await user.type(searchInput(), 'pasos')
+    await screen.findByRole('option', { name: 'Primeros pasos' })
+    await user.type(searchInput(), 'x')
+    expect(screen.getByText('Buscando…')).toBeInTheDocument()
+    expect(screen.queryByText('2 hitos encontrados')).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Primeros pasos' })).not.toBeInTheDocument()
+    expect(await screen.findByText('No se ha podido buscar. Inténtalo de nuevo.')).toBeInTheDocument()
   })
 
   it('opens the suggestions for text typed before the children have loaded', async () => {

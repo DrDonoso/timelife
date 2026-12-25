@@ -457,11 +457,21 @@ class TimelineEventOut(Contract):
     created_at: UtcDatetime
 
 
+class TimelineSuggestionOut(Contract):
+    """One of the timeline events, with context for matches outside its title."""
+
+    event_id: int
+    title_match: bool
+    notes_excerpt: str | None
+    location: str | None
+
+
 class TimelineOut(Contract):
     # Null for the family timeline (every child together).
     child_id: int | None
     total: int
     events: list[TimelineEventOut]
+    suggestions: list[TimelineSuggestionOut]
 
 
 # Appearance

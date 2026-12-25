@@ -1,13 +1,10 @@
-/**
- * Client-side mirror of the backend search (`timelife.text.normalize_search` / `search_tokens`):
- * NFKD, combining marks removed, case-folded, whitespace-separated tokens that must ALL be
- * contained in the title. Used to keep the typeahead in step with what the user is typing while
- * the debounced URL `q` catches up, and to highlight matches accent-insensitively.
- */
+import type { TimelineSuggestionOut } from '../api/schema.gen'
 
 /** Maximum length of `q` accepted by the API (`SearchQuery`, 200 characters). */
 export const MAX_QUERY_LENGTH = 200
 
+const EXCERPT_LENGTH = 120
+const MAX_SUGGESTIONS = 8
 const COMBINING_MARKS = /\p{M}/gu
 
 /** Trimmed, single-spaced and capped to {@link MAX_QUERY_LENGTH} characters (code points). */
@@ -46,12 +43,7 @@ export interface TextSegment {
   match: boolean
 }
 
-/**
- * Splits `text` into matched / unmatched segments for every occurrence of every token, mapping
- * positions in the folded text back to the original characters (accents and expansions included).
- */
-export function highlightSegments(text: string, tokens: readonly string[]): TextSegment[] {
-  if (!text) return []
+function foldWithOffsets(text: string) {
   // For each UTF-16 unit of the folded text: start/end offsets of its source character in `text`.
   let folded = ''
   const starts: number[] = []
@@ -70,7 +62,13 @@ export function highlightSegments(text: string, tokens: readonly string[]): Text
     folded += piece
     offset += char.length
   }
+  return { folded, starts, ends }
+}
 
+/** Split the original text into highlighted and plain segments, including accents and expansions. */
+export function highlightSegments(text: string, tokens: readonly string[]): TextSegment[] {
+  if (!text) return []
+  const { folded, starts, ends } = foldWithOffsets(text)
   const ranges: Array<[number, number]> = []
   for (const token of tokens) {
     if (!token) continue
@@ -100,21 +98,60 @@ export function highlightSegments(text: string, tokens: readonly string[]): Text
   return segments
 }
 
-/** 0 when every token starts a word of `text`, 1 otherwise (lower ranks first). */
-function rank(text: string, tokens: readonly string[]): number {
-  const words = foldText(text).split(/[^\p{L}\p{N}]+/u)
+/** Same original-text window as `timelife.text.note_excerpt`, measured in code points. */
+function noteExcerpt(notes: string, tokens: readonly string[]): string | null {
+  if (!notes || !tokens.length) return null
+  const text = notes.trim().replace(/\s+/gu, ' ')
+  const { folded, starts, ends } = foldWithOffsets(text)
+  const hit = tokens
+    .map((token) => ({ pos: folded.indexOf(token), token }))
+    .filter(({ pos }) => pos >= 0)
+    .toSorted((a, b) => a.pos - b.pos)[0]
+  if (!hit) return null
+  const chars = Array.from(text)
+  if (chars.length <= EXCERPT_LENGTH) return text
+  const first = Array.from(text.slice(0, starts[hit.pos])).length
+  const size = Array.from(text.slice(starts[hit.pos], ends[hit.pos + hit.token.length - 1])).length
+  const width = Math.max(EXCERPT_LENGTH, Math.min(size, MAX_QUERY_LENGTH))
+  const padding = Math.floor(Math.max(0, width - size) / 2)
+  const start = Math.max(0, Math.min(first - padding, chars.length - width))
+  const end = start + width
+  return (start ? '…' : '') + chars.slice(start, end).join('').trim() + (end < chars.length ? '…' : '')
+}
+
+interface Searchable {
+  id: number
+  title: string
+  titleSearch?: string
+  notes?: string
+  location?: string | null
+}
+
+function titleRank(title: string, tokens: readonly string[], missing: number): number {
+  if (missing) return missing === tokens.length ? 3 : 2
+  const words = title.split(/[^\p{L}\p{N}]+/u)
   return tokens.every((token) => words.some((word) => word.startsWith(token))) ? 0 : 1
 }
 
-/**
- * Items whose `title` matches every token, word-start matches first; otherwise the original
- * order (newest first) is kept.
- */
-export function rankMatches<T extends { title: string }>(items: readonly T[], tokens: readonly string[]): T[] {
-  if (tokens.length === 0) return []
-  return items
-    .filter((item) => matchesTokens(item.title, tokens))
-    .map((item, index) => ({ item, index, rank: rank(item.title, tokens) }))
-    .toSorted((a, b) => a.rank - b.rank || a.index - b.index)
-    .map(({ item }) => item)
+/** Only for the static demo and test API. The real app receives both lists from the server. */
+export function searchTimeline<T extends Searchable>(items: T[], tokens: readonly string[]): { events: T[]; suggestions: TimelineSuggestionOut[] } {
+  if (!tokens.length) return { events: items, suggestions: [] }
+  const hits = []
+  for (const event of items) {
+    const title = event.titleSearch ?? foldText(event.title)
+    const rest = tokens.filter((token) => !title.includes(token))
+    if (rest.length && !matchesTokens(`${event.notes ?? ''} ${event.location ?? ''}`, rest)) continue
+    hits.push({ event, rest, rank: titleRank(title, tokens, rest.length) })
+  }
+  const best = hits.toSorted((a, b) => a.rank - b.rank).slice(0, MAX_SUGGESTIONS)
+  const suggestions = best.map(({ event, rest }) => {
+    const place = foldText(event.location ?? '')
+    return {
+      event_id: event.id,
+      title_match: rest.length < tokens.length,
+      notes_excerpt: noteExcerpt(event.notes ?? '', rest),
+      location: event.location && rest.some((token) => place.includes(token)) ? event.location : null,
+    }
+  })
+  return { events: hits.map(({ event }) => event), suggestions }
 }
