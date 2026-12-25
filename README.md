@@ -54,7 +54,7 @@ and try every administration page. Nothing is stored or sent anywhere — reload
 - **Administration** to add milestones (drag-and-drop uploads, cover framing, the order of a day's milestones),
   children, categories, colours, users and a trash bin.
 - **Import and export**: one ZIP with everything, original photos included, to move to another server or keep a copy.
-- **Yearbook**: administrators can choose milestones, turn the pages and print a keepsake or save a PDF locally.
+- **Yearbook**: administrators can choose milestones, turn the pages and download a compact A4 PDF in one tap.
   Unlike a backup, it cannot be restored. Copies are outside Timelife's access controls.
 - **Year in review**: preview the full year or up to 30 highlights with a photo cover, gentle motion, blurred
   backgrounds and a choice of 10 optional, royalty-free soundtracks. Create a 1080p or 720p MP4 on your own server.
@@ -93,7 +93,7 @@ Every detail is in [docs/features.md](docs/features.md).
   </tr>
   <tr>
     <td align="center">Today's memories</td>
-    <td align="center">The printable yearbook</td>
+    <td align="center">The downloadable yearbook</td>
   </tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/images/year-video.png" alt="Photo cover of a year in review, with the full year and highlights compared by milestone count and duration" width="800"></td>

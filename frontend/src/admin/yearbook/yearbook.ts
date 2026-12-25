@@ -17,7 +17,16 @@ export function coverOf(event: EventOut) {
   return event.images.find((image) => image.id === event.cover_image_id)
 }
 
-/** Share the same small pool across selection changes, retries and print preparation. */
+export class BookImageError extends Error {
+  readonly eventId: number
+
+  constructor(eventId: number) {
+    super('Could not load the yearbook photo')
+    this.eventId = eventId
+  }
+}
+
+/** Share the same small pool across selection changes, retries and PDF preparation. */
 export function createBookQueue() {
   const waiting: (() => void)[] = []
   let available = 4

@@ -1,11 +1,11 @@
 import {
-  IconBook, IconBook2, IconCalendar, IconChecklist, IconPhoto, IconPrinter, IconSettings, IconTypography,
+  IconBook, IconBook2, IconCalendar, IconChecklist, IconDownload, IconPhoto, IconSettings, IconTypography,
 } from '@tabler/icons-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { isApiError } from '../../api/client'
 import { Button } from '../../components/Button'
 import { ChipMultiSelect } from '../../components/ChipMultiSelect'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Modal } from '../../components/Modal'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -16,105 +16,82 @@ import { useToast } from '../../contexts/ToastContext'
 import { useErrorMessage, useI18n } from '../../i18n'
 import { useDocumentTitle } from '../../utils/useDocumentTitle'
 import { useMediaQuery } from '../../utils/useMediaQuery'
-import { AlbumPreview, PrintOutput, useAlbumPages } from './Album'
+import { AlbumPreview, paperReady, PdfOutput, useAlbumPages } from './Album'
 import { useYearbook } from './useYearbook'
+import { BookImageError } from './yearbook'
 import styles from './YearbookPage.module.css'
 
 type Yearbook = ReturnType<typeof useYearbook>
 type Pages = ReturnType<typeof useAlbumPages>['pages']
-type PrintJob = { pages: Pages; controller: AbortController; phase: 'preparing' | 'ready' | 'printing' }
+type PdfJob = { pages: Pages; controller: AbortController }
 
-function usePrintBook(model: Yearbook, pages: Pages) {
-  const [job, setJob] = useState<PrintJob | null>(null)
+function savePdf(file: Blob, year: string) {
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(file)
+  try {
+    link.href = url
+    link.download = `timelife-${year}.pdf`
+    document.body.append(link)
+    link.click()
+  } finally {
+    link.remove()
+    // Allow the browser to open the blob before releasing the download URL.
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+  }
+}
+
+function useDownloadBook(model: Yearbook, pages: Pages) {
+  const [job, setJob] = useState<PdfJob | null>(null)
+  const [completed, setCompleted] = useState(0)
   const output = useRef<HTMLDivElement>(null)
   const { show } = useToast()
   const errorMessage = useErrorMessage()
   const { setNotice } = model
-  const activeController = job?.controller
-  useLayoutEffect(() => () => activeController?.abort(), [activeController])
+  useLayoutEffect(() => () => job?.controller.abort(), [job])
 
-  // Invalidate a stale review, but keep the confirmed snapshot while the system dialog opens.
-  if (job && job.phase !== 'printing' && job.pages !== pages) {
+  if (job && job.pages !== pages) {
     setJob(null)
     if (!model.notice) setNotice('changed')
   }
 
-  async function prepare() {
+  async function download() {
+    if (job || !pages.length) return
     const controller = new AbortController()
     const { signal } = controller
-    setNotice(null)
-    flushSync(() => setJob({ pages, controller, phase: 'preparing' }))
+    flushSync(() => {
+      setNotice(null)
+      setCompleted(0)
+      setJob({ pages, controller })
+    })
+    const finish = () => {
+      controller.abort()
+      setJob(null)
+    }
+    window.addEventListener('pagehide', finish, { signal })
     try {
-      const difference = await model.verify(signal)
+      const [difference, { createBookPdf }] = await Promise.all([model.verify(signal), import('./bookPdf'), paperReady()])
       signal.throwIfAborted()
-      const target = output.current
-      if (difference || !target) {
-        setJob(null)
-        setNotice(difference ?? 'changed')
+      if (difference) {
+        setNotice(difference)
         return
       }
-      // Decode the actual print nodes, not detached copies that can succeed after a preview failed.
-      const errors = await Promise.all(Array.from(target.querySelectorAll('img'), (image) => model.run(signal, async () => {
-        const { src, event } = image.dataset
-        if (!src || !event) throw new Error('Incomplete yearbook image')
-        image.src = src
-        try {
-          await image.decode()
-          return null
-        } catch {
-          return Number(event)
-        }
-      })))
+      if (output.current?.childElementCount !== pages.length) throw new Error('Incomplete yearbook layout')
+      const pdf = await createBookPdf(output.current, signal, model.run, setCompleted)
       signal.throwIfAborted()
-      const broken = errors.find((id) => id !== null)
-      if (broken !== undefined) {
-        setJob(null)
-        model.setImageError(broken)
-        return
-      }
-      setJob({ pages, controller, phase: 'ready' })
+      savePdf(pdf, model.year)
     } catch (error) {
       if (signal.aborted) return
-      setJob(null)
-      show({ tone: 'error', message: errorMessage(error) })
-    }
-  }
-
-  function changeOpen(next: boolean) {
-    if (next) void prepare()
-    else setJob((current) => current?.phase === 'printing' ? current : null)
-  }
-
-  function confirm() {
-    if (job?.phase !== 'ready' || job.controller.signal.aborted || output.current?.dataset.printing) return
-    // Keep print() in the tap itself. WebKit can return before it fires beforeprint or takes its snapshot.
-    flushSync(() => setJob({ ...job, phase: 'printing' }))
-    const { signal } = job.controller
-    const finish = () => setJob(null)
-    const failed = () => {
-      finish()
-      setNotice('printError')
-    }
-    const startDeadline = window.setTimeout(failed, 60_000)
-    const clearDeadline = () => window.clearTimeout(startDeadline)
-    signal.addEventListener('abort', clearDeadline, { once: true })
-    window.addEventListener('beforeprint', clearDeadline, { signal })
-    window.addEventListener('afterprint', finish, { signal })
-    window.matchMedia('print').addEventListener('change', (event) => event.matches ? clearDeadline() : finish(), { signal })
-    // Don't leave a private copy available for a later Ctrl+P if the browser omits afterprint.
-    for (const type of ['pagehide', 'pointerdown', 'keydown']) {
-      window.addEventListener(type, finish, { signal, capture: true })
-    }
-    try {
-      window.print()
-    } catch {
-      failed()
+      if (error instanceof BookImageError) model.setImageError(error.eventId)
+      else if (isApiError(error)) show({ tone: 'error', message: errorMessage(error) })
+      else setNotice('pdfError')
+    } finally {
+      if (!signal.aborted) finish()
     }
   }
 
   return {
-    open: job !== null && job.phase !== 'printing', preparing: job?.phase === 'preparing', changeOpen, confirm,
-    output: <PrintOutput ref={output} pages={job?.pages ?? null} printing={job?.phase === 'printing'} />,
+    download, active: job !== null, completed, cancel: () => setJob(null),
+    output: <PdfOutput ref={output} pages={job?.pages ?? null} />,
   }
 }
 
@@ -175,7 +152,8 @@ export function YearbookPage() {
   const [choosing, setChoosing] = useState(false)
   const model = useYearbook()
   const { pages, ruler } = useAlbumPages(model.book)
-  const printer = usePrintBook(model, pages)
+  const pdf = useDownloadBook(model, pages)
+  const warningId = useId()
   const { children, childIds, year, selected, failed, loadError } = model
   const count = selected.length
   const selectedText = t('admin.yearbook.selected', { count })
@@ -235,9 +213,19 @@ export function YearbookPage() {
           )}
           {!choosing && <Problems model={model} />}
           {busy && <p role="status">{t('admin.yearbook.progress', { count: model.loaded, total: count })}</p>}
-          <Button variant="primary" icon={IconPrinter} aria-haspopup="dialog" isDisabled={!pages.length} onPress={() => printer.changeOpen(true)} fullWidth>
-            {t('admin.yearbook.print')}
-          </Button>
+          <div className={styles.download}>
+            <Button variant="primary" icon={IconDownload} isDisabled={!pages.length} isLoading={pdf.active}
+              aria-describedby={warningId} onPress={() => void pdf.download()} fullWidth>
+              {t('admin.yearbook.download')}
+            </Button>
+            {pdf.active && (
+              <div className={styles.progress}>
+                <span role="status">{t('admin.yearbook.pdfProgress', { count: pdf.completed, total: pages.length })}</span>
+                <Button size="sm" variant="ghost" onPress={pdf.cancel}>{t('common.cancel')}</Button>
+              </div>
+            )}
+            <p id={warningId}>{t('admin.yearbook.warning')}</p>
+          </div>
         </div>
         <section aria-label={t('admin.yearbook.preview')} className={styles.preview} hidden={compact && !previewOnly}>
           <AlbumPreview key={count ? year : 'empty'} pages={pages} single={compact} onImageError={model.setImageError} />
@@ -269,13 +257,8 @@ export function YearbookPage() {
       >
         <Milestones model={model} />
       </Modal>
-      <ConfirmDialog isOpen={printer.open} onOpenChange={printer.changeOpen} tone="primary"
-        title={t('admin.yearbook.warningTitle')} isConfirmDisabled={printer.preparing}
-        confirmLabel={t(printer.preparing ? 'admin.yearbook.loading' : 'admin.yearbook.confirm')} onConfirm={printer.confirm}>
-        {t('admin.yearbook.warning')}
-      </ConfirmDialog>
       {ruler}
-      {printer.output}
+      {pdf.output}
     </>
   )
 }

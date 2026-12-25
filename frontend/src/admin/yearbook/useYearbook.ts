@@ -40,7 +40,7 @@ export function useYearbook() {
   const [dates, setDates] = useState(true)
   const [notes, setNotes] = useState(false)
   const [locations, setLocations] = useState(false)
-  const [notice, setNotice] = useState<'changed' | 'removed' | 'printError' | null>(null)
+  const [notice, setNotice] = useState<'changed' | 'removed' | 'pdfError' | null>(null)
   const [imageError, setImageError] = useState<number | null>(null)
   const eventYears = (appearance.data?.event_years ?? []).map((y) => String(y).padStart(4, '0'))
   const years = new Set([currentYear, year, ...eventYears])
@@ -50,7 +50,7 @@ export function useYearbook() {
   const rows = timeline.isPlaceholderData ? undefined : timeline.data?.events
   const eligible = useMemo(() => eligibleEvents(rows ?? [], childIds), [rows, childIds])
   const selected = useMemo(() => eligible.filter((event) => selection.has(event.id)), [eligible, selection])
-  // The family timeline already contains everything we print for a text-only milestone by default.
+  // The family timeline already contains everything we export for a text-only milestone by default.
   const needsDetail = (row: TimelineEventOut) => notes || locations || row.image_count > 0 || row.cover !== null
   const requested = selected.filter(needsDetail)
   const { refetch } = timeline

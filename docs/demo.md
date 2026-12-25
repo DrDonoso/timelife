@@ -17,9 +17,11 @@ Try it at **<https://demo.timelife.lauvid.com>**.
   videos and Live Photo clips play as uploaded, so only formats the browser can decode work), live in the tab's
   memory: a reload, or **Reset the demo** in the user menu (where *Sign out* would be), brings the sample data back. A
   welcome message says so once per tab. There are no notifications either (the account menu offers none).
+- **Yearbook** (`/admin/yearbook`) downloads a PDF of your selection directly on your device, just like the
+  self-hosted app. Resetting the demo does not remove downloaded files.
 - **Year in review** (`/admin/year-video`) lets you compare, edit and play both cuts using the fictional milestones
   and preview any of the ten built-in music tracks.
-  Creating and downloading the MP4 requires the self-hosted server; the demo never starts an export.
+  Creating and downloading the MP4 requires the self-hosted server; the demo never starts a video export.
 - **HTTPS only.** Browsers run service workers only over HTTPS (or on `localhost`), and some not in private windows
   (Firefox); without one the page explains that the demo cannot start.
 

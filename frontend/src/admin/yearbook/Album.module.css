@@ -13,6 +13,13 @@
   width: min(100%, 92svh);
 }
 
+@media (max-width: 1099px) {
+  /* Leave room for navigation and the download button on shorter phone screens. */
+  .book {
+    width: min(100%, 350px, 46svh, max(250px, (100svh - 20rem) * 210 / 297));
+  }
+}
+
 .book .sheet {
   border-radius: 5px;
   background: var(--color-bg-elevated);
@@ -65,7 +72,7 @@
   position: relative;
   container-type: inline-size;
   width: 100%;
-  aspect-ratio: 210 / 296;
+  aspect-ratio: 210 / 297;
   color: var(--color-text);
   background: var(--color-surface);
   text-align: center;
@@ -96,12 +103,12 @@
   max-width: 100%;
 }
 
-.cover::before {
+.frame {
   position: absolute;
-  inset: 5%;
-  border: 1px solid var(--brand-coral);
-  border-radius: 50% 50% 6% 6% / 32% 32% 4% 4%;
-  content: '';
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--brand-coral);
 }
 
 .emblem {
@@ -213,7 +220,8 @@
   color: var(--color-text-muted);
 }
 
-.ruler {
+.ruler,
+.pdf {
   position: fixed;
   inset: 0 auto auto 0;
   width: 210mm;
@@ -224,62 +232,25 @@
 
 .ruler .content {
   justify-content: flex-start;
-  /* Keep a line outside the measured clientHeight for different line breaks in print. */
+  /* Keep a line outside the measured clientHeight for differences in preview line breaks. */
   margin-bottom: 5.5cqw;
 }
 
-.output,
-.printPages {
+.printHint {
   display: none;
 }
 
-@page timelife-yearbook {
-  size: A4 portrait;
-  margin: 0;
-}
-
 @media print {
-  /* The stylesheet lives on after navigation. Only the mounted portal owns print media. */
-  :global(html):has(.output),
-  :global(body):has(> .output) {
-    height: auto !important;
-    min-height: 0;
-    padding: 0 !important;
-    overflow: visible !important;
-    /* ThemeProvider sets the screen's colour scheme inline on html. */
-    color-scheme: light !important;
-    background: Canvas;
-  }
-
-  :global(body):has(> .output) > :not(.output) {
+  /* Ctrl+P must not print private previews or settings. Scope this to the mounted page. */
+  :global(body):has(> .printHint) > :not(.printHint) {
     display: none !important;
   }
 
-  .output {
+  .printHint {
     display: block;
-    page: timelife-yearbook;
-  }
-
-  .output > p {
     padding: 20mm;
+    color-scheme: light;
+    background: Canvas;
     color: CanvasText;
-  }
-
-  .output:has([data-printing]) > p {
-    display: none;
-  }
-
-  .printPages[data-printing] {
-    display: block;
-  }
-
-  .printPages .sheet {
-    width: min(100%, 70.8vh);
-    margin-inline: auto;
-    break-inside: avoid;
-  }
-
-  .printPages .sheet + .sheet {
-    break-before: page;
   }
 }
