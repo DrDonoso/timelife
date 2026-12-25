@@ -177,13 +177,13 @@ export function AlbumPreview({ pages, single, onImageError }: {
   )
 }
 
-export function PrintOutput({ pages, ref }: { pages: Sheet[] | null; ref: Ref<HTMLDivElement> }) {
+export function PrintOutput({ pages, printing, ref }: { pages: Sheet[] | null; printing: boolean; ref: Ref<HTMLDivElement> }) {
   const { t } = useI18n()
   return createPortal(
     <div className={styles.output}>
       <p>{t('admin.yearbook.directPrint')}</p>
       {pages && (
-        <div className={styles.printPages} ref={ref}>
+        <div className={styles.printPages} ref={ref} data-printing={printing || undefined}>
           {pages.map((sheet, index) => <Page key={index} mode="print" sheet={sheet} number={index + 1} />)}
         </div>
       )}

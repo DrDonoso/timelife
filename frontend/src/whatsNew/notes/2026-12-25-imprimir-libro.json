@@ -1,0 +1,17 @@
+{
+  "kind": "fixed",
+  "audience": "admins",
+  "link": "/admin/yearbook",
+  "es": {
+    "title": "Imprime el libro del año desde el iPhone",
+    "body": "Antes podía salir solo una hoja con instrucciones. Ahora el libro se prepara mientras lees el aviso y, cuando esté listo, puedes pulsar «Continuar a impresión»."
+  },
+  "en": {
+    "title": "Print your yearbook from your iPhone",
+    "body": "Sometimes only a page of instructions would print. Timelife now prepares your book while you read the notice, so you can tap “Continue to print” when it’s ready."
+  },
+  "pt": {
+    "title": "Imprime o livro do ano no iPhone",
+    "body": "Antes, podia sair apenas uma folha com instruções. Agora o livro é preparado enquanto lês o aviso e, quando estiver pronto, podes tocar em «Continuar para impressão»."
+  }
+}

@@ -146,8 +146,10 @@ Under `/admin`, for administrators only.
   Shared milestones appear once. Changing the year or children keeps only eligible selections and switches notes
   and places off again. Dates are optional. The [preview](images/yearbook.png) shows facing pages on wide screens
   or one page at a time on phones (*Ver libro*). Each milestone starts a new page; long notes continue on the next.
-  Use *Imprimir o guardar PDF* to review the privacy notice and open the print dialog. The layout is designed for
-  portrait A4; other paper sizes, scaling and PDF support depend on the browser. Cancelling keeps your selection.
+  Use *Imprimir o guardar PDF*. Timelife checks the selection and loads the photos while you read the privacy
+  notice. Once ready, tap *Continuar a impresión* to open the print dialog. Printing directly from the browser
+  without confirming shows instructions instead of the book. Cancelling keeps your selection. The layout is designed
+  for portrait A4; other paper sizes, scaling and PDF support depend on the browser.
   The book is prepared locally with metadata-free display images, video posters and Live Photo stills, never the
   original uploads. A printed copy or PDF is outside Timelife's access controls and cannot be restored as a backup.
 - **Vídeo del año** — choose a calendar year and one or more children, or *Todos juntos*. The [preview](images/year-video.png)
