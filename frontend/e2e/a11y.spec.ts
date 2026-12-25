@@ -206,6 +206,7 @@ for (const theme of ['light', 'dark'] as const) {
       for (const [name, path, heading] of [
         ['events', '/admin/events', 'Eventos'],
         ['new event editor', '/admin/events/new', 'Nuevo evento'],
+        ['yearbook', '/admin/yearbook', 'Libro del año'],
         ['categories', '/admin/categories', 'Categorías'],
         ['children', '/admin/children', 'Niños'],
         ['appearance', '/admin/appearance', 'Colores y apariencia'],

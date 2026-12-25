@@ -171,24 +171,24 @@ export function useAppearance({ enabled = true }: QueryToggle = {}) {
   })
 }
 
-/**
- * Timeline of a child (by id) or of every child together (`'all'`) with server-side filters;
- * keeps the previous result while refetching.
- */
+export function fetchTimeline(scope: number | 'all', filters: TimelineFilters, signal?: AbortSignal) {
+  return api.get<TimelineOut>(scope === 'all' ? '/api/timeline' : `/api/children/${scope}/timeline`, {
+    params: {
+      q: filters.q.trim(),
+      date_from: filters.from,
+      date_to: filters.to,
+      category_id: filters.categoryIds,
+    },
+    signal,
+  })
+}
+
+/** Timeline of a child or the whole family; keeps the previous result while refetching. */
 export function useTimeline(scope: number | 'all' | null | undefined, filters: TimelineFilters, { enabled = true }: QueryToggle = {}) {
   const childId = scope === 'all' ? null : (scope ?? null)
   return useQuery({
     queryKey: qk.timeline(scope ?? 0, filters),
-    queryFn: ({ signal }) =>
-      api.get<TimelineOut>(scope === 'all' ? '/api/timeline' : `/api/children/${scope}/timeline`, {
-        params: {
-          q: filters.q.trim(),
-          date_from: filters.from,
-          date_to: filters.to,
-          category_id: filters.categoryIds,
-        },
-        signal,
-      }),
+    queryFn: ({ signal }) => fetchTimeline(scope ?? 0, filters, signal),
     enabled: enabled && scope != null,
     // Filter changes keep the current events on screen; switching timeline must not show the old one's.
     placeholderData: (previous) => (previous && previous.child_id === childId ? previous : undefined),
