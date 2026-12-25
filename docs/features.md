@@ -148,12 +148,12 @@ Under `/admin`, for administrators only.
   or one page at a time on phones (*Ver libro*). Each milestone starts a new page. Photos fit the same space on
   every page without cropping. The title and place adjust to fit below the photo, and long notes continue on the
   next page.
-  Use *Imprimir o guardar PDF*. Timelife checks the selection and loads the photos while you read the privacy
-  notice. Once ready, tap *Continuar a impresión* to open the print dialog. Printing directly from the browser
-  without confirming shows instructions instead of the book. Cancelling keeps your selection. The layout is designed
-  for portrait A4; other paper sizes, scaling and PDF support depend on the browser.
-  The book is prepared locally with metadata-free display images, video posters and Live Photo stills, never the
-  original uploads. A printed copy or PDF is outside Timelife's access controls and cannot be restored as a backup.
+  Tap *Descargar PDF* once. Timelife checks the selection, shows progress and downloads `timelife-YYYY.pdf`
+  without opening the print dialog. Cancelling keeps your selection. To print, open the downloaded A4 PDF.
+  Printing the web page itself shows instructions instead of your private preview.
+  The book is prepared on your device. Only the copies in the PDF are resized and compressed, using display
+  images, video posters and Live Photo stills, never the original uploads. The PDF is outside Timelife's access
+  controls and cannot be restored as a backup.
 - **Vídeo del año** — choose a calendar year and one or more children, or *Todos juntos*. The [preview](images/year-video.png)
   starts paused. Both cuts show how many milestones are selected and how long the video will run, transitions included.
   Shared milestones count once, in chronological order, including the order you set within each day.

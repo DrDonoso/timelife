@@ -1,5 +1,5 @@
 import { IconChevronLeft, IconChevronRight, IconHeart, IconMapPin, IconSparkle } from '@tabler/icons-react'
-import { useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { IconButton } from '../../components/IconButton'
 import { cx } from '../../components/utils'
@@ -16,7 +16,7 @@ type Sheet =
 interface PageProps {
   sheet: Sheet
   number: number
-  mode: 'preview' | 'measure' | 'print'
+  mode: 'preview' | 'measure' | 'pdf'
   onImageError?: (id: number) => void
 }
 
@@ -25,12 +25,13 @@ function Page({ sheet, number, mode, onImageError }: PageProps) {
   const { palette } = useThemeColors()
   const entry = sheet.kind === 'entry' ? sheet : null
   return (
-    <article
-      data-theme="light"
-      data-palette={palette}
-      className={cx(styles.sheet, sheet.kind === 'cover' && styles.cover)}
-    >
+    <article data-theme="light" data-palette={palette} className={styles.sheet}>
       <ThemeScope mode="light">
+        {sheet.kind === 'cover' && (
+          <svg className={styles.frame} viewBox="0 0 210 297" stroke="currentColor" strokeWidth={0.5} fill="none" aria-hidden="true">
+            <path d="M10.5 101 C10.5 53 53 15 105 15 C157 15 199.5 53 199.5 101 V271 Q199.5 282 188 282 H22 Q10.5 282 10.5 271 Z" />
+          </svg>
+        )}
         <div className={styles.content} style={{ fontSize: entry?.captionSize }}>
           {sheet.kind === 'cover' ? (
             <>
@@ -46,15 +47,9 @@ function Page({ sheet, number, mode, onImageError }: PageProps) {
               {entry && (
                 <>
                   {entry.image ? (
-                    <div className={styles.photo}>
-                      {mode !== 'measure' && (
-                        <img
-                          alt=""
-                          src={mode === 'preview' ? entry.image.display_url : undefined}
-                          data-src={mode === 'print' ? entry.image.display_url : undefined}
-                          data-event={entry.id}
-                          onError={() => onImageError?.(entry.id)}
-                        />
+                    <div className={styles.photo} data-src={mode === 'pdf' ? entry.image.display_url : undefined} data-event={entry.id}>
+                      {mode === 'preview' && (
+                        <img alt="" src={entry.image.display_url} onError={() => onImageError?.(entry.id)} />
                       )}
                     </div>
                   ) : <IconHeart className={styles.heart} aria-hidden="true" />}
@@ -119,6 +114,12 @@ function paginate(originals: Sheet[], ruler: HTMLDivElement) {
   return pages
 }
 
+/** The first frame runs before layout. Give Firefox a full pass to resolve cqw against the sheet, not the viewport. */
+export async function paperReady() {
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  await document.fonts?.ready
+}
+
 export function useAlbumPages(book: Book | null) {
   const { lang } = useI18n()
   const originals = useMemo<Sheet[]>(() => book ? [
@@ -133,7 +134,7 @@ export function useAlbumPages(book: Book | null) {
     const node = ruler.current
     if (!measure || !node) return
     let current = true
-    void Promise.resolve(document.fonts?.ready).then(() => {
+    void paperReady().then(() => {
       if (current) setLayout({ source: originals, lang, pages: paginate(originals, node) })
     })
     return () => { current = false }
@@ -185,17 +186,18 @@ export function AlbumPreview({ pages, single, onImageError }: {
   )
 }
 
-export function PrintOutput({ pages, printing, ref }: { pages: Sheet[] | null; printing: boolean; ref: Ref<HTMLDivElement> }) {
+/** Keep the paper layout stable across progress updates, without mounting a book's worth of decoded photos. */
+export const PdfOutput = memo(function PdfOutput({ pages, ref }: { pages: Sheet[] | null; ref: Ref<HTMLDivElement> }) {
   const { t } = useI18n()
   return createPortal(
-    <div className={styles.output}>
-      <p>{t('admin.yearbook.directPrint')}</p>
+    <>
+      <p className={styles.printHint}>{t('admin.yearbook.directPrint')}</p>
       {pages && (
-        <div className={styles.printPages} ref={ref} data-printing={printing || undefined}>
-          {pages.map((sheet, index) => <Page key={index} mode="print" sheet={sheet} number={index + 1} />)}
+        <div className={styles.pdf} ref={ref} inert aria-hidden="true">
+          {pages.map((sheet, index) => <Page key={index} mode="pdf" sheet={sheet} number={index + 1} />)}
         </div>
       )}
-    </div>,
+    </>,
     document.body,
   )
-}
+})

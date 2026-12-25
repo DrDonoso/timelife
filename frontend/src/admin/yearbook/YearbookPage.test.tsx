@@ -6,7 +6,10 @@ import type { TimelineEventOut } from '../../api/schema.gen'
 import { ADMIN_SESSION, mockSignedIn, renderApp, reply, VIEWER_SESSION } from '../../utils/test-utils'
 import { eligibleEvents } from '../annualEvents'
 import { deferred, eventOut, imageOut, videoOut } from '../events/testing'
-import { fittingText } from './yearbook'
+import { createBookPdf } from './bookPdf'
+import { BookImageError, fittingText } from './yearbook'
+
+vi.mock('./bookPdf', () => ({ createBookPdf: vi.fn() }))
 
 function milestone(id: number, overrides: Partial<TimelineEventOut> = {}): TimelineEventOut {
   return {
@@ -17,7 +20,7 @@ function milestone(id: number, overrides: Partial<TimelineEventOut> = {}): Timel
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
-const printButton = () => button('Imprimir o guardar PDF')
+const downloadButton = () => button('Descargar PDF')
 const preview = () => screen.getByRole('region', { name: 'Vista previa del libro' })
 
 async function openChoices(user: ReturnType<typeof userEvent.setup>) {
@@ -31,12 +34,16 @@ async function chooseFirst(user: ReturnType<typeof userEvent.setup>) {
   const choices = await openChoices(user)
   await user.click(choices.getByRole('checkbox', { name: /Milestone 1/ }))
   await user.click(button('Listo'))
-  await waitFor(() => expect(printButton()).toBeEnabled())
+  await waitFor(() => expect(downloadButton()).toBeEnabled())
 }
 
 describe('yearbook', () => {
   beforeAll(async () => { await import('./YearbookPage') })
-  beforeEach(() => { vi.stubGlobal('innerWidth', 1280) })
+  beforeEach(() => {
+    vi.stubGlobal('innerWidth', 1280)
+    vi.mocked(createBookPdf).mockReset().mockResolvedValue(new Blob([], { type: 'application/pdf' }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  })
 
   it('filters by any child, removes duplicates and keeps chronological and same-day order', () => {
     const shared = milestone(1, { child_ids: [1, 2], day_order: 1 })
@@ -62,7 +69,7 @@ describe('yearbook', () => {
     })
     renderApp('/admin/yearbook')
     expect(await screen.findByText('Elige al menos un niño para ver sus hitos.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Imprimir o guardar PDF' })).toBeDisabled()
+    expect(downloadButton()).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Ana' }))
     const choices = await openChoices(user)
     expect(choices.getByText('A shared day')).toBeInTheDocument()
@@ -146,11 +153,11 @@ describe('yearbook', () => {
     expect(choices.getByRole('checkbox', { name: /Milestone 1/ })).toBeChecked()
     expect(button('Quitar selección')).toBeEnabled()
     await user.click(button('Listo'))
-    await waitFor(() => expect(printButton()).toBeEnabled())
+    await waitFor(() => expect(downloadButton()).toBeEnabled())
     rows = []
     await act(async () => { await invalidateEventQueries(queryClient, 1) })
     expect(await screen.findByText('0 hitos elegidos')).toBeInTheDocument()
-    expect(printButton()).toBeDisabled()
+    expect(downloadButton()).toBeDisabled()
   })
 
   it('keeps selection usable on a failed load or a failed display image, and retries the affected item', async () => {
@@ -174,11 +181,11 @@ describe('yearbook', () => {
     expect(still).toHaveAttribute('src', live.display_url)
     expect(preview().querySelector('video')).toBeNull()
     fireEvent.error(still!)
-    expect(printButton()).toBeDisabled()
+    expect(downloadButton()).toBeDisabled()
     expect(screen.getByRole('alert')).toHaveTextContent(/imagen de «Milestone 1»/)
     await user.click(button('Reintentar'))
-    expect(preview().querySelector('img')).toHaveAttribute('src', live.display_url)
-    expect(printButton()).toBeEnabled()
+    await waitFor(() => expect(preview().querySelector('img')).toHaveAttribute('src', live.display_url))
+    expect(downloadButton()).toBeEnabled()
     expect(reads).toBe(2)
   })
 
@@ -187,35 +194,34 @@ describe('yearbook', () => {
     expect(fittingText('ab🌻cd', (part) => part.length <= 3)).toBe('ab')
   })
 
-  it('prints the verified pages in the confirming gesture even when beforeprint arrives later', async () => {
+  it('revalidates the selection and downloads every page in one click without printing', async () => {
     const user = userEvent.setup()
     const events = Array.from({ length: 100 }, (_, i) => milestone(i + 1))
     const requests = mockSignedIn(ADMIN_SESSION, {
       'GET /api/timeline': { child_id: null, total: events.length, events, suggestions: [] },
     })
-    let sheetsAtPrint = 0
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {
-      sheetsAtPrint = document.querySelectorAll('[data-printing] article').length
+    let sheets = 0
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    vi.mocked(createBookPdf).mockImplementationOnce(async (root) => {
+      sheets = root.querySelectorAll('article').length
+      return new Blob([], { type: 'application/pdf' })
     })
     renderApp('/admin/yearbook')
     await user.click(await screen.findByRole('button', { name: 'Ana' }))
     await openChoices(user)
     await user.click(button('Seleccionar todos'))
     await user.click(button('Listo'))
-    await user.click(printButton())
-    const confirm = await screen.findByRole('button', { name: 'Continuar a impresión' })
-    expect(document.querySelector('[data-printing]')).toBeNull()
-    fireEvent.click(confirm)
-    expect(print).toHaveBeenCalledOnce()
-    expect(sheetsAtPrint).toBe(101)
-    act(() => { window.dispatchEvent(new Event('beforeprint')) })
-    expect(document.querySelectorAll('[data-printing] article')).toHaveLength(101)
-    expect(screen.queryByText(/No se ha podido abrir la impresión/)).not.toBeInTheDocument()
+    await waitFor(() => expect(downloadButton()).toBeEnabled())
+    expect(downloadButton()).toHaveAccessibleDescription(/fuera de los controles de acceso/)
+    await user.click(downloadButton())
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce())
+    expect(sheets).toBe(101)
+    expect(print).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     const paths = requests.mock.calls.map(([input]) => String(input))
     expect(paths.filter((path) => path.startsWith('/api/timeline?'))).toHaveLength(2)
     expect(paths.filter((path) => path.startsWith('/api/events/'))).toHaveLength(0)
-    act(() => { window.dispatchEvent(new Event('afterprint')) })
-    expect(document.querySelector('[data-printing]')).toBeNull()
+    expect(vi.mocked(createBookPdf).mock.calls[0][0]).not.toBeInTheDocument()
     expect(screen.getByText('100 hitos elegidos')).toBeInTheDocument()
   })
 
@@ -244,95 +250,105 @@ describe('yearbook', () => {
     expect(choices.getByText('0 hitos elegidos')).toBeInTheDocument()
   })
 
-  it('warns before printing and keeps the selection on cancellation', async () => {
+  it('reports progress, prevents duplicate exports and discards a cancelled PDF', async () => {
     const user = userEvent.setup()
+    const pending = deferred<Blob>()
+    vi.mocked(createBookPdf).mockImplementationOnce((_root, _signal, _run, progress) => {
+      progress(1)
+      return pending.promise
+    })
     mockSignedIn(ADMIN_SESSION, {
       'GET /api/timeline': { child_id: null, total: 1, events: [milestone(1)], suggestions: [] },
-      'GET /api/events/1': eventOut({ id: 1, title: 'Milestone 1', images: [], cover_image_id: null }),
     })
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     renderApp('/admin/yearbook')
     await chooseFirst(user)
-    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
-    expect(await screen.findByText(/fuera de los controles de acceso/)).toBeInTheDocument()
+    await user.click(downloadButton())
+    expect(await screen.findByText('Preparando PDF: 1 de 2 páginas…')).toBeInTheDocument()
+    await user.click(downloadButton())
+    expect(createBookPdf).toHaveBeenCalledOnce()
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(print).not.toHaveBeenCalled()
+    expect(vi.mocked(createBookPdf).mock.calls[0][1].aborted).toBe(true)
+    await act(async () => { pending.resolve(new Blob()); await pending.promise })
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled()
     expect(screen.getByText('1 hito elegido')).toBeInTheDocument()
-    print.mockRestore()
+    expect(downloadButton()).toBeEnabled()
   })
 
-  it('discards failed print jobs and revokes the copy on return if afterprint never fires', async () => {
+  it('never downloads a partial book and allows retrying image and PDF failures', async () => {
     const user = userEvent.setup()
+    mockSignedIn(ADMIN_SESSION, {
+      'GET /api/timeline': { child_id: null, total: 1, events: [milestone(1, { image_count: 1 })], suggestions: [] },
+      'GET /api/events/1': eventOut({ id: 1, title: 'Milestone 1' }),
+    })
+    vi.mocked(createBookPdf).mockRejectedValueOnce(new BookImageError(1)).mockRejectedValueOnce(new Error('PDF failed'))
+    renderApp('/admin/yearbook')
+    await chooseFirst(user)
+    await user.click(downloadButton())
+    expect(await screen.findByRole('alert')).toHaveTextContent(/imagen de «Milestone 1»/)
+    await user.click(button('Reintentar'))
+    await waitFor(() => expect(downloadButton()).toBeEnabled())
+    await user.click(downloadButton())
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No se ha podido descargar el PDF/)
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled()
+    await user.click(downloadButton())
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('releases the download URL after the browser has had time to open it', async () => {
+    const user = userEvent.setup()
+    const pending = deferred<Blob>()
+    vi.mocked(createBookPdf).mockReturnValueOnce(pending.promise)
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:yearbook')
     mockSignedIn(ADMIN_SESSION, {
       'GET /api/timeline': { child_id: null, total: 1, events: [milestone(1)], suggestions: [] },
     })
-    const print = vi.spyOn(window, 'print')
-      .mockImplementationOnce(() => { throw new DOMException('Printing blocked') })
-      .mockImplementation(() => { window.dispatchEvent(new Event('beforeprint')) })
     renderApp('/admin/yearbook')
     await chooseFirst(user)
-    await user.click(printButton())
-    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/No se ha podido abrir la impresión/)
-    expect(document.querySelector('[data-printing]')).toBeNull()
-
-    await user.click(printButton())
-    await user.click(await screen.findByRole('button', { name: 'Continuar a impresión' }))
-    expect(print).toHaveBeenCalledTimes(2)
-    expect(document.querySelectorAll('[data-printing] article')).toHaveLength(2)
-    fireEvent.keyDown(window, { key: 'p', ctrlKey: true })
-    act(() => { window.dispatchEvent(new Event('beforeprint')) })
-    expect(document.querySelector('[data-printing]')).toBeNull()
-    expect(screen.getByText('1 hito elegido')).toBeInTheDocument()
-  })
-
-  it('expires the private copy if the browser silently ignores the print request', async () => {
-    const user = userEvent.setup()
-    mockSignedIn(ADMIN_SESSION, {
-      'GET /api/timeline': { child_id: null, total: 1, events: [milestone(1)], suggestions: [] },
-    })
-    vi.spyOn(window, 'print').mockImplementation(() => {})
-    renderApp('/admin/yearbook')
-    await chooseFirst(user)
-    await user.click(printButton())
-    const confirm = await screen.findByRole('button', { name: 'Continuar a impresión' })
+    await user.click(downloadButton())
+    await waitFor(() => expect(createBookPdf).toHaveBeenCalledOnce())
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    fireEvent.click(confirm)
-    expect(document.querySelector('[data-printing]')).not.toBeNull()
-    act(() => { vi.advanceTimersByTime(60_000) })
-    vi.useRealTimers()
-    expect(document.querySelector('[data-printing]')).toBeNull()
-    expect(await screen.findByRole('alert')).toHaveTextContent(/No se ha podido abrir la impresión/)
+    try {
+      await act(async () => { pending.resolve(new Blob()); await pending.promise })
+      expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce()
+      expect(revoke).not.toHaveBeenCalled()
+      act(() => { vi.advanceTimersByTime(60_000) })
+      expect(revoke).toHaveBeenCalledWith('blob:yearbook')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('does not expose the admin yearbook route to viewers', async () => {
     mockSignedIn(VIEWER_SESSION)
     const { router } = renderApp('/admin/yearbook')
     await waitFor(() => expect(router.state.location.pathname).not.toBe('/admin/yearbook'))
-    expect(screen.queryByRole('button', { name: 'Imprimir o guardar PDF' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Descargar PDF' })).not.toBeInTheDocument()
   })
 
-  it('requires a new review if the preview changes under the privacy warning', async () => {
+  it('discards the generated PDF if the preview changes before the download', async () => {
     const user = userEvent.setup()
     let item = milestone(1)
     mockSignedIn(ADMIN_SESSION, {
       'GET /api/timeline': () => ({ child_id: null, total: 1, events: [item], suggestions: [] }),
     })
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const pending = deferred<Blob>()
+    vi.mocked(createBookPdf).mockReturnValueOnce(pending.promise)
     const { queryClient } = renderApp('/admin/yearbook')
     await chooseFirst(user)
-    await user.click(printButton())
-    expect(await screen.findByRole('button', { name: 'Continuar a impresión' })).toBeEnabled()
+    await user.click(downloadButton())
+    await waitFor(() => expect(createBookPdf).toHaveBeenCalledOnce())
     item = milestone(1, { title: 'Con otro título' })
     await act(async () => { await invalidateEventQueries(queryClient, 1) })
     expect(await screen.findByRole('alert')).toHaveTextContent(/Los recuerdos han cambiado/)
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(print).not.toHaveBeenCalled()
+    await act(async () => { pending.resolve(new Blob()); await pending.promise })
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled()
     await user.click(await screen.findByRole('button', { name: 'Página siguiente' }))
     expect(within(preview()).getByText('Con otro título')).toBeInTheDocument()
   })
 
-  it('refuses to print when a selected milestone has changed since the preview', async () => {
+  it('refuses to export when a selected milestone has changed since the preview', async () => {
     const user = userEvent.setup()
     const original = eventOut({ id: 1, title: 'Milestone 1', images: [], cover_image_id: null })
     let reads = 0
@@ -340,18 +356,16 @@ describe('yearbook', () => {
       'GET /api/timeline': { child_id: null, total: 1, events: [milestone(1)], suggestions: [] },
       'GET /api/events/1': () => (++reads === 1 ? original : { ...original, notes: 'Changed', version: 4 }),
     })
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     renderApp('/admin/yearbook')
     await chooseFirst(user)
     await user.click(screen.getByText('Incluir notas'))
-    await waitFor(() => expect(printButton()).toBeEnabled())
-    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
-    expect(await screen.findByText('Los recuerdos han cambiado. Revisa la selección antes de imprimir.')).toBeInTheDocument()
-    expect(print).not.toHaveBeenCalled()
-    print.mockRestore()
+    await waitFor(() => expect(downloadButton()).toBeEnabled())
+    await user.click(downloadButton())
+    expect(await screen.findByText('Los recuerdos han cambiado. Revisa la selección antes de descargar el PDF.')).toBeInTheDocument()
+    expect(createBookPdf).not.toHaveBeenCalled()
   })
 
-  it('does not open print after the warning is dismissed during revalidation', async () => {
+  it('does not generate a PDF when cancelled during revalidation', async () => {
     const user = userEvent.setup()
     const response = { child_id: null, total: 1, events: [milestone(1)], suggestions: [] }
     const pending = deferred<typeof response>()
@@ -360,21 +374,17 @@ describe('yearbook', () => {
       'GET /api/timeline': () => (++reads === 1 ? response : pending.promise),
       'GET /api/events/1': eventOut({ id: 1, title: 'Milestone 1', images: [], cover_image_id: null }),
     })
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     renderApp('/admin/yearbook')
     await chooseFirst(user)
-    await user.click(printButton())
+    await user.click(downloadButton())
     expect(reads).toBe(2)
-    expect(button('Preparando el libro…')).toBeDisabled()
     await user.click(button('Cancelar'))
     await act(async () => { pending.resolve(response); await pending.promise })
-    expect(print).not.toHaveBeenCalled()
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(document.querySelector('[data-printing]')).toBeNull()
-    print.mockRestore()
+    expect(createBookPdf).not.toHaveBeenCalled()
+    expect(downloadButton()).toBeEnabled()
   })
 
-  it('does not print while a background refresh hides the preview', async () => {
+  it('does not export while a background refresh hides the preview', async () => {
     const user = userEvent.setup()
     const response = { child_id: null, total: 1, events: [milestone(1)], suggestions: [] }
     const validating = deferred<typeof response>()
@@ -387,17 +397,15 @@ describe('yearbook', () => {
       },
       'GET /api/events/1': eventOut({ id: 1, title: 'Milestone 1', images: [], cover_image_id: null }),
     })
-    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     const { queryClient } = renderApp('/admin/yearbook')
     await chooseFirst(user)
-    await user.click(printButton())
+    await user.click(downloadButton())
     expect(reads).toBe(2)
     await act(async () => { void queryClient.invalidateQueries({ queryKey: ['timeline'] }) })
     await waitFor(() => expect(reads).toBe(3))
     await act(async () => { validating.resolve(response); await validating.promise })
-    expect(await screen.findByText('Los recuerdos han cambiado. Revisa la selección antes de imprimir.')).toBeInTheDocument()
-    expect(print).not.toHaveBeenCalled()
+    expect(await screen.findByText('Los recuerdos han cambiado. Revisa la selección antes de descargar el PDF.')).toBeInTheDocument()
+    expect(createBookPdf).not.toHaveBeenCalled()
     await act(async () => { refreshing.resolve(response); await refreshing.promise })
-    print.mockRestore()
   })
 })

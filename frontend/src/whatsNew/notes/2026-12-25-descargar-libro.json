@@ -1,0 +1,18 @@
+{
+  "kind": "improved",
+  "audience": "admins",
+  "icon": "gift",
+  "link": "/admin/yearbook",
+  "es": {
+    "title": "Descarga un libro del año más ligero",
+    "body": "Pulsa «Descargar PDF» y el libro se guardará en tu dispositivo sin abrir la ventana de impresión. Las fotos ocupan menos espacio en el archivo y conservan su tamaño en la página."
+  },
+  "en": {
+    "title": "Download a smaller yearbook PDF",
+    "body": "Tap “Download PDF” to save your book to your device without opening the print dialog. Photos take up less space in the file and stay the same size on the page."
+  },
+  "pt": {
+    "title": "Transfere um livro do ano mais leve",
+    "body": "Toca em «Transferir PDF» para guardares o livro no teu dispositivo sem abrir a janela de impressão. As fotografias ocupam menos espaço no ficheiro e mantêm o tamanho na página."
+  }
+}

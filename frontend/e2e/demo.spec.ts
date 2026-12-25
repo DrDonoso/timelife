@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { extractImages, extractText, getDocumentProxy } from 'unpdf'
 import { chooseLanguage, escapeRegExp, expect, expectInstallable, fixture, setPressed, test as base, touchscreen, waitForAnimations } from './support'
 
 // The public demo (playwright.demo.config.ts): the static build with its in-browser API. Besides
@@ -57,45 +58,42 @@ async function chooseMilestones(page: Page, isMobile: boolean, titles: string[])
   return page.getByRole('region', { name: 'Book preview' })
 }
 
-async function startPrint(page: Page, isMobile: boolean) {
-  // Like a non-blocking print dialog, return before any events. page.pdf() fires them later.
-  const calls = await page.evaluateHandle(() => {
-    const snapshots: { active: boolean; ready: boolean }[] = []
-    window.print = () => {
-      const sheets = document.querySelector('[data-printing]')
-      snapshots.push({
-        active: navigator.userActivation.isActive,
-        ready: !!sheets && [...sheets.querySelectorAll('img')].every((image) => image.complete && image.naturalWidth > 0),
-      })
+async function downloadYearbook(page: Page, isMobile: boolean, testInfo: TestInfo) {
+  const button = page.getByRole('button', { name: 'Download PDF' })
+  const [file] = await Promise.all([page.waitForEvent('download'), isMobile ? button.tap() : button.click()])
+  expect(file.suggestedFilename()).toBe('timelife-2026.pdf')
+  const path = testInfo.outputPath('yearbook.pdf')
+  await file.saveAs(path)
+  const bytes = await readFile(path)
+  const size = bytes.byteLength
+  const pdf = await getDocumentProxy(bytes)
+  try {
+    const { text } = await extractText(pdf)
+    const images = []
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const photos = await extractImages(pdf, i)
+      images.push(photos.map(({ width, height, bounds }) => ({ width, height, bounds })))
     }
-    return snapshots
-  })
-  await page.getByRole('button', { name: 'Print or save PDF' }).click()
-  const confirm = page.getByRole('button', { name: 'Continue to print' })
-  if (isMobile) await confirm.tap()
-  else await confirm.click()
-  const output = page.locator('[data-printing]')
-  await expect(output).toHaveCount(1)
-  expect(await calls.jsonValue()).toEqual([{ active: true, ready: true }])
-  await waitForAnimations(page)
-  await page.emulateMedia({ media: 'print' })
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
-  await expect(output).toBeVisible()
-  await expect(page.getByText(/^To print the book/)).toBeHidden()
-  return output
+    const { view } = await pdf.getPage(1)
+    expect(view[2]).toBeCloseTo(595.28, 1)
+    expect(view[3]).toBeCloseTo(841.89, 1)
+    return { size, images, text: text.map((value) => value.replace(/\s+/g, ' ').trim()) }
+  } finally {
+    await pdf.loadingTask.destroy()
+  }
 }
 
 test('the yearbook offers previous years when the current year is empty', async ({ page }) => {
   await openYearbook(page, '2027-01-01')
   await page.getByRole('button', { name: 'Emma', exact: true }).click()
   await expect(page.getByText('There are no milestones for this selection.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Print or save PDF' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeDisabled()
   await page.getByRole('button', { name: /Year/ }).click()
   await page.getByRole('option', { name: '2026' }).click()
   await expect(page.getByRole('button', { name: 'Choose milestones' })).toBeEnabled()
 })
 
-test('prepares a private printable yearbook @mobile', async ({ page, isMobile }, testInfo) => {
+test('downloads a compact private yearbook in one tap @mobile', async ({ page, isMobile }, testInfo) => {
   await openYearbook(page)
   await page.getByRole('button', { name: 'Emma', exact: true }).click()
   await page.getByRole('button', { name: 'Leo', exact: true }).click()
@@ -116,34 +114,29 @@ test('prepares a private printable yearbook @mobile', async ({ page, isMobile },
   await expect(preview.getByText(isMobile ? 'Page 6 of 11' : 'Pages 6 and 7 of 11')).toBeVisible()
   await expect(preview.getByRole('heading')).toHaveText(isMobile ? ['Family holiday'] : ['Family holiday', 'First birthday!'])
   await expectLoaded(preview.locator('img').first())
-  const print = page.getByRole('button', { name: 'Print or save PDF' })
-  await expect(print).toBeInViewport()
+  const download = page.getByRole('button', { name: 'Download PDF' })
+  await expect(download).toBeInViewport()
+  await expect(download).toHaveAccessibleDescription(/outside Timelife.s access controls/)
   await expectAccessible(page, testInfo)
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expectAccessible(page, testInfo)
-  await print.click()
-  await expect(page.getByText(/outside Timelife.s access controls/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Continue to print' })).toBeEnabled()
-  await page.emulateMedia({ media: 'print' })
-  await expect(page.getByText(/^To print the book/)).toBeVisible()
-  await expect(page.locator('[data-printing]')).toHaveCount(0)
-  await page.emulateMedia({ media: 'screen' })
-  await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(preview.getByText('Family holiday')).toBeVisible()
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByText(/^To print the book/)).toBeVisible()
   await expect(page.getByText('Family holiday')).toBeHidden()
   await page.emulateMedia({ media: 'screen' })
-  const output = await startPrint(page, isMobile)
-  await expect(output.locator('article h2')).toHaveText(['Our year 2026', ...titles])
-  await expect(output.locator('img')).toHaveCount(9)
-  await expect(output.locator('time')).toHaveCount(10)
-  await expect(page.locator('body')).not.toHaveText(/High Street|Tenby|Two weeks by the sea|Alex Carter|Choose milestones/, { useInnerText: true })
-  await expect(print).toBeHidden()
-  await page.pdf({ path: testInfo.outputPath('yearbook.pdf'), format: 'A4', printBackground: true })
-  await page.emulateMedia({ media: 'screen', colorScheme: 'light' })
-  await expect(output).toHaveCount(0)
+  const { text, images, size } = await downloadYearbook(page, isMobile, testInfo)
+  expect(text).toHaveLength(11)
+  expect(text[0]).toContain('Our year 2026')
+  titles.forEach((title, index) => expect(text[index + 1]).toContain(title))
+  expect(text[5]).toContain('27 June 2026')
+  expect(text.join(' ')).not.toMatch(/High Street|Tenby|Two weeks by the sea|Alex Carter|Choose milestones/)
+  expect(images.flat()).toHaveLength(9)
+  expect(images[5][0].width).toBeGreaterThan(1000)
+  for (const { width, height } of images.flat()) expect(Math.max(width, height)).toBeLessThanOrEqual(1200)
+  // Chromium's print dialog produced more than 1.5 MB for this same 11-page demo book.
+  expect(size).toBeLessThan(1_000_000)
+  await page.emulateMedia({ colorScheme: 'light' })
   await expect(preview.getByText('Family holiday')).toBeVisible()
 
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 864 })
@@ -184,14 +177,15 @@ async function addVideoAndLivePhoto(page: Page, notes: string, live: { title: st
   }, { clip, still, notes, live })
 }
 
-test('yearbook photos keep their full size with notes and long captions @mobile', async ({ page, isMobile }) => {
+test('yearbook photos keep their full size with notes and long captions @mobile', async ({ page, isMobile }, testInfo) => {
   await openYearbook(page)
   const live = { title: 'Picnic '.padEnd(120, 'W'), location: 'Park '.padEnd(200, 'W') }
-  await addVideoAndLivePhoto(page, 'A sunny day.', live)
+  await addVideoAndLivePhoto(page, 'Un día de pícnic.\n🌻', live)
   await page.getByRole('button', { name: 'Emma', exact: true }).click()
   await page.getByText('Include notes', { exact: true }).click()
   await page.getByText('Include places', { exact: true }).click()
   const preview = await chooseMilestones(page, isMobile, ['Video day', live.title])
+  await expect(preview.getByText('Page 1 of 3')).toBeVisible()
 
   async function photoBox(book: Locator, title: string) {
     const image = book.locator('article').filter({ hasText: title }).locator('img')
@@ -215,14 +209,20 @@ test('yearbook photos keep their full size with notes and long captions @mobile'
   await next.click()
   const first = await photoBox(preview, 'Video day')
   if (isMobile) await next.click()
-  expect(await photoBox(preview, live.title)).toEqual(first)
-  const output = await startPrint(page, isMobile)
-  await expect(output.getByText(live.location)).toBeVisible()
-  await expect(output.getByText('A sunny day.')).toBeVisible()
-  expect(await photoBox(output, live.title)).toEqual(await photoBox(output, 'Video day'))
+  const second = await photoBox(preview, live.title)
+  for (const key of ['width', 'height', 'offset'] as const) expect(second[key]).toBeCloseTo(first[key], 2)
+  const { text, images } = await downloadYearbook(page, isMobile, testInfo)
+  expect(text[1]).toContain('Un día de pícnic.')
+  expect(text[2].replaceAll(' ', '')).toContain(live.location.replaceAll(' ', ''))
+  expect(images[1][0]).toMatchObject({ width: 320, height: 240 })
+  expect(images[2][0]).toMatchObject({ width: 480, height: 360 })
+  expect(images[1][0].bounds.width).toBeCloseTo(500, 0)
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(images[2][0].bounds[key]).toBeCloseTo(images[1][0].bounds[key], 2)
+  }
 })
 
-test('the yearbook continues long notes and prints video posters and Live Photo stills @mobile', async ({ page, isMobile }, testInfo) => {
+test('the yearbook PDF continues long notes and includes video posters and Live Photo stills @mobile', async ({ page, isMobile }, testInfo) => {
   await openYearbook(page)
   const notes = `START\n${'A long caption that must remain readable. '.repeat(100).trim()}\nEND`
   const sources = await addVideoAndLivePhoto(page, notes)
@@ -233,13 +233,19 @@ test('the yearbook continues long notes and prints video posters and Live Photo 
   const position = await preview.getByText(/^Page 1 of /).innerText()
   const total = Number(position.split(' ').at(-1))
   expect(total).toBeGreaterThan(3)
-  const output = await startPrint(page, isMobile)
-  await expect(output.locator('article')).toHaveCount(total)
-  await expect(output.locator('video, time')).toHaveCount(0)
-  expect(await output.locator('img').evaluateAll((images) => images.map((img) => img.getAttribute('src')))).toEqual(sources)
-  expect((await output.locator('article:not(:first-child) p').allTextContents()).join('')).toBe(notes)
-  await expect(output.locator('article').last().getByText('Live day')).toBeVisible()
-  await page.pdf({ path: testInfo.outputPath('yearbook-long-text.pdf'), format: 'A4', printBackground: false })
+  const media: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith('/api/media/')) media.push(pathname)
+  })
+  const { text, images } = await downloadYearbook(page, isMobile, testInfo)
+  expect(text).toHaveLength(total)
+  expect(media.toSorted()).toEqual(sources.toSorted())
+  expect(images.flat()).toHaveLength(2)
+  expect(text.join(' ')).not.toContain('April 2026')
+  const first = text.slice(1, -1).map((part) => part.replace(/ *\d+$/, '')).join(' ')
+  expect(first).toBe(`Video day ${notes.replaceAll('\n', ' ')}`)
+  expect(text.at(-1)).toContain('Live day')
 })
 
 test('year video: compares and previews independent cuts without exporting @mobile', async ({ page }, testInfo) => {
