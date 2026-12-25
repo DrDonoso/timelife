@@ -25,7 +25,7 @@ function job(overrides: Partial<YearVideoJobOut> = {}): YearVideoJobOut {
   return {
     id: 'film', status: 'rendering', done: 36, total: 75, error: null, expires_at: null,
     options: {
-      year: 2025, locale: 'pt', dates: true, fades: false, motion: false, resolution: 720,
+      year: 2025, locale: 'pt', dates: true, fades: false, motion: false, music: 'stars', resolution: 720,
       cut: 'highlights', child_ids: [1], event_ids: [2], poster_ids: [2], revision: 'abc',
     },
     ...overrides,
@@ -108,13 +108,45 @@ it('filters shared events once, retries a broken cover and submits the reviewed 
   expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '48')
   expect(post.mock.calls[0][0].body).toEqual({
     year: new Date().getFullYear(), locale: 'es', child_ids: [1], cut: 'full', event_ids: null, poster_ids: [1],
-    resolution: 720, dates: false, motion: true, fades: false, revision: 'abc',
+    resolution: 720, dates: false, motion: true, fades: false, music: null, revision: 'abc',
   })
   await user.click(button('Cancelar creación'))
   expect(await screen.findByRole('button', { name: 'Crear vídeo MP4' })).toBeEnabled()
   expect(radio('720p')).toBeChecked()
   expect(radio(/Año completo.*1 de 1/)).toBeChecked()
   expect(screen.getByRole('switch', { name: 'Fundidos suaves' })).not.toBeChecked()
+})
+
+it('previews only the selected track and does not silently export if it fails', async () => {
+  const user = userEvent.setup()
+  const post = vi.fn(({ body }: MockRequest) => reply(202, job({ options: body as YearVideoIn })))
+  mockSignedIn(ADMIN_SESSION, {
+    [`GET ${jobs}`]: [], [`POST ${jobs}`]: post, [scenes]: { revision: 'abc', scenes: [event(1, { cover: poster })] },
+  })
+  renderApp(page)
+  const player = await preview()
+  const select = screen.getByRole('button', { name: /Música de fondo/ })
+  expect(select).toHaveTextContent('Sin música')
+  expect(player.querySelector('audio')).toBeNull()
+  await user.click(select)
+  expect(screen.getAllByRole('option')).toHaveLength(11)
+  await user.click(screen.getByRole('option', { name: /Luciérnagas/ }))
+  expect(player.querySelector('audio')).toHaveAttribute('src', '/music/fireflies.mp3')
+  fireEvent.error(player.querySelector('audio')!)
+  expect(screen.getByRole('alert')).toHaveTextContent(/reproducir la música/)
+  expect(create()).toBeDisabled()
+  fireEvent.error(player.querySelector('img')!)
+  await user.click(select)
+  await user.click(screen.getByRole('option', { name: /Horizonte/ }))
+  expect(screen.getByRole('alert')).toHaveTextContent(/mostrar «Hito 1»/)
+  expect(create()).toBeDisabled()
+  await user.click(button('Reintentar'))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(player.querySelector('audio')).toHaveAttribute('src', '/music/horizon.mp3')
+  await user.click(create())
+  await screen.findByRole('progressbar')
+  expect(post.mock.calls[0][0].body).toMatchObject({ music: 'horizon' })
+  expect(select).toBeDisabled()
 })
 
 it('recovers an export, keeps the reviewed still even after conversion and requires the download warning', async () => {
@@ -128,6 +160,9 @@ it('recovers an export, keeps the reviewed still even after conversion and requi
   const player = await preview()
   expect(player.querySelector('video')).toBeNull()
   expect(player.querySelector('img')).toHaveAttribute('src', '/display')
+  expect(player.querySelector('.backdrop')).toHaveStyle({ backgroundImage: 'url("/display")' })
+  expect(player.querySelector('audio')).toHaveAttribute('src', '/music/stars.mp3')
+  expect(screen.getByRole('button', { name: /Música de fondo/ })).toBeDisabled()
   expect(player.querySelector('time')).toHaveTextContent('2 de janeiro de 2025')
   expect(requests.mock.calls.some(([url]) => String(url).endsWith('scenes?year=2025'))).toBe(true)
   expect(radio(/Resumen.*1 de 2/)).toBeChecked()

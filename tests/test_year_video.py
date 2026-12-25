@@ -178,6 +178,7 @@ def test_rejects_empty_invalid_stale_or_out_of_scope_selections(admin: TestClien
         {"event_ids": []}, {"event_ids": [1, 1]}, {"poster_ids": [1, 1]},
         {"child_ids": []}, {"child_ids": [child, child]}, {"resolution": 480},
         {"cut": "highlights"}, {"title": "Other title"}, {"src": "original.jpg"},
+        {"music": "other.mp3"}, {"music": "https://example.com/music.mp3"},
     ]:
         response = admin.post(JOBS, json=options(admin, [child], **invalid))
         assert response.status_code == 422, response.text
@@ -345,8 +346,9 @@ def test_recovery_and_retention_from_completion(
     monkeypatch.setattr(year_video, "utcnow", lambda: now)
     with app_client(config) as client:
         login_as(client)
-        path = start(client, selection(client))
+        path = start(client, {**selection(client), "music": "stars"})
         job = finished(client)
+        assert job["options"]["music"] == "stars"
         assert dt.datetime.fromisoformat(job["expires_at"]) == now + dt.timedelta(hours=24)
         folder, = manager(client).root.iterdir()
         assert "Primeros pasos" not in (folder / "state.json").read_text()
@@ -373,6 +375,7 @@ def test_restart_removes_interrupted_movie_and_preserves_review(
     path = folder / "state.json"
     state = json.loads(path.read_bytes())
     state["job"].update(status="rendering", expires_at=None)
+    del state["job"]["options"]["music"]  # State from before the soundtrack option.
     path.write_text(json.dumps(state))
     (folder / "year.partial").write_bytes(b"partial")
     with app_client(config) as client:

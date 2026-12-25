@@ -210,6 +210,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
     dist = FRONTEND_DIST
     if (dist / "assets").is_dir():
         application.mount("/assets", AssetFiles(directory=dist / "assets"), name="assets")
+    if (dist / "music").is_dir():
+        application.mount("/music", StaticFiles(directory=dist / "music"), name="music")
 
     @application.get("/{path:path}", include_in_schema=False)
     async def frontend(path: str) -> Response:

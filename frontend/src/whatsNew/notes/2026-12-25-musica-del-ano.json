@@ -1,0 +1,18 @@
+{
+  "kind": "improved",
+  "audience": "admins",
+  "icon": "video",
+  "link": "/admin/year-video",
+  "es": {
+    "title": "Pon música al vídeo del año",
+    "body": "Elige entre 10 pistas de uso libre y escucha cómo quedan con tus recuerdos. Las fotos ahora se acercan, se alejan y se deslizan sobre un fondo difuminado."
+  },
+  "en": {
+    "title": "Add music to your year in review",
+    "body": "Choose from 10 royalty-free tracks and hear how they sound with your memories. Photos now zoom in, zoom out and glide over a blurred background."
+  },
+  "pt": {
+    "title": "Dá música ao vídeo do ano",
+    "body": "Escolhe entre 10 faixas de uso livre e ouve como ficam com as tuas recordações. As fotos agora aproximam-se, afastam-se e deslizam sobre um fundo desfocado."
+  }
+}

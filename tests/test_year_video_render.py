@@ -4,14 +4,21 @@ import datetime as dt
 import json
 import subprocess
 import uuid
+from array import array
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import pytest
 from PIL import Image, ImageChops
 
 from timelife import year_video_render as film
-from timelife.contracts import VideoCut, YearVideoCoverOut, YearVideoIn, YearVideoSceneOut
+from timelife.contracts import (
+    VideoCut,
+    VideoMusic,
+    YearVideoCoverOut,
+    YearVideoIn,
+    YearVideoSceneOut,
+)
 from timelife.errors import AppError
 
 from .helpers_media import clip, requires_ffmpeg
@@ -86,20 +93,40 @@ def test_stills_mix_directly_with_one_caption_and_no_extra_frames(tmp_path: Path
         assert min(greens) == 255
 
 
-def test_gentle_motion_keeps_the_whole_photo_inside_the_matte(tmp_path: Path) -> None:
-    photo = scene(1, "photo")
-    folder = picture(tmp_path, photo, "white", (100, 200))
-    matte = Image.new("RGB", (320, 180), film.MATTE)
+def test_blurred_portrait_fills_the_sides_without_blurring_the_photo() -> None:
+    photo = Image.new("RGBA", (90, 180), "red")
+    photo.paste("blue", (0, 90, 90, 180))
+    background = film.backdrop(photo, (320, 180))
+    frame = next(film.stills(photo, background, 5, None))
+    assert frame.getpixel((160, 89)) == (255, 0, 0)
+    assert frame.getpixel((160, 90)) == (0, 0, 255)
+    for x in (0, 319):
+        assert frame.getpixel((x, 0)) == (204, 0, 0)
+        assert frame.getpixel((x, 179)) == (0, 0, 204)
+        red, _, blue = frame.getpixel((x, 90))
+        assert 80 < red < 150 and 80 < blue < 150
 
-    def bounds(motion: bool) -> list[Any]:
-        pictures = film.stills(folder / "display.webp", matte.size, 5, motion)
-        return [ImageChops.difference(frame, matte).getbbox() for frame in pictures]
 
-    assert bounds(False) == [(115, 0, 205, 180)] * 5
-    moving = bounds(True)
-    assert moving[0] == (117, 3, 203, 176)
-    assert moving[2] == (116, 2, 204, 178)
-    assert moving[-1] == (115, 0, 205, 180)
+@pytest.mark.parametrize("size", [(100, 200), (320, 180)])
+def test_zoom_and_pans_keep_the_whole_photo_visible(size: tuple[int, int]) -> None:
+    photo = Image.new("RGBA", size, "white")
+    background = film.backdrop(photo, (320, 180))
+
+    def bounds(move: film.Move | None) -> list[Any]:
+        return [
+            ImageChops.difference(frame, background).getbbox()
+            for frame in film.stills(photo, background, 5, move)
+        ]
+
+    still = bounds(None)
+    assert still == ([(115, 0, 205, 180)] if size[0] == 100 else [(0, 0, 320, 180)]) * 5
+    closer, right, away, up, left, down = map(bounds, film.PHOTO_MOVES)
+    assert closer[0][0] > closer[2][0] > closer[-1][0]
+    assert closer[-1] == still[0] and closer == away[::-1]
+    assert right[0][0] < right[2][0] < right[-1][0] and right == left[::-1]
+    assert up[0][1] > up[2][1] > up[-1][1] and up == down[::-1]
+    for x, y, x2, y2 in right + left + up + down:
+        assert (x2 - x, y2 - y) == (round(0.94 * (still[0][2] - still[0][0])), 169)
 
 
 @pytest.mark.parametrize("resolution", [720, 1080])
@@ -141,15 +168,27 @@ def test_verification_rejects_incomplete_or_unexpected_streams() -> None:
     ]:
         with pytest.raises(AppError, match="year_video_failed"):
             film.verify(json.dumps({"streams": streams}).encode(), (1280, 720), 75)
+    audio = {"codec_type": "audio", "codec_name": "aac", "duration": "3.000"}
+    for streams in [
+        [stream], [stream, audio, audio], [stream, {**audio, "duration": "2.9"}],
+        [stream, {**audio, "codec_name": "mp3"}],
+    ]:
+        with pytest.raises(AppError, match="year_video_failed"):
+            film.verify(json.dumps({"streams": streams}).encode(), (1280, 720), 75, music=True)
 
 
-def measure(path: Path, size: tuple[int, int], seconds: int) -> None:
+def measure(path: Path, size: tuple[int, int], seconds: int, *, music: bool = False) -> None:
     output = subprocess.check_output([
         "ffprobe", "-v", "error", "-count_frames", "-show_streams", "-show_format",
         "-show_chapters", "-of", "json", str(path),
     ])
     report = json.loads(output)
-    stream, = report["streams"]
+    if music:
+        stream, audio = report["streams"]
+        assert (audio["codec_type"], audio["codec_name"], audio["channels"]) == ("audio", "aac", 2)
+        assert abs(float(audio["duration"]) - seconds) <= 1 / 25
+    else:
+        stream, = report["streams"]
     assert (stream["codec_type"], stream["codec_name"], stream["pix_fmt"]) == ("video", "h264", "yuv420p")
     assert (stream["width"], stream["height"]) == size
     assert stream["avg_frame_rate"] == "25/1"
@@ -161,6 +200,25 @@ def measure(path: Path, size: tuple[int, int], seconds: int) -> None:
         assert not any("location" in tag.lower() for tag in section.get("tags", {}))
     data = path.read_bytes()
     assert 0 < data.index(b"moov") < data.index(b"mdat")
+
+
+@requires_ffmpeg
+@pytest.mark.parametrize("music", get_args(VideoMusic))
+def test_bundled_music_fills_the_film_and_fades_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, music: VideoMusic,
+) -> None:
+    monkeypatch.setattr(film, "dimensions", lambda _: (160, 90))
+    # First light is 48 seconds long: the last two seconds of a 54-second film need a loop.
+    count = 18 if music == "dawn" else 1
+    target = tmp_path / "year.mp4"
+    film.Renderer().render(tmp_path, [scene(i + 1) for i in range(count)], options(music=music), target)
+    measure(target, (160, 90), count * 3, music=True)
+    tail = array("h", subprocess.check_output([
+        "ffmpeg", "-v", "error", "-sseof", "-2", "-i", str(target), "-map", "0:a:0",
+        "-ar", "8000", "-ac", "1", "-f", "s16le", "pipe:1",
+    ]))
+    peak = max(map(abs, tail[:8000]))
+    assert peak > 1000 and max(map(abs, tail[-400:])) < peak / 4
 
 
 @requires_ffmpeg
@@ -202,10 +260,10 @@ def test_encoded_mixed_film_and_short_clip_freeze(tmp_path: Path, resolution: in
     photo, video, poster, text = scene(1, "photo"), scene(2, "video"), scene(3, "poster"), scene(4)
     picture(tmp_path, photo, "red")
     picture(tmp_path, poster, "yellow")
-    folder = picture(tmp_path, video, "white")
+    folder = picture(tmp_path, video, "yellow", (90, 160))
     clip(
         folder, "video.mp4", "-f", "lavfi", "-i",
-        "color=c=lime:s=160x90:r=25:d=0.8,drawbox=color=blue:t=fill:enable='gte(t,0.56)'",
+        "color=c=lime:s=90x160:r=25:d=0.8,drawbox=color=blue:t=fill:enable='gte(t,0.56)'",
         "-f", "lavfi", "-i", "sine=frequency=440:duration=0.8",
         "-metadata", "title=private-marker", "-metadata", "location=+40.0-003.0/",
         "-c:v", "libx264", "-c:a", "aac",
@@ -225,6 +283,9 @@ def test_encoded_mixed_film_and_short_clip_freeze(tmp_path: Path, resolution: in
     assert 100 < red < 155 and 100 < green < 155 and blue < 30
     assert color(80)[1] > 225
     assert color(88)[2] > 225 and color(140)[2] > 225
+    for i in (80, 140):
+        red, green, blue = frames[i].getpixel((5, 15))
+        assert 185 < red < 220 and 185 < green < 220 and blue < 20
     assert min(color(190)[:2]) > 225
     assert frames[250].getextrema()[1][1] > 200
     assert 0 < color(293)[0] < color(250)[0]

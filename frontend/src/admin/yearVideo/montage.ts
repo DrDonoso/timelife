@@ -60,7 +60,25 @@ export function sceneTiming(index: number, total: number, count: number, fades: 
   return { start, length: end - start }
 }
 
-export function photoScale(frame: number, length: number): number {
+// As in year_video_render.py, the whole photo stays inside the frame, even at the ends of a pan.
+type Move = readonly [start: number, end: number, dx: number, dy: number]
+const PHOTO_MOVES: readonly Move[] = [
+  [0.96, 1, 0, 0],
+  [0.94, 0.94, 0.06, 0],
+  [1, 0.96, 0, 0],
+  [0.94, 0.94, 0, -0.06],
+  [0.94, 0.94, -0.06, 0],
+  [0.94, 0.94, 0, 0.06],
+]
+
+export function photoMoves(scenes: readonly Scene[]) {
+  let next = 0
+  return scenes.map(({ cover }) => cover && !cover.video_url ? PHOTO_MOVES[next++ % PHOTO_MOVES.length] : null)
+}
+
+export function photoTransform([start, end, dx, dy]: Move, frame: number, length: number): string {
   const t = frame / (length - 1)
-  return 0.96 + 0.04 * t * t * (3 - 2 * t)
+  const progress = t * t * (3 - 2 * t)
+  const travel = 100 * (progress - 0.5)
+  return `translate(${dx * travel}%, ${dy * travel}%) scale(${start + (end - start) * progress})`
 }

@@ -1,4 +1,4 @@
-import { IconCalendar, IconEdit, IconMovie, IconReplace } from '@tabler/icons-react'
+import { IconCalendar, IconEdit, IconMovie, IconMusic, IconReplace, IconVolumeOff } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../api/client'
@@ -26,6 +26,8 @@ import styles from './YearVideoPage.module.css'
 
 type Selection = ReadonlySet<number> | null
 type Choices = Record<Cut, Selection>
+type Track = NonNullable<YearVideoIn['music']>
+const TRACKS: readonly Track[] = ['dawn', 'kites', 'fireflies', 'islands', 'sunday', 'horizon', 'orbit', 'tide', 'rain', 'stars']
 
 function Review({ eligible, selected, cut, choose }: {
   eligible: Scene[]
@@ -133,9 +135,11 @@ function Composer({ state }: { state: VideoJobs }) {
   const [dates, setDates] = useState(saved?.dates ?? true)
   const [motion, setMotion] = useState(saved?.motion ?? !reduce)
   const [fades, setFades] = useState(saved?.fades ?? true)
+  const [music, setMusic] = useState<YearVideoIn['music']>(saved?.music ?? null)
   const [resolution, setResolution] = useState<720 | 1080>(saved?.resolution ?? 1080)
   const [review, setReview] = useState(false)
   const [failed, setFailed] = useState<number | null>(null)
+  const [musicFailed, setMusicFailed] = useState(false)
   const catalog = useQuery({
     queryKey: ['timeline', 'yearVideo', year],
     queryFn: ({ signal }) => api.get<YearVideoCatalogOut>('/api/admin/year-video/scenes', { params: { year }, signal }),
@@ -171,8 +175,8 @@ function Composer({ state }: { state: VideoJobs }) {
   const loading = catalog.isPending || children.isPending || appearance.isPending
   const posterScenes = selected.filter(({ cover }) => cover?.kind === 'poster')
   const locale = pinned?.locale ?? lang
-  const options: YearVideoIn | null = catalog.data && selected.length && !loading && !error && !failedScene && !catalog.isFetching ? {
-    year, child_ids: ids, revision: catalog.data.revision, cut, locale, dates, motion, fades, resolution,
+  const options: YearVideoIn | null = catalog.data && selected.length && !loading && !error && !failedScene && !musicFailed && !catalog.isFetching ? {
+    year, child_ids: ids, revision: catalog.data.revision, cut, locale, dates, motion, fades, music, resolution,
     event_ids: cut === 'full' && selected.length === eligible.length ? null : selected.map(({ id }) => id),
     poster_ids: posterScenes.map(({ id }) => id),
   } : null
@@ -203,9 +207,19 @@ function Composer({ state }: { state: VideoJobs }) {
           </div>
         ) : (
           <VideoPreview key={`${cut}:${selected.map(({ id }) => id).join(',')}`} scenes={selected}
-            total={frameCount(selected.length, cut)} dates={dates} fades={fades} motion={motion} locale={locale}
-            suspended={review} failed={failedScene} onFailure={setFailed} />
+            total={frameCount(selected.length, cut)} dates={dates} fades={fades} motion={motion} locale={locale} music={music}
+            suspended={review} failed={failedScene} onFailure={setFailed} musicFailed={musicFailed} onMusicFailure={setMusicFailed} />
         )}
+        <Select<Track | 'none'> className={styles.music} label={t('admin.yearVideo.music')}
+          description={t('admin.yearVideo.musicHint')} value={music ?? 'none'} isDisabled={locked}
+          options={[
+            { value: 'none', label: t('admin.yearVideo.noMusic'), icon: IconVolumeOff },
+            ...TRACKS.map((value) => ({ value, label: t(`admin.yearVideo.tracks.${value}`), icon: IconMusic })),
+          ]}
+          onChange={(value) => {
+            setMusicFailed(false)
+            setMusic(value === 'none' ? null : value)
+          }} />
       </div>
       <div className={styles.panel}>
         <Select label={t('admin.yearbook.year')} isDisabled={locked} value={year}

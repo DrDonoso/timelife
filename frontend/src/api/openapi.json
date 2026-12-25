@@ -2848,6 +2848,29 @@
             "title": "Motion",
             "type": "boolean"
           },
+          "music": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dawn",
+                  "kites",
+                  "fireflies",
+                  "islands",
+                  "sunday",
+                  "horizon",
+                  "orbit",
+                  "tide",
+                  "rain",
+                  "stars"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Music"
+          },
           "poster_ids": {
             "items": {
               "maximum": 2147483647.0,
@@ -2888,6 +2911,7 @@
           "dates",
           "fades",
           "motion",
+          "music",
           "resolution"
         ],
         "title": "YearVideoIn",
@@ -4869,7 +4893,7 @@
                 }
               }
             },
-            "description": "Silent year film"
+            "description": "Year film with optional music"
           },
           "206": {
             "content": {

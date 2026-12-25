@@ -29,7 +29,17 @@
 }
 
 .layer {
+  overflow: hidden;
   background: #33283e;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  filter: blur(4cqw) saturate(1.25) brightness(0.8);
+  transform: scale(1.25);
 }
 
 .caption {

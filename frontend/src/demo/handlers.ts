@@ -8,7 +8,7 @@
  *
  * ORDER MATTERS: MSW uses the first matching handler (`/order` before `/:id`, catch-all last).
  */
-import { http, HttpResponse, type DefaultBodyType, type JsonBodyType, type PathParams, type StrictRequest } from 'msw'
+import { bypass, http, HttpResponse, type DefaultBodyType, type JsonBodyType, type PathParams, type StrictRequest } from 'msw'
 import { framedThumb, processUpload } from './images'
 import { DemoStore, DIRECTIONS, PURPOSES, type EventInput, type Purpose, type TimelineQuery, type UserUpdate, type Zoom } from './store'
 import { DemoApiError, HEX_COLOR, ICON_PATTERN, NOTE_ID, isISODateString, parseBody, type Body } from './validation'
@@ -255,7 +255,7 @@ const reading = [
   ),
 ]
 
-/** A video answered like the API's `FileResponse`: whole, or the byte range a player asks for (206). */
+/** Media answered like the API's `FileResponse`: whole, or the byte range a player asks for (206). */
 export function mediaRange(blob: Blob, range: string | null): Response {
   const headers = { 'Content-Type': blob.type || 'video/mp4', 'Cache-Control': MEDIA_CACHE, 'Accept-Ranges': 'bytes' }
   const match = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null
@@ -547,6 +547,12 @@ const backup = [
 ]
 
 const yearVideo = [
+  // Static hosts may return the entire MP3 for a Range request, which prevents seeking.
+  http.get('/music/:track.mp3', async ({ request }) => {
+    const response = await fetch(bypass(request.url))
+    if (!response.ok) return response
+    return mediaRange(await response.blob(), request.headers.get('range'))
+  }),
   http.get('/api/admin/year-video/scenes', answer(({ request }) =>
     store.yearVideo(integer(new URL(request.url).searchParams.get('year'), 'year', 1, 9999)), { admin: true })),
   http.all('/api/admin/year-video/*', answer(() => {

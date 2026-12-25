@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clock, frameCount, photoScale, sceneAt, sceneTiming, suggestHighlights, type Scene } from './montage'
+import { clock, frameCount, photoMoves, photoTransform, sceneAt, sceneTiming, suggestHighlights, type Scene } from './montage'
 
 describe('year video timing', () => {
   it.each([
@@ -33,10 +33,29 @@ describe('year video timing', () => {
     expect(at(80).dissolve).toBeNull()
     expect(at(75, false)).toEqual({ index: 1, first: 1, dissolve: null, caption: 1, opacity: 1 })
     expect(at(149, false).opacity).toBe(1)
-    expect(photoScale(0, 51)).toBe(0.96)
-    expect(photoScale(25, 51)).toBe(0.98)
-    expect(photoScale(50, 51)).toBe(1)
-    expect(photoScale(1, 51) - photoScale(0, 51)).toBeLessThan(photoScale(25, 51) - photoScale(24, 51))
+  })
+
+  it('alternates zoom and pans by still, skipping text cards and playing clips', () => {
+    const photo = { id: 'photo', kind: 'photo', display_url: '/photo', thumb_url: '/thumb', video_url: null } as const
+    const clip = { ...photo, kind: 'video', video_url: '/clip' } as const
+    const covers = [photo, null, clip, { ...photo, kind: 'poster' } as const, photo, photo, photo, photo, photo]
+    const moves = photoMoves(covers.map((cover, id) => ({
+      id, cover, title: `Scene ${id}`, date: '2025-02-03', day_order: id, child_ids: [1], created_at: '2025-02-03T00:00:00Z',
+    })))
+    const at = (i: number, frame: number) => moves[i] && photoTransform(moves[i], frame, 51)
+    expect(at(0, 0)).toContain('scale(0.96)')
+    expect(at(0, 25)).toContain('scale(0.98)')
+    expect(at(0, 50)).toContain('scale(1)')
+    expect(moves.slice(1, 3)).toEqual([null, null])
+    expect(at(3, 0)).toContain('translate(-3%, 0%)')
+    expect(at(3, 50)).toContain('translate(3%, 0%)')
+    expect(at(4, 0)).toBe(at(0, 50))
+    expect(at(4, 50)).toBe(at(0, 0))
+    expect(at(5, 0)).toContain('translate(0%, 3%)')
+    expect(at(5, 50)).toContain('translate(0%, -3%)')
+    expect(at(6, 0)).toBe(at(3, 50))
+    expect(at(7, 0)).toBe(at(5, 50))
+    expect(at(8, 0)).toBe(at(0, 0))
   })
 })
 

@@ -161,13 +161,18 @@ Under `/admin`, for administrators only.
     remove, restore or swap milestones. Switching between cuts keeps your edits to each one.
   - A scene shows the title, optionally the date, and the cover photo, Live Photo still or start of a muted video.
     Short clips hold their last frame. A warning identifies videos still processing or unavailable after conversion:
-    their processed poster is used instead. A milestone without media gets a text card. Soft fades and gentle photo
-    motion are independent; with reduced motion the photos start still.
+    their processed poster is used instead. A blurred copy of the photo or video poster fills the space around it.
+    Photos alternate between zooming in, zooming out and panning in different directions without cropping. Soft
+    fades and photo motion are independent; with reduced motion the photos start still. A milestone without media
+    gets a text card.
+  - *Música de fondo* starts at *Sin música*. Choose any of the ten [CC0 instrumentals](../frontend/public/music/LICENSE.txt)
+    and press *Reproducir* to hear it with your scenes. The same track loops as needed and fades out at the end
+    of the MP4. The tracks are included with Timelife and need no external music service or attribution.
   - Choose 1080p (default) or 720p for a lighter load, then *Crear vídeo MP4*. Your server does the work. You can
     leave and come back to see progress or download the file. Cancelling or retrying keeps the selection. Only the
     administrator who started the export can download it, until the first complete transfer, explicit discard or
-    24 hours after it is ready. An interrupted transfer can be retried. The MP4 has no audio, notes, places or
-    original metadata. **A downloaded copy is outside Timelife's access controls.** There is no public link.
+    24 hours after it is ready. An interrupted transfer can be retried. The MP4 excludes notes, places and the
+    original audio and metadata. **A downloaded copy is outside Timelife's access controls.** There is no public link.
 - **Importar y exportar** — **export** downloads one ZIP with everything: users, categories, children with their
   avatars and line colours, every milestone (the trash too) with its **original** photos, videos and Live Photo clips,
   year colours and appearance settings. Inside, the photos are in folders by year and milestone

@@ -429,7 +429,7 @@ async def discard_job(job_id: uuid.UUID, request: Request, admin: AdminUser) -> 
     response_class=Response,
     responses={
         200: {
-            "description": "Silent year film",
+            "description": "Year film with optional music",
             "content": {"video/mp4": {"schema": {"type": "string", "format": "binary"}}},
         },
         206: {

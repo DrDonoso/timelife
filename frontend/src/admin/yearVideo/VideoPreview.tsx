@@ -1,15 +1,34 @@
 import {
   IconChevronLeft, IconChevronRight, IconLock, IconPlayerPauseFilled, IconPlayerPlayFilled, IconTypography,
 } from '@tabler/icons-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { isAbortError } from '../../api/client'
 import type { YearVideoIn } from '../../api/schema.gen'
 import { Button } from '../../components/Button'
 import { IconButton } from '../../components/IconButton'
+import { cssUrl } from '../../components/utils'
 import { formatDate, useI18n } from '../../i18n'
-import { clock, END_FADE, FPS, photoScale, sceneAt, sceneTiming, type Scene } from './montage'
+import { clock, END_FADE, FPS, photoMoves, photoTransform, sceneAt, sceneTiming, type Scene } from './montage'
 import styles from './VideoPreview.module.css'
 
-type Effects = Pick<YearVideoIn, 'motion' | 'fades' | 'dates' | 'locale'>
+type Effects = Pick<YearVideoIn, 'motion' | 'fades' | 'dates' | 'locale' | 'music'>
+
+function playMedia(element: HTMLMediaElement, onError: () => void) {
+  void element.play().catch((error: unknown) => {
+    if (!isAbortError(error)) onError()
+  })
+}
+
+function syncMusic(track: HTMLAudioElement, position: number, total: number, playing: boolean) {
+  const seconds = position / FPS
+  const volume = Math.min(1, seconds / 0.4, (total - position) / FPS)
+  if (track.volume !== volume) track.volume = volume
+  if (!Number.isFinite(track.duration) || track.duration <= 0) return
+  const target = seconds % track.duration
+  const drift = Math.abs(track.currentTime - target)
+  // Let the player run freely across the loop boundary; seek only on a jump or real drift.
+  if (playing ? Math.min(drift, track.duration - drift) > 0.2 : drift > 0.001) track.currentTime = target
+}
 
 function Clip({ src, poster, frame, playing, onError }: {
   src: string
@@ -30,9 +49,7 @@ function Clip({ src, poster, frame, playing, onError }: {
       if (!rolling) {
         if (!element.paused) element.pause()
       } else if (element.paused && !element.ended) {
-        void element.play().catch((error: unknown) => {
-          if (!(error instanceof DOMException && error.name === 'AbortError')) onError()
-        })
+        playMedia(element, onError)
       }
     }
     const ready = () => sync(video)
@@ -53,19 +70,38 @@ interface PreviewProps extends Effects {
   suspended: boolean
   failed: Scene | undefined
   onFailure: (id: number | null) => void
+  musicFailed: boolean
+  onMusicFailure: (failed: boolean) => void
 }
 
-export function VideoPreview({ scenes, total, fades, motion, dates, locale, suspended, failed, onFailure }: PreviewProps) {
+export function VideoPreview({
+  scenes, total, fades, motion, dates, locale, music, suspended, failed, onFailure, musicFailed, onMusicFailure,
+}: PreviewProps) {
   const { t } = useI18n()
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const screen = useRef<HTMLDivElement>(null)
+  const audio = useRef<HTMLAudioElement>(null)
+  const moves = useMemo(() => photoMoves(scenes), [scenes])
   const count = scenes.length
-  if (playing && (suspended || failed || position >= total)) setPlaying(false)
+  const error = failed ? t('admin.yearVideo.mediaError', { title: failed.title }) : musicFailed ? t('admin.yearVideo.musicError') : null
+  if (playing && (suspended || error || position >= total)) setPlaying(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (audio.current) syncMusic(audio.current, position, total, playing)
+  }, [music, position, total, playing])
+
+  useLayoutEffect(() => {
     if (!playing) return
+    const track = audio.current
+    function playMusic() {
+      if (track) playMedia(track, () => {
+        if (audio.current === track) onMusicFailure(true)
+      })
+    }
+    playMusic()
+    let buffering = false
     let last = performance.now()
     let request = requestAnimationFrame(tick)
     function tick(now: number) {
@@ -75,6 +111,16 @@ export function VideoPreview({ scenes, total, fades, motion, dates, locale, susp
       // Keep the clock still while buffering, rather than skipping past a slow scene.
       const visible = screen.current?.querySelectorAll<HTMLImageElement | HTMLVideoElement>('[data-visible] > img, [data-visible] > video')
       if (visible && Array.from(visible).some((item) => item instanceof HTMLVideoElement ? item.readyState < 2 : !item.complete)) {
+        if (!buffering) track?.pause()
+        buffering = true
+        last = now
+        return
+      }
+      if (buffering) {
+        buffering = false
+        playMusic()
+      }
+      if (track && track.readyState < 2) {
         last = now
         return
       }
@@ -84,10 +130,11 @@ export function VideoPreview({ scenes, total, fades, motion, dates, locale, susp
     const pause = () => { if (document.hidden) setPlaying(false) }
     document.addEventListener('visibilitychange', pause)
     return () => {
+      track?.pause()
       cancelAnimationFrame(request)
       document.removeEventListener('visibilitychange', pause)
     }
-  }, [playing, total])
+  }, [playing, total, music, onMusicFailure])
 
   // Show a useful poster at rest. Playback itself starts with frame zero, including the fade.
   const frame = Math.min(position, total - 1)
@@ -102,20 +149,28 @@ export function VideoPreview({ scenes, total, fades, motion, dates, locale, susp
 
   return (
     <section className={styles.preview} aria-label={t('admin.yearVideo.preview')}>
+      {music && (
+        // oxlint-disable-next-line jsx-a11y/media-has-caption -- Instrumental only, named and described in the music selector.
+        <audio ref={audio} key={`${music}:${attempt}`} src={`/music/${music}.mp3`} preload="metadata" loop
+          onLoadedMetadata={(event) => syncMusic(event.currentTarget, position, total, playing)}
+          onError={() => onMusicFailure(true)} />
+      )}
       <div className={styles.screen} ref={screen}>
         <div className={styles.film} style={{ opacity: !playing && !position ? 1 : opacity }} key={attempt}>
           {scenes.slice(first, first + 2).map(({ id, cover }, offset) => {
             const { start, length } = sceneTiming(first + offset, total, count, fades)
             const local = frame - start
             const visible = !offset || dissolve !== null
+            const move = moves[first + offset]
             return (
               <div key={id} className={styles.layer} data-visible={visible || undefined}
                 style={{ opacity: offset ? dissolve ?? 0 : 1 }} aria-hidden="true">
+                {cover && <div className={styles.backdrop} style={{ backgroundImage: cssUrl(cover.display_url) }} />}
                 {cover?.video_url ? (
                   <Clip src={cover.video_url} poster={cover.display_url} frame={local} playing={playing && visible} onError={() => onFailure(id)} />
                 ) : cover && (
                   <img src={cover.display_url} alt="" onError={() => onFailure(id)}
-                    style={motion && visible ? { transform: `scale(${photoScale(local, length)})` } : undefined} />
+                    style={motion && visible && move ? { transform: photoTransform(move, local, length) } : undefined} />
                 )}
               </div>
             )
@@ -132,7 +187,7 @@ export function VideoPreview({ scenes, total, fades, motion, dates, locale, susp
       </div>
       <div className={styles.controls}>
         <IconButton icon={playing ? IconPlayerPauseFilled : IconPlayerPlayFilled} variant="primary"
-          label={t(playing ? 'admin.yearVideo.pause' : 'admin.yearVideo.play')} isDisabled={!!failed}
+          label={t(playing ? 'admin.yearVideo.pause' : 'admin.yearVideo.play')} isDisabled={!!error}
           onPress={() => {
             if (position === total) setPosition(0)
             setPlaying(!playing)
@@ -158,10 +213,10 @@ export function VideoPreview({ scenes, total, fades, motion, dates, locale, susp
         </div>
         <IconButton label={t('admin.yearVideo.next')} icon={IconChevronRight} isDisabled={index + 1 === count} onPress={() => jump(index + 1)} />
       </div>
-      {failed && (
+      {error && (
         <div className={styles.error} role="alert">
-          {t('admin.yearVideo.mediaError', { title: failed.title })}
-          <Button size="sm" onPress={() => { setAttempt(attempt + 1); onFailure(null) }}>{t('common.retry')}</Button>
+          {error}
+          <Button size="sm" onPress={() => { setAttempt(attempt + 1); onFailure(null); onMusicFailure(false) }}>{t('common.retry')}</Button>
         </div>
       )}
       <p className={styles.privacy}><IconLock size={16} aria-hidden="true" />{t('admin.yearVideo.privacy')}</p>
