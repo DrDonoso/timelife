@@ -2,7 +2,7 @@ import type { Messages } from '../../types'
 import type { adminBackup as source } from '../es/adminBackup'
 
 export const adminBackup: Messages<typeof source> = {
-  description: 'Transfere uma cópia completa do Timelife ou restaura uma cópia neste servidor.',
+  description: 'Transfere uma cópia da linha do tempo da família ou restaura uma cópia neste servidor.',
   size: '≈ {size}',
   summary: {
     events: { zero: 'Sem marcos', one: '{count} marco', other: '{count} marcos' },
@@ -20,10 +20,10 @@ export const adminBackup: Messages<typeof source> = {
   export: {
     title: 'Exportar',
     description:
-      'Um ficheiro ZIP com tudo: os marcos (incluindo os do lixo) com as suas fotos e vídeos originais, as crianças, as categorias, os utilizadores e a aparência. Ao abri-lo, verás as fotos organizadas por ano e por marco.',
+      'Um ficheiro ZIP com os marcos (incluindo os do lixo), as suas fotos e vídeos originais, as crianças, as categorias, os utilizadores e a aparência. Ao abri-lo, verás as fotos organizadas por ano e por marco.',
     contents: 'Conteúdo da cópia',
     action: 'Transferir cópia',
-    note: 'A transferência começa de imediato e, com muitos vídeos, pode demorar. As sessões não são copiadas: cada pessoa volta a entrar com a sua conta Google.',
+    note: 'A transferência começa de imediato e, com muitos vídeos, pode demorar. O ZIP não inclui os favoritos privados nem as sessões. Cada pessoa terá de voltar a iniciar sessão.',
     loadError: 'Não foi possível calcular o conteúdo da cópia.',
   },
   import: {
@@ -70,7 +70,7 @@ export const adminBackup: Messages<typeof source> = {
     confirm: {
       title: 'Substituir tudo?',
       message:
-        'Tudo o que existe agora no Timelife será apagado e substituído pela cópia de {date}. Não é possível anular: se tiveres dúvidas, transfere primeiro uma cópia.',
+        'A cópia de {date} vai substituir tudo o que existe agora no Timelife. Os favoritos de todos também serão apagados e não podem ser recuperados a partir do ZIP. Não é possível anular.',
       action: 'Substituir tudo',
     },
     running: {

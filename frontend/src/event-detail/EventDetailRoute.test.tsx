@@ -5,6 +5,7 @@ import { Outlet, RouterProvider, createMemoryRouter, type RouteObject } from 're
 import { AppProviders } from '../App'
 import type { EventOut, ImageOut } from '../api/schema.gen'
 import type { EventEditorProps } from '../admin/events/EventEditor'
+import { deferred } from '../admin/events/testing'
 import { RootLayout } from '../shell/RootLayout'
 import {
   ADMIN_SESSION,
@@ -108,7 +109,7 @@ function renderDetail(entries: Entry[], { initialIndex }: { initialIndex?: numbe
 }
 
 function signIn(session = VIEWER_SESSION, event: MockHandler = EVENT, extra: Record<string, MockHandler> = {}) {
-  return mockSignedIn(session, { 'GET /api/events/5': event, ...extra })
+  return mockSignedIn(session, { 'GET /api/events/5': event, 'GET /api/favorites/5': { saved: false }, ...extra })
 }
 
 const where = (router: ReturnType<typeof renderDetail>['router']) =>
@@ -131,6 +132,54 @@ afterEach(() => {
 })
 
 describe('EventDetailRoute: card', () => {
+  it('lets a viewer bookmark a milestone without photos by keyboard and retry a failed save', async () => {
+    const user = userEvent.setup()
+    const request = deferred<unknown>()
+    const save = vi.fn().mockReturnValueOnce(request.promise).mockReturnValue(reply(204))
+    signIn(VIEWER_SESSION, { ...EVENT, images: [], cover_image_id: null }, {
+      'PUT /api/favorites/5': save,
+      'DELETE /api/favorites/5': reply(204),
+    })
+    renderDetail(['/c/ana/e/5'])
+    const heart = await screen.findByRole('button', { name: 'Guardar en mis favoritos · Solo tú', pressed: false })
+    act(() => heart.focus())
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(heart).toHaveAttribute('aria-disabled', 'true'))
+    expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await user.keyboard('{Enter}')
+    expect(save).toHaveBeenCalledTimes(1)
+    request.resolve(reply(503))
+    const failure = await within(screen.getByRole('dialog')).findByRole('alert')
+    expect(heart).toHaveAttribute('aria-pressed', 'false')
+    await user.click(within(failure).getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'true'))
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(heart).toHaveAccessibleName('Quitar de mis favoritos · Solo tú')
+    await user.click(heart)
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'false'))
+  })
+
+  it('does not offer to save when the private status could not be read', async () => {
+    const user = userEvent.setup()
+    const read = vi.fn().mockReturnValueOnce(reply(503)).mockReturnValue({ saved: true })
+    signIn(ADMIN_SESSION, EVENT, { 'GET /api/favorites/5': read })
+    renderDetail(['/c/ana/e/5'])
+    const failure = await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: /Guardar en mis favoritos/ })).toBeNull()
+    await user.click(within(failure).getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('button', { name: /Quitar de mis favoritos/, pressed: true })).toBeVisible()
+  })
+
+  it('picks up a bookmark from another device when the window regains focus', async () => {
+    let saved = false
+    signIn(VIEWER_SESSION, EVENT, { 'GET /api/favorites/5': () => ({ saved }) })
+    renderDetail(['/c/ana/e/5'])
+    const heart = await screen.findByRole('button', { name: /Guardar en mis favoritos/, pressed: false })
+    saved = true
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await waitFor(() => expect(heart).toHaveAttribute('aria-pressed', 'true'))
+  })
+
   it('opens a dialog named after the event with its date, place, title and notes', async () => {
     signIn()
     renderDetail(['/c/ana/e/5'])

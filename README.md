@@ -49,11 +49,13 @@ and try every administration page. Nothing is stored or sent anywhere — reload
 - **Search** titles, notes and places, with highlighted matches. Filter by date range and category.
 - **Memories, "on this day"**: the milestones that turn a month (up to 11) or a whole year old today, told once when
   you come in — or in a notification at 9:00 — and kept under the clock in the header.
+- **[My favorites](docs/features.md#my-favorites)**: tap the heart on a milestone to keep a private shortcut to it
+  across your devices. No likes or notifications.
 - **Notifications** on phones and computers (an iPhone too, with the app on the Home Screen): the day's memories, the
   children's birthdays and each milestone someone else adds, as each person chooses.
 - **Administration** to add milestones (drag-and-drop uploads, cover framing, the order of a day's milestones),
   children, categories, colours, users and a trash bin.
-- **Import and export**: one ZIP with everything, original photos included, to move to another server or keep a copy.
+- **Import and export**: one ZIP with the family timeline and original photos, but not private favorites.
 - **Yearbook**: administrators can choose milestones, turn the pages and download a compact A4 PDF in one tap.
   Unlike a backup, it cannot be restored. Copies are outside Timelife's access controls.
 - **Year in review**: preview the full year or up to 30 highlights with a photo cover, gentle motion, blurred

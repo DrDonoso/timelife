@@ -251,14 +251,6 @@
   outline-offset: 2px;
 }
 
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-}
-
 /* ── Same-day groups (drag to choose which event comes first) ───────── */
 
 .dayGroup {
@@ -316,13 +308,6 @@
 
 .handle {
   grid-area: handle;
-}
-
-.pageInfo {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 767px) {

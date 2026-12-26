@@ -11,6 +11,11 @@ export const components = {
   select: {
     placeholder: 'Selecciona una opción',
   },
+  pagination: {
+    previous: 'Anterior',
+    next: 'Siguiente',
+    page: 'Página {page} de {pages}',
+  },
   textArea: {
     counter: '{count} / {max}',
   },

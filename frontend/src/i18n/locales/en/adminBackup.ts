@@ -2,7 +2,7 @@ import type { Messages } from '../../types'
 import type { adminBackup as source } from '../es/adminBackup'
 
 export const adminBackup: Messages<typeof source> = {
-  description: 'Download a full copy of Timelife or restore a copy on this server.',
+  description: 'Download a copy of the family timeline or restore one on this server.',
   size: '≈ {size}',
   summary: {
     events: { zero: 'No milestones', one: '{count} milestone', other: '{count} milestones' },
@@ -20,10 +20,10 @@ export const adminBackup: Messages<typeof source> = {
   export: {
     title: 'Export',
     description:
-      'One ZIP file with everything: the milestones (those in the trash too) with their original photos and videos, the children, the categories, the users and the appearance. Open it and you will find the photos sorted by year and milestone.',
+      'One ZIP file with the milestones (those in the trash too), their original photos and videos, the children, the categories, the users and the appearance. Open it and you will find the photos sorted by year and milestone.',
     contents: 'What the copy holds',
     action: 'Download a copy',
-    note: 'The download starts right away and may take a while with many videos. Sessions are not copied: everyone signs in again with their Google account.',
+    note: 'The download starts right away and may take a while with many videos. The ZIP leaves out private favorites and sessions. Everyone will need to sign in again.',
     loadError: 'Could not work out what the copy holds.',
   },
   import: {
@@ -70,7 +70,7 @@ export const adminBackup: Messages<typeof source> = {
     confirm: {
       title: 'Replace everything?',
       message:
-        'Everything in Timelife now will be deleted and replaced by the copy of {date}. This cannot be undone: if in doubt, download a copy first.',
+        'The copy from {date} will replace everything in Timelife. This also deletes everyone’s private favorites, which the ZIP cannot restore. This cannot be undone.',
       action: 'Replace everything',
     },
     running: {

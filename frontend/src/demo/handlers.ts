@@ -116,6 +116,14 @@ function timelineQuery(request: Request): TimelineQuery {
   }
 }
 
+function eventPageQuery(query: URLSearchParams) {
+  return {
+    childId: query.has('child_id') ? integer(query.get('child_id'), 'child_id') : null,
+    page: query.has('page') ? integer(query.get('page'), 'page', 1, 100_000) : 1,
+    pageSize: query.has('page_size') ? integer(query.get('page_size'), 'page_size', 1, 100) : 50,
+  }
+}
+
 // Bodies (src/timelife/contracts.py) ----------------------------------------------------------
 
 function eventBody(body: Body): EventInput {
@@ -228,6 +236,18 @@ const memories = [
   ),
 ]
 
+const favorites = [
+  http.get('/api/favorites', answer(({ request }) => {
+    const query = new URL(request.url).searchParams
+    const sort = query.get('sort') ?? 'saved'
+    if (sort !== 'saved' && sort !== 'date') throw invalid('sort', 'literal_error')
+    return store.favorites({ ...eventPageQuery(query), sort })
+  })),
+  http.get('/api/favorites/:eventId', answer(({ params }) => store.favoriteState(integer(params.eventId, 'event_id')))),
+  http.put('/api/favorites/:eventId', answer(({ params }) => store.setFavorite(integer(params.eventId, 'event_id'), true), { status: 204 })),
+  http.delete('/api/favorites/:eventId', answer(({ params }) => store.setFavorite(integer(params.eventId, 'event_id'), false), { status: 204 })),
+]
+
 const reading = [
   http.get('/api/children', answer(() => store.listChildren())),
   http.get('/api/categories', answer(() => store.listCategories())),
@@ -282,16 +302,13 @@ const events = [
     answer(
       ({ request }) => {
         const query = new URL(request.url).searchParams
-        const childId = query.get('child_id')
         const categoryId = query.get('category_id')
         return store.adminEvents({
+          ...eventPageQuery(query),
           q: search(query),
-          childId: childId === null ? null : integer(childId, 'child_id'),
           categoryId: categoryId === null ? null : integer(categoryId, 'category_id'),
           dateFrom: optionalDate(query, 'date_from'),
           dateTo: optionalDate(query, 'date_to'),
-          page: query.has('page') ? integer(query.get('page'), 'page', 1, 100_000) : 1,
-          pageSize: query.has('page_size') ? integer(query.get('page_size'), 'page_size', 1, 100) : 50,
         })
       },
       { admin: true },
@@ -572,6 +589,7 @@ export const handlers = [
   ...platform,
   ...whatsNew,
   ...memories,
+  ...favorites,
   ...reading,
   ...events,
   ...uploads,

@@ -38,7 +38,7 @@
 
 .bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 480px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 480px) minmax(max-content, 1fr);
   align-items: center;
   gap: var(--space-4);
   height: 100%;
@@ -82,6 +82,15 @@
   min-width: 0;
 }
 
+.end .favorites {
+  color: var(--color-text-muted);
+}
+
+.end .favorites[aria-current='page'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+}
+
 .mobileSearch {
   position: absolute;
   inset: 0;
@@ -111,9 +120,9 @@
   outline: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1199px) {
   .bar {
-    grid-template-columns: minmax(0, auto) minmax(160px, 1fr) auto;
+    grid-template-columns: minmax(0, auto) minmax(160px, 1fr) max-content;
     gap: var(--space-3);
     padding: 0 var(--space-4);
   }
@@ -133,5 +142,24 @@
   .end {
     grid-column: 2;
     gap: 2px;
+  }
+}
+
+@media (max-width: 399px) {
+  .bar {
+    padding: 0 var(--space-1);
+    gap: var(--space-1);
+  }
+
+  .start {
+    gap: var(--space-1);
+  }
+
+  .end {
+    gap: 0;
+  }
+
+  .end > :is(button, a) {
+    max-width: 36px;
   }
 }

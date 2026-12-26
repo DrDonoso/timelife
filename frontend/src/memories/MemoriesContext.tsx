@@ -64,7 +64,8 @@ export function MemoriesProvider({ children }: { children: ReactNode }) {
 
   const opened = reached(state.data?.opened_on, today)
   const announced = reached(state.data?.announced_on, today)
-  const timeline = useTimeline('all', EMPTY_FILTERS, { enabled: isOpen || (state.isSuccess && !opened) })
+  // A direct visit to favorites should only fetch its page, unless the memories panel is opened.
+  const timeline = useTimeline('all', EMPTY_FILTERS, { enabled: isOpen || (!!timelinePath && state.isSuccess && !opened) })
   const events = timeline.data?.events ?? null
   const memories = useMemo(() => (events ? memoriesOn(events, today) : null), [events, today])
 

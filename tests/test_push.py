@@ -826,6 +826,8 @@ def test_each_new_milestone_is_told_once_and_edits_are_not(
     ]
 
     assert update_event(client, first, title="Primeros pasitos").status_code == 200
+    assert client.put(f"/api/favorites/{first['id']}").status_code == 204
+    assert client.delete(f"/api/favorites/{first['id']}").status_code == 204
     tick(client, at(2, 1))
     assert len(service.requests) == 2
     assert queued(client) == []

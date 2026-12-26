@@ -18,7 +18,8 @@ the names of buttons and pages are given here as they appear in Spanish.
 
 ## Roles
 
-- **viewer** (*Lector*) — sees every child's timeline, the event details, photos and videos;
+- **viewer** (*Lector*) — sees every child's timeline, the event details, photos and videos, and can save private
+  [favorites](features.md#my-favorites);
 - **admin** — additionally adds and edits milestones, uploads photos and videos, creates yearbooks and year-in-review
   videos, and manages children, categories, appearance, users, the trash and backups. Each administrator can only
   retrieve their own video export.

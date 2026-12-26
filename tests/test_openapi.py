@@ -12,7 +12,7 @@ SCHEMA_NAMES = {
     "PasswordResetIn", "SetupIn", "UserOut", "UserCreateIn", "UserUpdateIn", "UserPasswordIn",
     "ImageOut", "UploadOut", "ChildOut", "ChildIn", "ChildColorIn", "OrderIn", "CategoryOut",
     "CategoryIn", "EventImageIn", "EventIn", "EventUpdateIn", "EventOut", "EventSummaryOut",
-    "EventPageOut", "DayOrderIn", "TrashItemOut", "TimelineCoverOut", "TimelineEventOut",
+    "EventPageOut", "FavoriteStateOut", "DayOrderIn", "TrashItemOut", "TimelineCoverOut", "TimelineEventOut",
     "TimelineSuggestionOut", "TimelineOut", "YearColorOut", "AppearanceOut", "YearColorIn",
     "SettingsIn", "ImageCrop",
     "LocationOut", "WhatsNewOut", "WhatsNewSeenIn", "MemoriesOut", "MemoriesSeenIn",
@@ -66,6 +66,10 @@ ENDPOINTS: dict[tuple[str, str], tuple[str, str | None, str | None]] = {
     ("post", "/api/admin/trash/{event_id}/restore"): ("200", None, "EventOut"),
     ("delete", "/api/admin/trash/{event_id}"): ("204", None, None),
     ("get", "/api/events/{event_id}"): ("200", None, "EventOut"),
+    ("get", "/api/favorites"): ("200", None, "EventPageOut"),
+    ("get", "/api/favorites/{event_id}"): ("200", None, "FavoriteStateOut"),
+    ("put", "/api/favorites/{event_id}"): ("204", None, None),
+    ("delete", "/api/favorites/{event_id}"): ("204", None, None),
     ("get", "/api/children/{child_id}/timeline"): ("200", None, "TimelineOut"),
     ("get", "/api/timeline"): ("200", None, "TimelineOut"),
     ("get", "/api/admin/year-video/scenes"): ("200", None, "YearVideoCatalogOut"),
@@ -146,6 +150,11 @@ def test_query_parameters(spec: dict[str, Any]) -> None:
     assert events["page"]["schema"]["default"] == 1
     assert events["page_size"]["schema"]["default"] == 50
     assert events["page_size"]["schema"]["maximum"] == 100
+
+    favorites = parameters(spec, "get", "/api/favorites")
+    assert set(favorites) == {"child_id", "sort", "page", "page_size"}
+    assert favorites["sort"]["schema"]["default"] == "saved"
+    assert favorites["sort"]["schema"]["enum"] == ["saved", "date"]
 
     upload = spec["paths"]["/api/admin/uploads"]["post"]
     assert parameters(spec, "post", "/api/admin/uploads")["purpose"]["required"] is True

@@ -55,13 +55,14 @@ Categories: `categoryName(category, lang)`, `categoriesById`, `pickCategories(id
 | Component | Key props | Notes |
 |---|---|---|
 | `Button` | `variant` primary·secondary(default)·ghost·danger, `size` sm·md·lg, `icon`, `iconEnd`, `isLoading`, `fullWidth`, react-aria `onPress`, `type`, `isDisabled` | `LinkButton` = same look with `href` (client-side navigation). |
-| `IconButton` | **`label`** (aria-label + tooltip), `icon`, `variant` ghost·secondary·primary·danger·overlay, `size`, `badge`, `tooltip`, `isLoading` | `overlay` = dark glass for buttons over photos. Put state in `label` ("Filtros · 2 activos"). |
+| `IconButton` | **`label`** (aria-label + tooltip), `icon`, `variant` ghost·secondary·primary·danger·overlay, `size`, `badge`, `tooltip`, `isLoading`, `isPending` | `overlay` = dark glass for buttons over photos. Put state in `label` ("Filtros · 2 activos"). `isPending` keeps the icon; `isLoading` replaces it with a spinner. |
 | `Modal` | `isOpen`, `onOpenChange`, `title` or `aria-label`, `size` sm·md·lg·xl, `fullScreenOnMobile`, `swipeToClose`, `footer`, `bleed`, `originRect`, `isDismissable`, `hideCloseButton`, `role` | Children/footer may be `(close) => …`. `originRect` = screen rect it grows from / shrinks to. Without a title the close button floats. `swipeToClose`: full screen on a phone, pulling the panel down from the top of its content closes it. |
 | `ConfirmDialog` | `isOpen`, `onOpenChange`, `title`, children (message), `onConfirm`, `tone` danger·primary, `confirmLabel`, `isConfirmDisabled`, `isPending` | `isConfirmDisabled` leaves Cancel available during preparation. If `onConfirm` returns a promise it shows a spinner, closes on success and shows the translated error on failure. |
 | `Drawer` | `isOpen`, `onOpenChange`, `side` left·right, `title`/`aria-label`, `width` | Full-height modal side panel (mobile nav, mobile filters). |
 | `Spinner` / `LoadingState` | `size`, `label`, `decorative` / `message`, `fill`, `overlay` | `LoadingState` fades in after 250 ms; `overlay` floats it in a card over the page (Suspense fallback of lazy overlay routes). |
 | `EmptyState` | `icon`, `title`, `description`, `actions`, `tone` neutral·error, `size`, `headingLevel` | Centres itself in flex columns. |
 | `PageHeader` | `title`, `description`, `icon`, `actions` | Admin page title (h1). |
+| `Pagination` | `label`, `page`, `pages`, `onPage` | Previous/next navigation for a 1-based page; hidden when there is only one page. |
 | `Avatar` / `AvatarGroup` | `name`, `image` (ImageOut → `thumb_url`), `size` xs·sm·md·lg·xl·px, `decorative`, `ring` / `people`, `max` | Initials on a deterministic warm colour when there is no photo. |
 | `CategoryBadge` / `CategoryBadgeGroup` | `category`, `size` (26), `decorative`, `ring` / `categories`, `max` (3) | White icon on `ensureContrast(adapt(color))` (palette-adapted); group shows "+N". |
 | `CategoryPill` | `category`, `size` sm·md·lg, `expanded?` | Circle → pill (icon + name) on hover / keyboard focus / tap (tap again or outside to close); colour adapted to the palette, then `ensureContrast`, white text, no border; accessible name = category name. |

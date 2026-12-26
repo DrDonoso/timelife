@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     MetaData,
     String,
     Text,
@@ -283,6 +284,21 @@ class Event(Base):
     @property
     def category_ids(self) -> list[int]:
         return [link.category_id for link in sorted(self.category_links, key=lambda x: x.position)]
+
+
+class EventFavorite(Base):
+    """A private bookmark, kept while the event is in the trash."""
+
+    __tablename__ = "event_favorites"
+    __table_args__ = (Index("ix_event_favorites_saved", "user_id", "saved_at", "event_id"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("events.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    saved_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Image(Base):

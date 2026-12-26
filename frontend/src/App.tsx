@@ -23,28 +23,33 @@ import { WhatsNewLayout } from './whatsNew/WhatsNewLayout'
 // Code-split routes: the timeline loads without the admin panel or the event detail (which loads
 // the editor only when an admin edits).
 const AdminLayout = lazy(() => import('./admin/AdminLayout').then((module) => ({ default: module.AdminLayout })))
+const FavoritesPage = lazy(() => import('./favorites/FavoritesPage').then((module) => ({ default: module.FavoritesPage })))
 const EventDetailRoute = lazy(() =>
   import('./event-detail/EventDetailRoute').then((module) => ({ default: module.EventDetailRoute })),
 )
 const NewEventRoute = lazy(() => import('./event-detail/NewEventRoute').then((module) => ({ default: module.NewEventRoute })))
 
-/** Shown over the timeline while the event detail code loads (the first time only). */
+/** Shown over the current page while the event detail code loads (the first time only). */
 function EventDetailFallback() {
   const { t } = useI18n()
   return <LoadingState overlay message={t('detail.loading')} />
 }
 
-/** Event detail and new-milestone routes, the same under a child's timeline and the family one. */
+function eventDetailRoute(): RouteObject {
+  return {
+    path: 'e/:eventId',
+    element: (
+      <Suspense fallback={<EventDetailFallback />}>
+        <EventDetailRoute />
+      </Suspense>
+    ),
+  }
+}
+
+/** Only timelines offer milestone creation. */
 function timelineChildren(): RouteObject[] {
   return [
-    {
-      path: 'e/:eventId',
-      element: (
-        <Suspense fallback={<EventDetailFallback />}>
-          <EventDetailRoute />
-        </Suspense>
-      ),
-    },
+    eventDetailRoute(),
     {
       path: 'new',
       element: (
@@ -60,7 +65,7 @@ function timelineChildren(): RouteObject[] {
  * Route tree (spec 30):
  * /login · /setup (administrator recovery link) · /reset-password (e-mailed link) · / (→
  * remembered/first child, or the family) · /c/:childSlug (timeline) · /all (every child together)
- * · …/e/:eventId (detail) · …/new (new milestone, admins) · /admin/* (admins, lazy) · * (404).
+ * · /favorites (private collection) · …/e/:eventId (detail) · …/new (new milestone, admins) · /admin/* (admins, lazy) · * (404).
  * Every signed-in page can show what is new in Timelife (WhatsNewLayout) and knows whether this
  * device gets notifications (PushProvider).
  */
@@ -85,6 +90,15 @@ export const routes: RouteObject[] = [
             element: <AppShell />,
             children: [
               { index: true, element: <RootRedirect /> },
+              {
+                path: 'favorites',
+                element: (
+                  <Suspense fallback={<LoadingState fill />}>
+                    <FavoritesPage />
+                  </Suspense>
+                ),
+                children: [eventDetailRoute()],
+              },
               {
                 path: 'c/:childSlug',
                 element: (

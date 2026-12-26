@@ -31,9 +31,6 @@ export const adminEvents = {
   },
   pagination: {
     label: 'Paginación de eventos',
-    previous: 'Anterior',
-    next: 'Siguiente',
-    page: 'Página {page} de {pages}',
   },
   dayOrder: {
     title: 'Mismo día · {date}',

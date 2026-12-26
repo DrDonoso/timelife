@@ -24,7 +24,7 @@ export function ChildSwitcher({ compact = false }: { compact?: boolean }) {
       {isAll ? (
         <AvatarGroup
           people={children.map((item) => ({ id: item.id, name: item.name, image: item.avatar }))}
-          max={3}
+          max={compact ? 2 : 3}
           size={compact ? 26 : 30}
           label={name}
         />

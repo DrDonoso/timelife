@@ -1,7 +1,7 @@
 // Renders the screenshots of README.md and docs/ from the static demo, so they only ever show its
 // made-up sample data: `npm run gen:screenshots` builds the demo, serves dist-demo/ with Vite's
 // preview server and captures each view with Playwright's Chromium into ../docs/images/ (plus
-// themes.png, the family timeline on a phone in every colour theme). Memories and annual keepsakes
+// themes.png, the family timeline on a phone in every colour theme). Memories, favorites and annual keepsakes
 // use fixed days so the same milestones are always available.
 //
 // Run it after visible interface changes and commit the PNGs. Uses Playwright's Chromium
@@ -50,6 +50,24 @@ async function openSearch(page) {
   await page.getByRole('option', { name: 'First trip to the zoo' }).locator('mark').waitFor()
 }
 
+async function openFavorites(page) {
+  await page.clock.setFixedTime(new Date('2026-10-21T10:00:00Z'))
+  await page.goto('/all?zoom=events')
+  // Stay in one tab without reloading: the demo's bookmarks live only in memory.
+  for (const title of ['First birthday!', 'First ice cream', 'Emma reads Leo a story']) {
+    await page.getByRole('combobox', { name: 'Search milestones' }).fill(title)
+    await page.getByRole('option', { name: title, exact: true }).first().click()
+    const card = page.getByRole('dialog', { name: title })
+    await card.getByRole('button', { name: /^Save to my favorites/ }).click()
+    await card.getByRole('button', { name: /^Remove from my favorites/ }).waitFor()
+    await card.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.waitForURL(/\/all\?/)
+  }
+  await page.getByRole('link', { name: 'My favorites' }).click()
+  await page.getByRole('list', { name: 'My favorites' }).getByRole('link').nth(2).waitFor()
+  await page.mouse.move(0, 0)
+}
+
 async function openYearbook(page) {
   await page.clock.setFixedTime(new Date('2026-12-25T10:00:00Z'))
   await page.goto('/admin/yearbook')
@@ -81,6 +99,7 @@ const SHOTS = [
   { file: 'search.png', device: DESKTOP, mode: 'light', show: openSearch },
   { file: 'event.png', device: DESKTOP, mode: 'light', show: (page) => openMilestone(page, '/all', 'Christmas together') },
   { file: 'memories.png', device: DESKTOP, mode: 'light', show: openMemories },
+  { file: 'favorites.png', device: DESKTOP, mode: 'light', show: openFavorites },
   { file: 'yearbook.png', device: DESKTOP, mode: 'light', show: openYearbook },
   { file: 'year-video.png', device: { ...DESKTOP, viewport: { width: 1440, height: 940 } }, mode: 'light', show: openYearVideo },
   {

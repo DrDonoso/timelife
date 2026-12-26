@@ -22,6 +22,7 @@ TABLES = {
     "password_resets",
     "categories",
     "events",
+    "event_favorites",
     "images",
     "children",
     "event_children",

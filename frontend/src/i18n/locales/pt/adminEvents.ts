@@ -33,9 +33,6 @@ export const adminEvents: Messages<typeof source> = {
   },
   pagination: {
     label: 'Paginação de eventos',
-    previous: 'Anterior',
-    next: 'Seguinte',
-    page: 'Página {page} de {pages}',
   },
   dayOrder: {
     title: 'Mesmo dia · {date}',

@@ -163,6 +163,10 @@ export interface EventUpdateIn {
   version: number
 }
 
+export interface FavoriteStateOut {
+  saved: boolean
+}
+
 export interface GoogleStartIn {
   return_path?: string
 }

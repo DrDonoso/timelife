@@ -10,6 +10,7 @@ import { IconButton } from '../components/IconButton'
 import { Tooltip } from '../components/Tooltip'
 import { cx } from '../components/utils'
 import { useCurrentChild } from '../contexts/CurrentChildContext'
+import { FavoriteButton } from '../favorites/FavoriteButton'
 import { CategoryIcon } from '../icons/CategoryIcon'
 import { useI18n } from '../i18n'
 import { useThemeColors } from '../theme/useThemeColors'
@@ -23,6 +24,8 @@ import { PhotoViewer } from './PhotoViewer'
 
 export interface DetailToolbarProps {
   onClose: () => void
+  /** Only a loaded, visible milestone can be bookmarked. */
+  eventId?: number
   /** Shows the pencil button (admins only). */
   onEdit?: () => void
   /** Hover/focus on the pencil: a good moment to preload the editor. */
@@ -33,9 +36,10 @@ export interface DetailToolbarProps {
   tone?: 'overlay' | 'surface'
 }
 
-/** Close (and edit) buttons floating at the card's top-right corner, pinned while it scrolls. */
+/** Card actions floating at the top-right corner, pinned while it scrolls. */
 export function DetailToolbar({
   onClose,
+  eventId,
   onEdit,
   onEditIntent,
   editButtonRef,
@@ -48,6 +52,7 @@ export function DetailToolbar({
   return (
     <div className={styles.toolbar}>
       <div ref={actionsRef} className={styles.actions}>
+        {eventId !== undefined && <FavoriteButton eventId={eventId} variant={variant} className={className} />}
         {onEdit && (
           <IconButton
             ref={editButtonRef}
@@ -88,7 +93,7 @@ function FallbackHeader({ category }: { category: CategoryOut | null }) {
   )
 }
 
-/** Small avatars of the children of the event (shared ones, or any on the family timeline); the name shows on hover / keyboard focus. */
+/** Children of the event; the name shows on hover / keyboard focus. */
 function SharedChildren({ people }: { people: readonly ChildOut[] }) {
   const { t } = useI18n()
   return (
@@ -122,7 +127,7 @@ export interface EventCardProps {
 export function EventCard({ event, onClose, onEdit, onEditIntent, editButtonRef }: EventCardProps) {
   const { t, formatDate } = useI18n()
   const categoriesQuery = useCategories()
-  const { children, isAll } = useCurrentChild()
+  const { children, child } = useCurrentChild()
   const isMobile = useIsMobile()
   const location = useLocation()
   const navigate = useNavigate()
@@ -135,13 +140,13 @@ export function EventCard({ event, onClose, onEdit, onEditIntent, editButtonRef 
     [event.category_ids, categoriesQuery.data],
   )
   const images = useMemo(() => orderImages(event.images, event.cover_image_id), [event.images, event.cover_image_id])
-  // Shared milestones show who they belong to; on the family timeline every milestone does.
+  // Single-child milestones only omit the avatar on that child's own timeline.
   const sharedWith = useMemo(
     () =>
-      event.child_ids.length > 1 || isAll
-        ? event.child_ids.flatMap((id) => children.filter((child) => child.id === id))
+      event.child_ids.length > 1 || !child
+        ? event.child_ids.flatMap((id) => children.filter((person) => person.id === id))
         : [],
-    [event.child_ids, children, isAll],
+    [event.child_ids, children, child],
   )
   const notes = event.notes.trim()
   const withVideos = images.some((image) => image.kind === 'video')
@@ -190,6 +195,7 @@ export function EventCard({ event, onClose, onEdit, onEditIntent, editButtonRef 
   return (
     <article className={styles.card}>
       <DetailToolbar
+        eventId={event.id}
         onClose={onClose}
         onEdit={onEdit}
         onEditIntent={onEditIntent}

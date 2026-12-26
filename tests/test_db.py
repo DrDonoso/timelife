@@ -17,6 +17,7 @@ from timelife.db import (
     Event,
     EventCategory,
     EventChild,
+    EventFavorite,
     Image,
     User,
     YearColor,
@@ -133,12 +134,14 @@ async def test_deleting_an_event_cascades_to_links_and_images(sessions: Sessions
         db.add(avatar)
         await db.flush()
         child.avatar_image_id = avatar.id
+        db.add(EventFavorite(user_id=user.id, event_id=event.id))
         await db.commit()
 
         await db.delete(event)
         await db.commit()
         assert list(await db.scalars(select(EventChild))) == []
         assert list(await db.scalars(select(EventCategory))) == []
+        assert list(await db.scalars(select(EventFavorite))) == []
         assert list(await db.scalars(select(Image.id).where(Image.purpose == "event"))) == []
 
         await db.execute(delete(Image).where(Image.id == avatar.id))
@@ -150,9 +153,12 @@ async def test_deleting_an_event_cascades_to_links_and_images(sessions: Sessions
             title="Otro", title_search="otro", date=dt.date(2026, 1, 1), created_by_id=user.id
         )
         db.add(another)
+        await db.flush()
+        db.add(EventFavorite(user_id=user.id, event_id=another.id))
         await db.commit()
         await db.execute(delete(User).where(User.id == user.id))
         await db.commit()
+        assert list(await db.scalars(select(EventFavorite))) == []
         await db.refresh(another)
         assert another.created_by_id is None
 

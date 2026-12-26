@@ -66,7 +66,15 @@
   }
 }
 
-/* The narrowest phones show the avatar only: the header also holds memories, search, filters and the account. */
+@media (max-width: 429px) {
+  .trigger,
+  .single {
+    gap: var(--space-1);
+    padding-right: var(--space-1);
+  }
+}
+
+/* The narrowest phones show the avatar only, leaving room for all five header actions. */
 @media (max-width: 359px) {
   .name {
     display: none;

@@ -24,6 +24,7 @@ from . import (
     categories,
     children,
     events,
+    favorites,
     google_auth,
     mail,
     media,
@@ -47,8 +48,8 @@ log = logging.getLogger(__name__)
 
 # Built SPA, relative to the working directory (/app in Docker).
 FRONTEND_DIST = Path("frontend/dist")
-SPA_PATHS = frozenset({"", "login", "setup", "reset-password", "admin", "all"})
-SPA_PREFIXES = ("c/", "all/", "admin/")
+SPA_PATHS = frozenset({"", "login", "setup", "reset-password", "admin", "all", "favorites"})
+SPA_PREFIXES = ("c/", "all/", "admin/", "favorites/")
 ROOT_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 IMMUTABLE = "public, max-age=31536000, immutable"
 REVALIDATE = "no-cache"
@@ -182,6 +183,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
         media.admin_router,
         events.router,
         events.admin_router,
+        favorites.router,
         timeline.router,
         year_video.admin_router,
         appearance.router,
