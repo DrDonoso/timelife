@@ -14,6 +14,7 @@ import { components } from './components'
 import { demo } from './demo'
 import { detail } from './detail'
 import { errors } from './errors'
+import { favorites } from './favorites'
 import { memories } from './memories'
 import { push } from './push'
 import { search } from './search'
@@ -31,6 +32,7 @@ export const en: Messages<Dictionary> = {
   timeline,
   search,
   detail,
+  favorites,
   adminEvents,
   adminTrash,
   adminCategories,

@@ -57,6 +57,9 @@ flowchart LR
   family timeline, on the device's calendar; the database only keeps, per user, the last day they were told about
   them and the last day they looked at them (`/api/memories`), so each person hears about them once a day on any
   device. The family timeline is only fetched for them until they have been looked at that day.
+- **Favorites** (`/api/favorites`): each account has its own links to events, with the original save time. The
+  server filters, counts and pages visible events for the current session's user. No bookmark data goes into
+  shared timeline responses, notification queues or the administrator's ZIP.
 - **Notifications** (Web Push: RFC 8030, 8291 and 8292, no third-party library or account): a device that turns them
   on (`/api/push`) leaves its push address and keys, its language and time zone, tied to its session (signing out
   deletes it; a new password or a disabled account pauses it until the device signs in again; the app registers it

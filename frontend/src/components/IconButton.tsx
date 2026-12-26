@@ -16,7 +16,7 @@ export type IconButtonSize = 'sm' | 'md' | 'lg'
 const ICON_SIZES: Record<IconButtonSize, number> = { sm: 16, md: 20, lg: 22 }
 
 export interface IconButtonProps
-  extends Omit<AriaButtonProps, 'children' | 'className' | 'aria-label' | 'isPending'> {
+  extends Omit<AriaButtonProps, 'children' | 'className' | 'aria-label'> {
   /** Accessible name, also shown as the tooltip. Include any state (e.g. "Filtros · 2 activos"). */
   label: string
   icon: IconSource
@@ -43,6 +43,7 @@ export function IconButton({
   tooltipPlacement = 'bottom',
   badge,
   isLoading = false,
+  isPending = false,
   className,
   ref,
   ...props
@@ -52,7 +53,7 @@ export function IconButton({
       {...props}
       ref={ref}
       aria-label={label}
-      isPending={isLoading}
+      isPending={isLoading || isPending}
       className={cx(styles.button, styles[variant], styles[size], className)}
     >
       {isLoading ? <Spinner size={ICON_SIZES[size]} decorative /> : renderIcon(icon, ICON_SIZES[size])}

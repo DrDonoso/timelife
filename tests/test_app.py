@@ -190,6 +190,8 @@ def test_spa_serves_index_assets_and_root_files(
             "/all",
             "/all/e/12",
             "/all/new",
+            "/favorites",
+            "/favorites/e/12",
             "/admin",
             "/admin/events/new",
         )

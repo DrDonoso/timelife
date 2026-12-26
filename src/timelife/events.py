@@ -25,10 +25,9 @@ import datetime as dt
 import uuid
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
-from sqlalchemy import ColumnElement, and_, func, insert, or_, select
+from fastapi import APIRouter, Request
+from sqlalchemy import ColumnElement, Select, and_, func, insert, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, selectinload
@@ -46,6 +45,8 @@ from .contracts import (
     IdPath,
     IdQuery,
     LocationOut,
+    PageNumber,
+    PageSize,
     SearchQuery,
     TrashItemOut,
 )
@@ -203,6 +204,28 @@ def summary_out(
         image_count=image_count,
         video_count=video_count,
         updated_at=event.updated_at,
+    )
+
+
+async def event_page(
+    db: AsyncSession, query: Select[Event], page: int, page_size: int
+) -> EventPageOut:
+    """Page an ordered query with one row per event, loading covers only for that page."""
+    total = await db.scalar(
+        query.order_by(None).with_only_columns(func.count(), maintain_column_froms=True)
+    )
+    rows = list(
+        await db.scalars(query.offset((page - 1) * page_size).limit(page_size).options(*LINKS))
+    )
+    covers: dict[int, Image] = {}
+    counts: dict[int, tuple[int, int]] = {}
+    if rows:
+        covers, counts = await covers_and_counts(db, Event.id.in_([row.id for row in rows]))
+    return EventPageOut(
+        items=[summary_out(row, covers, counts) for row in rows],
+        total=total or 0,
+        page=page,
+        page_size=page_size,
     )
 
 
@@ -446,8 +469,8 @@ async def list_events(
     category_id: IdQuery = None,
     date_from: dt.date | None = None,
     date_to: dt.date | None = None,
-    page: Annotated[int, Query(ge=1, le=100_000)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=100)] = 50,
+    page: PageNumber = 1,
+    page_size: PageSize = 50,
 ) -> EventPageOut:
     # Events not in the trash, newest first. ``q`` keeps titles containing every word (accents
     # and case ignored); ``child_id``/``category_id`` keep the events linked to them;
@@ -463,27 +486,7 @@ async def list_events(
         scope.append(Event.date >= date_from)
     if date_to is not None:
         scope.append(Event.date <= date_to)
-    total = await db.scalar(select(func.count()).select_from(Event).where(*scope))
-    rows = list(
-        await db.scalars(
-            select(Event)
-            .where(*scope)
-            .order_by(*NEWEST_FIRST)
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-            .options(*LINKS)
-        )
-    )
-    covers: dict[int, Image] = {}
-    counts: dict[int, tuple[int, int]] = {}
-    if rows:
-        covers, counts = await covers_and_counts(db, Event.id.in_([row.id for row in rows]))
-    return EventPageOut(
-        items=[summary_out(row, covers, counts) for row in rows],
-        total=total or 0,
-        page=page,
-        page_size=page_size,
-    )
+    return await event_page(db, select(Event).where(*scope).order_by(*NEWEST_FIRST), page, page_size)
 
 
 @admin_router.get("/locations", response_model=list[LocationOut])

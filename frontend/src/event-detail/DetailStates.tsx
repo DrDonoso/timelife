@@ -28,7 +28,7 @@ export function DetailSkeleton({ onClose }: { onClose: () => void }) {
 }
 
 /** Unknown id, deleted event or malformed link. */
-export function DetailNotFound({ onClose }: { onClose: () => void }) {
+export function DetailNotFound({ onClose, backLabel }: { onClose: () => void; backLabel?: string }) {
   const { t } = useI18n()
   return (
     <div className={styles.state}>
@@ -44,7 +44,7 @@ export function DetailNotFound({ onClose }: { onClose: () => void }) {
           description={t('detail.notFound.description')}
           actions={
             <Button variant="primary" onPress={onClose}>
-              {t('detail.notFound.action')}
+              {backLabel ?? t('detail.notFound.action')}
             </Button>
           }
         />

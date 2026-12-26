@@ -1,0 +1,18 @@
+{
+  "kind": "new",
+  "audience": "everyone",
+  "icon": "heart",
+  "link": "/favorites",
+  "es": {
+    "title": "Guarda tus hitos favoritos",
+    "body": "Pulsa el corazón de un hito para guardarlo solo para ti. Lo encontrarás en todos tus dispositivos, en el corazón junto a Recuerdos."
+  },
+  "en": {
+    "title": "Save your favorite milestones",
+    "body": "Tap the heart on a milestone to save it just for you. The heart next to Memories opens your favorites on any of your devices."
+  },
+  "pt": {
+    "title": "Guarda os teus marcos favoritos",
+    "body": "Toca no coração de um marco para o guardares só para ti. O coração junto a Memórias abre os teus favoritos em qualquer um dos teus dispositivos."
+  }
+}

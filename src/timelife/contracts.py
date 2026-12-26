@@ -122,6 +122,8 @@ LocalPath = Annotated[str, Field(min_length=1, max_length=512), AfterValidator(_
 # Reusable route parameter types (ids are bounded to the 32-bit integer columns).
 IdPath = Annotated[int, Path(ge=1, le=ID_MAX)]
 IdQuery = Annotated[int | None, Query(ge=1, le=ID_MAX)]
+PageNumber = Annotated[int, Query(ge=1, le=100_000)]
+PageSize = Annotated[int, Query(ge=1, le=100)]
 SearchQuery = Annotated[str | None, Query(max_length=200)]
 
 
@@ -407,6 +409,10 @@ class EventPageOut(Contract):
     total: int
     page: int
     page_size: int
+
+
+class FavoriteStateOut(Contract):
+    saved: bool
 
 
 class LocationOut(Contract):

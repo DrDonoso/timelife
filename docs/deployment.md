@@ -123,7 +123,7 @@ out.
 
 ### From the app
 
-**Administración → Importar y exportar** downloads the same content as one ZIP — users,
+**Administración → Importar y exportar** downloads the family timeline as one ZIP — users,
 categories, children, every milestone (the trash too) with the original photos and videos, year colours and appearance
 settings — and imports it back on this or another server (*Reemplazar todo* restores it exactly; *Fusionar* only adds
 what is missing). Copies made by older versions of Timelife still import (their categories take the Spanish name as
@@ -139,3 +139,7 @@ passwords from **Usuarios** (or they use *¿Has olvidado tu contraseña?* or Goo
 browser-ready videos are made again after an import (videos show *Procesando…* for a while). An import needs free
 space for the uploaded file and about as much again while it runs. The volume backup above remains the complete,
 consistent copy to rely on for disaster recovery (it holds the password hashes too).
+
+**Private favorites are not in the ZIP.** Merging leaves everyone's bookmarks alone. Replacing everything
+clears them, even for the importing administrator and even if the same milestones are restored. The full database
+backup above includes them; protect it accordingly.

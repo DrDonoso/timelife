@@ -129,6 +129,29 @@ describe('timeline', () => {
   })
 })
 
+describe('favorites', () => {
+  it('pages by save order, filters shared milestones once and follows trash and restore', () => {
+    const shared = store.createEvent(eventInput({ child_ids: [1, 2] }))
+    const earlier = store.createEvent(eventInput({ date: '2026-01-01' }))
+    const query = { page: 1, pageSize: 1, sort: 'saved' } as const
+    store.setFavorite(shared.id, true)
+    store.setFavorite(earlier.id, true)
+    store.setFavorite(shared.id, true)
+    expect(store.favorites(query)).toMatchObject({ total: 2, items: [{ id: earlier.id }] })
+    expect(store.favorites({ ...query, page: 2 })).toMatchObject({ total: 2, items: [{ id: shared.id }] })
+    expect(store.favorites({ ...query, childId: 2 })).toMatchObject({ total: 1, items: [{ id: shared.id }] })
+    expect(store.favorites({ ...query, sort: 'date' }).items[0].id).toBe(shared.id)
+    store.deleteEvent(shared.id, 1)
+    expect(store.favorites({ ...query, childId: 2 }).total).toBe(0)
+    expect(failure(() => store.setFavorite(shared.id, false))).toEqual({ status: 404, code: 'event_not_found' })
+    store.restoreEvent(shared.id)
+    expect(store.favorites({ ...query, page: 2 }).items[0].id).toBe(shared.id)
+    store.deleteEvent(shared.id, 1)
+    store.purgeEvent(shared.id)
+    expect(store.favorites(query).total).toBe(1)
+  })
+})
+
 describe('events', () => {
   it('creates an event with pending uploads, the first one as default cover', () => {
     const [first, second] = [store.addUpload('event', upload('Den.jpg')), store.addUpload('event', upload())]

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Heading } from 'react-aria-components'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams, useResolvedPath } from 'react-router'
 import { isApiError } from '../api/client'
 import { invalidateEventQueries, qk, useEvent } from '../api/queries'
 import type { EventOut } from '../api/schema.gen'
@@ -19,23 +19,21 @@ import styles from './EventDetailRoute.module.css'
 import { LeaveEditorGuard } from './LeaveEditorGuard'
 import { MODAL_EXIT_DELAY_MS as EXIT_DELAY_MS, parseEventId, previousEntryIs, readOriginRect } from './detailUtils'
 
-/** `…/e/:eventId` under a child's timeline or the family one: the event detail card over it (spec 40 "Event detail card"). */
+/** The same milestone opens over its parent route, whether a timeline or the favorites list. */
 export function EventDetailRoute() {
   const { eventId } = useParams()
-  const { timelinePath } = useCurrentChild()
-  const base = timelinePath ?? '/'
+  const { pathname: base } = useResolvedPath('..')
   // Moving to another event (e.g. through the history) starts a fresh card.
-  return <EventDetail key={`${base}/${eventId ?? ''}`} timelinePath={base} eventId={parseEventId(eventId)} />
+  return <EventDetail key={`${base}/${eventId ?? ''}`} basePath={base} eventId={parseEventId(eventId)} />
 }
 
 interface EventDetailProps {
-  /** The timeline under the card (`/c/<slug>` or `/all`). */
-  timelinePath: string
+  basePath: string
   /** `null` for malformed ids (shown as "not found" without asking the API). */
   eventId: number | null
 }
 
-function EventDetail({ timelinePath, eventId }: EventDetailProps) {
+function EventDetail({ basePath, eventId }: EventDetailProps) {
   const { t } = useI18n()
   const location = useLocation()
   const navigate = useNavigate()
@@ -60,11 +58,9 @@ function EventDetail({ timelinePath, eventId }: EventDetailProps) {
 
   const { pathname, search } = location
   const leave = useCallback(() => {
-    const timeline = `${timelinePath}${search}`
-    // Opened from the timeline: stepping back returns there without leaving the card in the history.
-    if (previousEntryIs(timeline, `${pathname}${search}`)) navigate(-1)
-    else navigate({ pathname: timelinePath, search }, { replace: true })
-  }, [timelinePath, pathname, search, navigate])
+    if (previousEntryIs(`${basePath}${search}`, `${pathname}${search}`)) navigate(-1)
+    else navigate({ pathname: basePath, search }, { replace: true })
+  }, [basePath, pathname, search, navigate])
 
   const close = useCallback(() => {
     if (closeTimerRef.current) return
@@ -75,15 +71,16 @@ function EventDetail({ timelinePath, eventId }: EventDetailProps) {
   useEffect(() => () => window.clearTimeout(closeTimerRef.current), [])
 
   const title = event?.title
-  const childName = isAll ? t('timeline.family.name') : child?.name
+  const fromFavorites = basePath === '/favorites'
+  const parentName = fromFavorites ? t('favorites.title') : isAll ? t('timeline.family.name') : child?.name
   useEffect(() => {
     if (!title) return
     const previous = document.title
-    document.title = [title, childName, 'Timelife'].filter(Boolean).join(' · ')
+    document.title = [title, parentName, 'Timelife'].filter(Boolean).join(' · ')
     return () => {
       document.title = previous
     }
-  }, [title, childName])
+  }, [title, parentName])
 
   const startEdit = useCallback(() => {
     preloadEditor()
@@ -123,7 +120,7 @@ function EventDetail({ timelinePath, eventId }: EventDetailProps) {
 
   let content: ReactNode
   if (notFound) {
-    content = <DetailNotFound onClose={close} />
+    content = <DetailNotFound onClose={close} backLabel={fromFavorites ? t('favorites.back') : undefined} />
   } else if (!event) {
     content = query.isError ? (
       <DetailError error={query.error} onRetry={() => void query.refetch()} isRetrying={query.isFetching} onClose={close} />

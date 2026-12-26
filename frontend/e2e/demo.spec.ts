@@ -442,6 +442,67 @@ test('a milestone opens with its photos, also from a deep link @mobile', async (
   await expect(page.getByRole('dialog', { name: 'First steps' })).toBeVisible()
 })
 
+test('the favorites shortcut fits beside Memories across header widths @mobile', async ({ page, isMobile }) => {
+  await page.goto('/all')
+  const header = page.getByRole('banner')
+  const shortcut = header.getByRole('link', { name: 'My favorites' })
+  await expect(header.getByRole('button', { name: 'Switch child: All together' })).toBeVisible()
+  for (const width of isMobile ? [320, 360, 412] : [768, 1024, 1200]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(shortcut).toBeInViewport()
+    const boxes = await header.locator('a, button, input').evaluateAll((controls) =>
+      controls.map((control) => control.getBoundingClientRect()).filter((box) => box.width > 0)
+        .map(({ left, right }) => ({ left: Math.round(left), right: Math.round(right) })),
+    )
+    for (const [i, box] of boxes.entries()) {
+      expect(box.left, `overlap at ${width}px: ${JSON.stringify(boxes)}`).toBeGreaterThanOrEqual(boxes[i - 1]?.right ?? 0)
+      expect(box.right).toBeLessThanOrEqual(width)
+    }
+  }
+})
+
+test('private favorites sort, filter, open and reset with the demo @mobile', async ({ page, isMobile }, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-10-21T10:00:00Z'))
+  await page.goto('/all?zoom=events')
+  const shortcut = page.getByRole('link', { name: 'My favorites' })
+  await expect(shortcut).toBeInViewport()
+  if (isMobile) await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const shared = 'Emma reads Leo a story'
+  const solo = 'First ice cream'
+  for (const title of [shared, solo]) {
+    await page.getByRole('combobox', { name: 'Search milestones' }).fill(title)
+    await page.getByRole('option', { name: title, exact: true }).click()
+    const card = page.getByRole('dialog', { name: title })
+    await card.getByRole('button', { name: /^Save to my favorites/ }).click()
+    await expect(card.getByRole('button', { name: /^Remove from my favorites/ })).toHaveAttribute('aria-pressed', 'true')
+    await card.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(page).toHaveURL(/\/all\?/)
+  }
+  if (isMobile) await page.getByRole('button', { name: 'Close search' }).click()
+  await shortcut.click()
+  const list = page.getByRole('list', { name: 'My favorites' })
+  await expect(list.getByRole('heading')).toHaveText([solo, shared])
+  await expect(page.getByRole('radio', { name: 'All together' })).toContainText('· 2')
+  // React Aria briefly announces the pending buttons by ID, even after their dialogs have closed.
+  await expect(page.locator('[data-live-announcer] [role="img"]')).toHaveCount(0)
+  await expectAccessible(page, testInfo)
+  await page.getByRole('button', { name: /Sort favorites/ }).click()
+  await page.getByRole('option', { name: /Milestone date/ }).click()
+  await expect(list.getByRole('heading')).toHaveText([shared, solo])
+  await page.getByRole('radio', { name: 'Leo' }).click()
+  await expect(list.getByRole('heading')).toHaveText([shared])
+  await list.getByRole('link').click()
+  const detail = page.getByRole('dialog', { name: shared })
+  await expect(detail.getByRole('button', { name: /^Remove from my favorites/ })).toBeVisible()
+  await detail.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'Leo' })).toBeChecked()
+  await list.getByRole('button', { name: /^Remove/ }).click()
+  await page.getByRole('button', { name: 'Show all favorites' }).click()
+  await expect(list.getByRole('heading')).toHaveText([solo])
+  await page.reload()
+  await expect(page.getByText('No favorites yet')).toBeVisible()
+})
+
 test('search highlights notes, places and words across fields on All together @mobile', async ({ page, isMobile }, testInfo) => {
   await page.goto('/all?zoom=events')
   if (isMobile) await page.getByRole('button', { name: 'Search', exact: true }).click()

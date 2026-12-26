@@ -14,6 +14,11 @@ export const components: Messages<typeof source> = {
   select: {
     placeholder: 'Seleciona uma opção',
   },
+  pagination: {
+    previous: 'Anterior',
+    next: 'Seguinte',
+    page: 'Página {page} de {pages}',
+  },
   textArea: {
     counter: '{count} / {max}',
   },

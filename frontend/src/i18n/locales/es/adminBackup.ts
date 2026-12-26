@@ -1,6 +1,6 @@
 // Namespace of the import & export page (`/admin/backup`). English mirrors these keys.
 export const adminBackup = {
-  description: 'Descarga una copia completa de Timelife o restaura una copia en este servidor.',
+  description: 'Descarga una copia de la línea de tiempo familiar o restáurala en este servidor.',
   size: '≈ {size}',
   summary: {
     events: { zero: 'Sin hitos', one: '{count} hito', other: '{count} hitos' },
@@ -18,10 +18,10 @@ export const adminBackup = {
   export: {
     title: 'Exportar',
     description:
-      'Un archivo ZIP con todo: los hitos (también los de la papelera) con sus fotos y vídeos originales, los niños, las categorías, los usuarios y la apariencia. Al abrirlo verás las fotos ordenadas por año e hito.',
+      'Un archivo ZIP con los hitos (también los de la papelera), sus fotos y vídeos originales, los niños, las categorías, los usuarios y la apariencia. Al abrirlo verás las fotos ordenadas por año e hito.',
     contents: 'Contenido de la copia',
     action: 'Descargar copia',
-    note: 'La descarga empieza enseguida y, con muchos vídeos, puede tardar. Las sesiones no se copian: cada persona vuelve a entrar con su cuenta de Google.',
+    note: 'La descarga empieza enseguida y, con muchos vídeos, puede tardar. El ZIP no incluye los favoritos privados ni las sesiones. Cada persona tendrá que volver a iniciar sesión.',
     loadError: 'No se ha podido calcular el contenido de la copia.',
   },
   import: {
@@ -68,7 +68,7 @@ export const adminBackup = {
     confirm: {
       title: '¿Reemplazar todo?',
       message:
-        'Se borrará todo lo que hay ahora en Timelife y se sustituirá por la copia del {date}. No se puede deshacer: si tienes dudas, descarga antes una copia.',
+        'Se borrará todo lo que hay ahora en Timelife y se sustituirá por la copia del {date}. También se perderán los favoritos de todos, que no se guardan en el ZIP. No se puede deshacer.',
       action: 'Reemplazar todo',
     },
     running: {

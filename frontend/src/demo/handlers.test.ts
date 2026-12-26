@@ -180,6 +180,26 @@ describe('demo API', () => {
     expect(await api.get<MemoriesOut>('/api/memories')).toEqual({ announced_on: '2026-10-21', opened_on: '2026-10-22' })
   })
 
+  it('serves private favorites until reset, with the same query and visibility checks as the API', async () => {
+    const url = '/api/favorites/1'
+    expect(await api.get(url)).toEqual({ saved: false })
+    await api.put(url)
+    expect(await api.get(url)).toEqual({ saved: true })
+    expect(await api.get('/api/favorites?child_id=1&sort=date&page_size=1')).toMatchObject({
+      items: [{ id: 1, title: 'Welcome, Emma!' }], total: 1, page: 1, page_size: 1,
+    })
+    expect(await api.get('/api/favorites?child_id=2')).toMatchObject({ items: [], total: 0 })
+    expect(await apiError(api.get('/api/favorites?sort=old'))).toMatchObject({ status: 422, fields: { sort: 'literal_error' } })
+    expect(await apiError(api.get('/api/favorites?page_size=101'))).toMatchObject({ status: 422 })
+    await api.del(url)
+    expect(await api.get(url)).toEqual({ saved: false })
+    await api.put(url)
+    await api.del('/api/admin/events/1')
+    expect(await apiError(api.get(url))).toEqual({ status: 404, code: 'event_not_found' })
+    resetDemo()
+    expect(await api.get('/api/favorites')).toMatchObject({ items: [], total: 0 })
+  })
+
   it('serves the timeline with filters from the query string', async () => {
     const timeline = await api.get<TimelineOut>('/api/children/2/timeline', { params: { q: 'first', category_id: [6, 1] } })
     expect(timeline.child_id).toBe(2)

@@ -68,6 +68,23 @@ Everything Timelife does, in detail. The [README](../README.md#features) has the
   seen, on every device. On a day without memories it says which day brings the next ones.
 - With [notifications](#notifications) on, they also arrive at 9:00.
 
+## My favorites
+
+Open a milestone, even one without photos, and press the heart to save it. A filled heart means it is saved.
+Press it again to remove the bookmark, not the milestone. **Only you** can see your list, whether you are a
+viewer or an administrator. Nobody gets a notification and nothing changes on the family timeline.
+
+The heart next to *Memories* opens **Mis favoritos** (*My favorites*, `/favorites`). It starts on *All together*,
+most recently saved first. Choose a child to narrow the list and its count, or sort by milestone date, newest first.
+A shared milestone appears under each child but only once in *All together*. Open a card to see the original
+milestone, or use its heart to remove it.
+
+Sign in with the same account on another device to see your bookmarks. The list and hearts refresh when opened
+and when you return to the app. A milestone in the trash is hidden; restoring it brings it back in its old place.
+Deleting it permanently removes the bookmark.
+
+![My favorites with a shared story, Emma’s first ice cream and Leo’s first birthday](images/favorites.png)
+
 ## Notifications
 
 - **Activar notificaciones** (*Turn on notifications*, in the account menu) turns on that device's notifications, in
@@ -179,7 +196,7 @@ Under `/admin`, for administrators only.
     administrator who started the export can download it, until the first complete transfer, explicit discard or
     24 hours after it is ready. An interrupted transfer can be retried. The MP4 excludes notes, places and the
     original audio and metadata. **A downloaded copy is outside Timelife's access controls.** There is no public link.
-- **Importar y exportar** — **export** downloads one ZIP with everything: users, categories, children with their
+- **Importar y exportar** — **export** downloads one ZIP with the family data: users, categories, children with their
   avatars and line colours, every milestone (the trash too) with its **original** photos, videos and Live Photo clips,
   year colours and appearance settings. Inside, the photos are in folders by year and milestone
   (`events/2025/2025-03-22 Primeros pasos/IMG_1234.HEIC`) and `manifest.json` describes the rest. **Import** uploads
@@ -189,7 +206,8 @@ Under `/admin`, for administrators only.
   everything** (restores the copy exactly, with the same milestone links; the importing administrator is kept). It
   runs in the background with its progress, can be cancelled while it processes the photos and is all-or-nothing: if
   it fails, is cancelled or the server restarts, nothing has changed. A report lists what was created, what was
-  already there and anything that could not be imported. Passwords are not part of a copy (see
+  already there and anything that could not be imported. The ZIP excludes passwords and private favorites.
+  Merging preserves existing favorites; replacing everything clears them (see
   [Backups and restore](deployment.md#backups-and-restore)).
 
 ## Everywhere

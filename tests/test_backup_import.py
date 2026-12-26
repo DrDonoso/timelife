@@ -239,6 +239,29 @@ def test_runs_cannot_be_cancelled_or_discarded_out_of_turn(admin: TestClient) ->
     assert admin.delete(f"{IMPORTS}/{session['id']}").status_code == 204
 
 
+def test_private_favorites_are_not_in_the_zip_or_restored_with_reused_ids(admin: TestClient) -> None:
+    created = library(admin)
+    url = f"/api/favorites/{created['events'][0]}"
+    before = manifest_of(export_bytes(admin))
+    summary = admin.get("/api/admin/backup/summary").json()
+    login_as(admin, "viewer", email="abuela@example.com")
+    assert admin.put(url).status_code == 204
+    login_as(admin, "admin")
+    assert admin.put(url).status_code == 204
+
+    data = export_bytes(admin)
+    after = manifest_of(data)
+    assert after == {**before, "exported_at": after["exported_at"]}
+    assert admin.get("/api/admin/backup/summary").json() == summary
+    assert run_import(admin, data, "merge")["status"] == "finished"
+    assert admin.get(url).json() == {"saved": True}
+    assert run_import(admin, data, "replace")["status"] == "finished"
+    # Replacement keeps this admin and reuses the event ID, but not the old bookmark.
+    assert admin.get(url).json() == {"saved": False}
+    login_as(admin, "viewer", email="abuela@example.com")
+    assert admin.get(url).json() == {"saved": False}
+
+
 # Replace ------------------------------------------------------------------------------------
 
 

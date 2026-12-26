@@ -145,6 +145,13 @@ for (const theme of ['light', 'dark'] as const) {
           await expectAccessible(page, testInfo)
         })
 
+        test('private favorites', async ({ page }, testInfo) => {
+          await page.goto('/favorites')
+          await expect(page.getByRole('radio', { name: 'Todos juntos' })).toContainText('·')
+          await expectTheme(page)
+          await expectAccessible(page, testInfo)
+        })
+
         test('filter panel', async ({ page }, testInfo) => {
           const [category] = subject.categories
           await page.goto(`/c/${subject.child.slug}?cat=${category.id}`)

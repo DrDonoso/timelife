@@ -12,6 +12,7 @@ import type {
   EventOut,
   EventPageOut,
   EventSummaryOut,
+  FavoriteStateOut,
   ImageCrop,
   ImageOut,
   LocationOut,
@@ -150,14 +151,17 @@ export interface TimelineQuery {
   categoryIds?: readonly number[]
 }
 
-export interface AdminEventsQuery {
-  q?: string
+interface EventPageQuery {
   childId?: number | null
+  page: number
+  pageSize: number
+}
+
+export interface AdminEventsQuery extends EventPageQuery {
+  q?: string
   categoryId?: number | null
   dateFrom?: string | null
   dateTo?: string | null
-  page: number
-  pageSize: number
 }
 
 export interface UserUpdate {
@@ -252,6 +256,8 @@ const NEWEST_FIRST = (a: StoredEvent, b: StoredEvent) =>
 export class DemoStore {
   private readonly images = new Map<string, StoredImage>()
   private readonly events = new Map<number, StoredEvent>()
+  // The demo's one signed-in account, in save order. Adding an existing id keeps its place.
+  private readonly favoriteIds = new Set<number>()
   private readonly children = new Map<number, StoredChild>()
   private readonly categories = new Map<number, CategoryOut>()
   private readonly users = new Map<number, UserOut>()
@@ -582,11 +588,43 @@ export class DemoStore {
     }
   }
 
-  /** `GET /api/events/{id}`: trashed events are not found. */
-  event(id: number): EventOut {
+  private liveEvent(id: number): StoredEvent {
     const event = this.events.get(id)
     if (!event || event.deletedAt !== null) throw new DemoApiError(404, 'event_not_found')
-    return this.eventOut(event)
+    return event
+  }
+
+  event(id: number): EventOut {
+    return this.eventOut(this.liveEvent(id))
+  }
+
+  private eventPage(matching: StoredEvent[], page: number, pageSize: number): EventPageOut {
+    const start = (page - 1) * pageSize
+    return {
+      items: matching.slice(start, start + pageSize).map((event) => this.summaryOut(event)),
+      total: matching.length,
+      page,
+      page_size: pageSize,
+    }
+  }
+
+  favorites({ childId, sort, page, pageSize }: EventPageQuery & { sort: 'saved' | 'date' }): EventPageOut {
+    const saved = [...this.favoriteIds].flatMap((id) => {
+      const event = this.events.get(id)
+      return event && event.deletedAt === null && (childId == null || event.childIds.includes(childId)) ? [event] : []
+    })
+    return this.eventPage(sort === 'date' ? saved.toSorted(NEWEST_FIRST) : saved.toReversed(), page, pageSize)
+  }
+
+  favoriteState(id: number): FavoriteStateOut {
+    this.liveEvent(id)
+    return { saved: this.favoriteIds.has(id) }
+  }
+
+  setFavorite(id: number, saved: boolean): void {
+    this.liveEvent(id)
+    if (saved) this.favoriteIds.add(id)
+    else this.favoriteIds.delete(id)
   }
 
   // Administration: events --------------------------------------------------------------------
@@ -611,13 +649,7 @@ export class DemoStore {
           (!dateTo || event.date <= dateTo),
       )
       .toSorted(NEWEST_FIRST)
-    const start = (page - 1) * pageSize
-    return {
-      items: matching.slice(start, start + pageSize).map((event) => this.summaryOut(event)),
-      total: matching.length,
-      page,
-      page_size: pageSize,
-    }
+    return this.eventPage(matching, page, pageSize)
   }
 
   /**
@@ -742,8 +774,7 @@ export class DemoStore {
   }
 
   updateEvent(id: number, body: EventInput & { version: number }): EventOut {
-    const event = this.events.get(id)
-    if (!event || event.deletedAt !== null) throw new DemoApiError(404, 'event_not_found')
+    const event = this.liveEvent(id)
     if (body.version !== event.version) throw new DemoApiError(409, 'event_stale')
     this.ensureReferences(body)
     const cover = this.chosenCover(body)
@@ -784,8 +815,7 @@ export class DemoStore {
   }
 
   deleteEvent(id: number, userId: number): void {
-    const event = this.events.get(id)
-    if (!event || event.deletedAt !== null) throw new DemoApiError(404, 'event_not_found')
+    const event = this.liveEvent(id)
     event.deletedAt = this.now()
     event.deletedBy = userId
   }
@@ -829,6 +859,7 @@ export class DemoStore {
   purgeEvent(id: number): void {
     const event = this.trashed(id)
     for (const image of this.eventImages(id)) this.images.delete(image.id)
+    this.favoriteIds.delete(id)
     this.events.delete(event.id)
   }
 

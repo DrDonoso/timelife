@@ -154,6 +154,7 @@ under `.tmp/e2e-server/`, the default categories, 40 deterministic demo mileston
   serious or critical violations;
 - `memories` — the notice of today's memories and the header's list, with a milestone of a year ago made for it
   (the development users' memories of the day count as seen everywhere else, so their notice never covers a page);
+- `favorites` — private bookmarks on two devices and separate accounts, shared milestones, removal and trash;
 - `push` — notifications turned on from the account panel (the real service worker and server registration, with
   stand-ins for the permission and the browser's subscription: Chromium has no push service in tests), the choice of
   which ones arrive (kept after a reload), registered again at the next opening, and turned off. The e2e server

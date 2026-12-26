@@ -5,8 +5,6 @@ import {
   IconCalendarEvent,
   IconCalendarPlus,
   IconCategory,
-  IconChevronLeft,
-  IconChevronRight,
   IconFilterOff,
   IconMapPin,
   IconMoodKid,
@@ -30,6 +28,7 @@ import { EmptyState } from '../../components/EmptyState'
 import fieldStyles from '../../components/Field.module.css'
 import { IconButton } from '../../components/IconButton'
 import { PageHeader } from '../../components/PageHeader'
+import { Pagination } from '../../components/Pagination'
 import { RingThumb } from '../../components/RingThumb'
 import { Select } from '../../components/Select'
 import { LoadingState, Spinner } from '../../components/Spinner'
@@ -243,24 +242,6 @@ function DayGroup({ date, items, categoryMap, childMap, returnTo, onDelete, onRe
   )
 }
 
-function Pagination({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
-  const { t } = useI18n()
-  if (pages <= 1) return null
-  return (
-    <nav className={styles.pagination} aria-label={t('adminEvents.pagination.label')}>
-      <Button variant="secondary" size="sm" icon={IconChevronLeft} isDisabled={page <= 1} onPress={() => onPage(page - 1)}>
-        {t('adminEvents.pagination.previous')}
-      </Button>
-      <span className={styles.pageInfo} aria-current="page">
-        {t('adminEvents.pagination.page', { page, pages })}
-      </span>
-      <Button variant="secondary" size="sm" iconEnd={IconChevronRight} isDisabled={page >= pages} onPress={() => onPage(page + 1)}>
-        {t('adminEvents.pagination.next')}
-      </Button>
-    </nav>
-  )
-}
-
 /** `/admin/events`: searchable, filterable, paginated list of events (newest first). */
 export function EventsPage() {
   const { t, lang, formatNumber } = useI18n()
@@ -444,7 +425,7 @@ export function EventsPage() {
             ),
           )}
         </ul>
-        <Pagination page={page} pages={pages} onPage={goToPage} />
+        <Pagination label={t('adminEvents.pagination.label')} page={page} pages={pages} onPage={goToPage} />
       </>
     )
   }

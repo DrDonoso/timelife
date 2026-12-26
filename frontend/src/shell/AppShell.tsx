@@ -1,8 +1,11 @@
-import { IconSearch, IconX } from '@tabler/icons-react'
+import { IconArrowLeft, IconHeart, IconHeartFilled, IconSearch, IconX } from '@tabler/icons-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { TooltipTrigger } from 'react-aria-components'
+import { Link, Outlet, useLocation, useMatch } from 'react-router'
+import { LinkButton } from '../components/Button'
 import { IconButton } from '../components/IconButton'
+import { Tooltip } from '../components/Tooltip'
 import { FAMILY_PATH } from '../contexts/CurrentChildContext'
 import { useI18n } from '../i18n'
 import { MemoriesAnnouncer } from '../memories/MemoriesAnnouncer'
@@ -12,7 +15,7 @@ import { PushInvite } from '../push/PushInvite'
 import { FilterPanelProvider } from '../search/FilterPanelContext'
 import { FilterToggleButton } from '../search/FilterToggleButton'
 import { SearchBar } from '../search/SearchBar'
-import { useIsMobile } from '../utils/useMediaQuery'
+import { useIsMobile, useMediaQuery } from '../utils/useMediaQuery'
 import styles from './AppShell.module.css'
 import { ChildSwitcher } from './ChildSwitcher'
 import { LanguageMenu } from './LanguageMenu'
@@ -22,7 +25,7 @@ import { UserMenu } from './UserMenu'
 
 /**
  * Signed-in app frame: sticky translucent header (brand, child switcher, search + filters on
- * timeline routes, memories, theme, language, account) and the routed page. Mobile: compact
+ * timeline routes, memories, favorites, theme, language, account) and the routed page. Mobile: compact
  * header, search expands from an icon, theme/language move into the account panel. Today's
  * memories are told once a day on the timelines (see MemoriesAnnouncer), and the installed app
  * offers once to notify them (PushInvite).
@@ -30,8 +33,10 @@ import { UserMenu } from './UserMenu'
 export function AppShell() {
   const { t } = useI18n()
   const isMobile = useIsMobile()
+  const compactBrand = useMediaQuery('(max-width: 899px)')
   const location = useLocation()
   const onTimeline = location.pathname.startsWith('/c/') || location.pathname === FAMILY_PATH || location.pathname.startsWith(`${FAMILY_PATH}/`)
+  const onFavorites = useMatch('/favorites/*') !== null
   const [searchOpen, setSearchOpen] = useState(false)
   const searchRef = useRef<HTMLDivElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
@@ -70,9 +75,13 @@ export function AppShell() {
             <div className={styles.bar}>
               <div className={styles.start}>
                 <Link to="/" className={styles.brand} aria-label={t('shell.home')}>
-                  <Logo size={isMobile ? 30 : 34} withName={!isMobile} />
+                  <Logo size={isMobile ? 30 : 34} withName={!compactBrand} />
                 </Link>
-                <ChildSwitcher compact={isMobile} />
+                {onFavorites ? (
+                  <LinkButton href="/" icon={IconArrowLeft} size="sm">{t('shell.userMenu.timeline')}</LinkButton>
+                ) : (
+                  <ChildSwitcher compact={compactBrand} />
+                )}
               </div>
               {onTimeline && !isMobile && (
                 <div className={styles.center}>
@@ -80,7 +89,22 @@ export function AppShell() {
                 </div>
               )}
               <div className={styles.end}>
-                {onTimeline && <MemoriesButton />}
+                {(onTimeline || onFavorites) && (
+                  <>
+                    <MemoriesButton />
+                    <TooltipTrigger delay={600} closeDelay={80}>
+                      <LinkButton
+                        href="/favorites"
+                        aria-label={t('favorites.title')}
+                        aria-current={onFavorites ? 'page' : undefined}
+                        icon={onFavorites ? IconHeartFilled : IconHeart}
+                        variant="ghost"
+                        className={styles.favorites}
+                      />
+                      <Tooltip placement="bottom">{t('favorites.title')}</Tooltip>
+                    </TooltipTrigger>
+                  </>
+                )}
                 {onTimeline && isMobile && (
                   <IconButton
                     ref={searchButtonRef}

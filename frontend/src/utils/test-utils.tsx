@@ -204,7 +204,7 @@ export function fireTouch(
 }
 
 /**
- * Imports the lazily loaded route modules (admin pages, event detail). Use it as `beforeAll` in
+ * Imports the lazily loaded route modules (admin pages, favorites, event detail). Use it as `beforeAll` in
  * files whose tests open those routes with {@link renderApp}: their first import transforms a
  * whole module graph on demand, which can outlast a `findBy*` wait when the suite runs in parallel.
  */
@@ -220,6 +220,7 @@ export async function preloadLazyRoutes(): Promise<void> {
     import('../admin/users/UsersPage'),
     import('../admin/backup/BackupPage'),
     import('../admin/yearVideo/YearVideoPage'),
+    import('../favorites/FavoritesPage'),
     import('../event-detail/EventDetailRoute'),
     import('../event-detail/NewEventRoute'),
     import('../admin/events/EventEditor'),
