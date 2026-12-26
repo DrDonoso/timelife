@@ -6,80 +6,85 @@
 
 **Your children's milestones on a private family timeline.**
 
-Photos, videos and notes on a timeline you can zoom from years to days, shared only with the family and friends you
-invite. Self-hosted with Docker.
+Zoom from years to days to revisit photos, videos and notes. Host Timelife yourself with Docker and share your
+timeline only with the family and friends you invite.
 
 [![Build and publish](https://github.com/DrDonoso/timelife/actions/workflows/docker-deploy.yml/badge.svg)](https://github.com/DrDonoso/timelife/actions/workflows/docker-deploy.yml)
 [![Docker pulls](https://img.shields.io/docker/pulls/drdonoso/timelife?logo=docker&logoColor=white)](https://hub.docker.com/r/drdonoso/timelife)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Support Timelife on Ko-fi](https://img.shields.io/badge/Support_on_Ko--fi-C13B58?logo=kofi&logoColor=white)](https://ko-fi.com/drdonoso)
 
-**[Live demo](https://demo.timelife.lauvid.com)** · [Features](#features) · [Deploy](#deploy-with-docker) ·
-[Documentation](#documentation) · [Contributing](CONTRIBUTING.md)
+**[Live demo](https://demo.timelife.lauvid.com)** · [Features](#features) · [Screenshots](#screenshots) ·
+[Deploy](#deploy-with-docker) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
-![A child's timeline at the days level: a photo circle for each milestone, with its title, categories and date](docs/images/timeline.png)
-
+![Emma's timeline in the Days view, with a photo, title, categories and date for each milestone](docs/images/timeline.png)
 
 ## Why Timelife
 
-My partner and I built Timelife to follow the milestones of our children — the first smile, the first steps, the
-first words, the first day at nursery — and to share them only with our family and friends, instead of posting them
-on social networks.
+My partner, [@sialau](https://github.com/sialau), and I built Timelife to capture our children's milestones — their
+first smiles, first steps, first words and first day at nursery — and share them privately with the people we love.
 
-That is why it is private by design: it runs on your own server, there is no public sign-up (an administrator gives
-each person access), every photo and video needs a signed-in session, and uploads lose their metadata (location,
-device). We are sharing the code in case it helps other families do the same.
+We wanted our family to enjoy those moments without posting them on social media. So Timelife runs on your own
+server, with no public sign-up. You choose who gets an account, and only people who sign in can see your family's
+photos and videos. We're sharing the code so other families can do the same.
 
 ## Live demo
 
-**[demo.timelife.lauvid.com](https://demo.timelife.lauvid.com)** runs the whole app in your browser with a made-up
-family: you are signed in as an administrator, so you can browse the timelines, add milestones with photos and videos
-and try every administration page. Nothing is stored or sent anywhere — reload the page to start again
-([how the demo works](docs/demo.md)).
+**[Explore the demo](https://demo.timelife.lauvid.com)** as the administrator of a fictional family's timeline.
+Search for `giraffes` to find Emma's first trip to the zoo. You can also add a milestone or download a yearbook.
+Your changes and uploads stay in your browser tab and disappear when you reload the page.
+[How the demo works](docs/demo.md).
 
 ## Features
 
-- **A timeline per child**, plus *All together*: each child on their own coloured line, with the milestones they share
-  in between. Horizontal on computers and vertical on phones, newest first.
-- **Zoom from years to days** with the mouse wheel, a pinch, the keyboard or the zoom control; year and month hubs grow
-  with the number of milestones they hold.
-- **Milestones with photos, videos and notes**: categories, place and the children involved, in a card with a photo
-  carousel, full-screen photos, playable videos and iPhone **Live Photos**.
-- **Search** titles, notes and places, with highlighted matches. Filter by date range and category.
-- **Memories, "on this day"**: the milestones that turn a month (up to 11) or a whole year old today, told once when
-  you come in — or in a notification at 9:00 — and kept under the clock in the header.
-- **[My favorites](docs/features.md#my-favorites)**: tap the heart on a milestone to keep a private shortcut to it
-  across your devices. No likes or notifications.
-- **Notifications** on phones and computers (an iPhone too, with the app on the Home Screen): the day's memories, the
-  children's birthdays and each milestone someone else adds, as each person chooses.
-- **Administration** to add milestones (drag-and-drop uploads, cover framing, the order of a day's milestones),
-  children, categories, colours, users and a trash bin.
-- **Import and export**: one ZIP with the family timeline and original photos, but not private favorites.
-- **Yearbook**: administrators can choose milestones, turn the pages and download a compact A4 PDF in one tap.
-  Unlike a backup, it cannot be restored. Copies are outside Timelife's access controls.
-- **Year in review**: preview the full year or up to 30 highlights with a photo cover, gentle motion, blurred
-  backgrounds and a choice of 10 optional, royalty-free soundtracks. Create a 1080p or 720p MP4 on your own server.
-  Only the administrator who started it can download it. The static demo offers the preview only.
-- **Spanish, English and Portuguese**, five colour themes with light and dark modes, and installable on a phone's home
-  screen.
-- **What's new, in plain words**: after an update, everyone is told once what changed for them since their last visit;
-  the account menu keeps the list.
-- **Private and secure**: invitation-only sign-in with e-mail and password (Google optional), no public pages, metadata
-  removed from photos and videos, strict security headers and a non-root container.
+- **A timeline for each child.** Choose *All together* to see where the children's coloured lines meet at shared
+  milestones. By default, timelines run horizontally on computers and vertically on phones, newest first.
+  Administrators can change the direction for each layout.
+- **Zoom from years to days.** Hold Ctrl (⌘ on a Mac) and scroll the mouse wheel, pinch, press `+` or `-`, or use
+  the on-screen controls. Larger circles mark years and months with more milestones.
+- **Milestones.** Add photos, videos, notes and a location. Choose the children and categories, then swipe through
+  the photos, play videos or watch iPhone **Live Photos** come to life.
+- **[Search and filters](docs/features.md#search-and-filters).** Find words in titles, notes and places. Timelife
+  highlights matches and lets you narrow the results by date or category.
+- **Memories.** Revisit each milestone every month for the first 11 months and every year after that. See today's
+  memories when you open the timeline or tap the clock in the header to find them again.
+- **[My favorites](docs/features.md#my-favorites).** Tap the heart to save a milestone across your devices.
+  Only you can see your list, and nobody gets a notification.
+- **Notifications.** Choose which alerts to receive on your phone or computer. Memories and birthday reminders
+  arrive at 9 am local time. New milestone alerts arrive when someone else adds one. On iPhone and iPad, add
+  Timelife to the Home Screen first.
+- **Administration.** Manage family access, children, categories and colours. Drag and drop files, adjust cover
+  photos, reorder milestones from the same day and restore deleted milestones from the trash.
+- **Import and export.** Move your family timeline between servers in a single ZIP. It includes the original photos,
+  videos and Live Photo clips, but not private favorites.
+- **Yearbook.** Administrators can choose milestones, flip through the pages and download a compact A4 PDF in one
+  tap. The PDF is a keepsake, not a backup. Anyone with a copy can open it.
+- **Year in review.** Preview the full year or up to 30 highlights with a photo cover, gentle motion and blurred
+  backgrounds. Choose from ten royalty-free soundtracks or keep it silent. Administrators can create a 1080p or
+  720p MP4 on their own server. Only the administrator who started the export can download it. The demo offers
+  previews only.
+- **Languages and themes.** Use Timelife in Spanish, English or Portuguese. Choose from five colour themes, each
+  with light and dark modes, and install the app on your phone's home screen.
+- **What's new.** After an update, see what's changed since your last visit. Reopen the notes at any time from
+  the account menu.
+- **Privacy and security.** Sign in with e-mail and password or, if configured, Google. Timelife strips location
+  and device metadata from the copies of photos and videos your family sees. The originals on your server and in
+  ZIP exports retain their metadata. The app sets strict security headers and runs as a non-root user in Docker.
 
-Every detail is in [docs/features.md](docs/features.md).
+[Explore all features](docs/features.md).
 
 ## Screenshots
 
 <table>
   <tr>
     <td width="50%"><img src="docs/images/family.png" alt="The All together timeline in dark mode: a coloured line per child, merging at the milestones they share"></td>
-    <td width="50%"><img src="docs/images/event.png" alt="A milestone's card: a photo carousel, the date, the place, the children and the notes"></td>
+    <td width="50%"><img src="docs/images/event.png" alt="Christmas together, with a photo carousel, date, location, children and notes"></td>
   </tr>
   <tr>
     <td align="center"><em>All together</em>, in dark mode</td>
-    <td align="center">A milestone's card</td>
+    <td align="center">Milestone details</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/months.png" alt="The timeline zoomed out to months: one hub per month with its number of milestones"></td>
@@ -90,7 +95,15 @@ Every detail is in [docs/features.md](docs/features.md).
     <td align="center">The milestone editor</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/memories.png" alt="Today's memories open from the clock in the header: a milestone of a month ago and one of ten months ago, each with its photo, date and child"></td>
+    <td width="50%"><img src="docs/images/search.png" alt="A search for giraffes finds First trip to the zoo and highlights the word in the notes"></td>
+    <td width="50%"><img src="docs/images/favorites.png" alt="Three saved milestones in My favorites, with filters for Emma, Leo or both children"></td>
+  </tr>
+  <tr>
+    <td align="center">Search matches in notes</td>
+    <td align="center"><em>My favorites</em></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/memories.png" alt="Two memories from one and ten months ago, each with a photo, date and child"></td>
     <td width="50%"><img src="docs/images/yearbook.png" alt="Two pages of a family yearbook with photos and dates, with notes and places switched off"></td>
   </tr>
   <tr>
@@ -108,16 +121,16 @@ Every detail is in [docs/features.md](docs/features.md).
 <p align="center">
   <img src="docs/images/phone-timeline.png" alt="A child's timeline on a phone, running from top to bottom" width="260">
   &nbsp;&nbsp;&nbsp;
-  <img src="docs/images/phone-event.png" alt="A milestone's card on a phone, in dark mode" width="260">
+  <img src="docs/images/phone-event.png" alt="Milestone details on a phone in dark mode" width="260">
 </p>
 
 ![The family timeline on a phone in the five colour themes: Sunset, Ocean, Forest, Lavender and Graphite](docs/images/themes.png)
 
 ## Deploy with Docker
 
-Timelife ships as one image, [`drdonoso/timelife`](https://hub.docker.com/r/drdonoso/timelife) (the FastAPI backend
-and the compiled React app), that runs next to PostgreSQL with Docker Compose. You need a Linux host with Docker
-Engine and the Compose plugin, and a domain name with an HTTPS reverse proxy.
+The [`drdonoso/timelife`](https://hub.docker.com/r/drdonoso/timelife) image includes the FastAPI backend and the
+compiled React app. Docker Compose runs it alongside PostgreSQL. You'll need a Linux host (`linux/amd64`) with
+Docker Engine and the Compose plugin, a domain name and an HTTPS reverse proxy.
 
 1. **Download the Compose file and the settings template:**
 
@@ -128,7 +141,7 @@ Engine and the Compose plugin, and a domain name with an HTTPS reverse proxy.
    chmod 600 .env
    ```
 
-2. **Fill in `.env`**, at least these three settings (see [Configuration](#configuration)):
+2. **Edit `.env`** and set these three required values (see [Configuration](#configuration)):
 
    ```dotenv
    POSTGRES_PASSWORD=<a random value>
@@ -136,10 +149,13 @@ Engine and the Compose plugin, and a domain name with an HTTPS reverse proxy.
    PUBLIC_ORIGIN=https://timelife.example.com
    ```
 
-   Generate each random value with
+   Run this command twice to generate two different secrets:
    `docker run --rm python:3.14-slim python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
-3. **Start it:**
+   If your reverse proxy runs directly on the Docker host, set `APP_PORT=127.0.0.1:7779` in `.env` to keep the
+   port local. Otherwise, restrict access to port 7779 to your proxy.
+
+3. **Start Timelife:**
 
    ```sh
    docker compose pull
@@ -148,8 +164,15 @@ Engine and the Compose plugin, and a domain name with an HTTPS reverse proxy.
    curl -fsS http://127.0.0.1:7779/health     # {"status":"ok"}
    ```
 
-4. **Put it behind your HTTPS reverse proxy**, keeping the original `Host` header, and set `TRUSTED_PROXY_IPS` in
-   `.env` to the proxy's address as seen from the container. With [Caddy](https://caddyserver.com/), for example:
+4. **Configure your HTTPS reverse proxy.** Set `TRUSTED_PROXY_IPS` in `.env` to the
+   [proxy's address as seen from the app container](docs/deployment.md#reverse-proxy). Recreate the container
+   to apply the change. A restart alone won't reload `.env`.
+
+   ```sh
+   docker compose up -d --force-recreate app
+   ```
+
+   Preserve the original `Host` header. For example, with [Caddy](https://caddyserver.com/) on the Docker host:
 
    ```caddyfile
    timelife.example.com {
@@ -157,30 +180,31 @@ Engine and the Compose plugin, and a domain name with an HTTPS reverse proxy.
    }
    ```
 
-5. **Open the site right away and create the administrator account**: a new installation offers it on its login page
-   to whoever opens it first. Then add the children and give your family access from the administration (*Usuarios*,
-   or *Users* in English).
+5. **Create the first administrator account before sharing the site.** Anyone who can reach the login page of a
+   fresh installation can create that account. Once you've signed in, add the children and give your family access
+   under *Administration → Users* (*Administración → Usuarios* in Spanish).
 
-**Updates:** back up first, then `docker compose pull && docker compose up -d`; database migrations run on their own.
-Pin `IMAGE_TAG` in `.env` to a release (for example `20261102`) to update only when you choose.
+**Updates:** back up first, then run `docker compose pull && docker compose up -d`. Database migrations run
+automatically. To control when you update, pin `IMAGE_TAG` in `.env` to a specific
+[release](https://github.com/DrDonoso/timelife/releases).
 
 Read the [deployment guide](docs/deployment.md) before trusting Timelife with your photos: it covers the reverse proxy
 checklist (upload sizes, forwarded headers, Cloudflare), updates and rollbacks, and **backups and restore**.
 
 ## Configuration
 
-Settings are environment variables read from `.env`; [`.env.example`](.env.example) documents each of them. The
-essentials:
+Docker Compose reads these settings from `.env`. See [`.env.example`](.env.example) for the full template.
 
 | Variable | Required | Description |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | yes | Password of the bundled PostgreSQL database (URL-safe). |
 | `AUTH_SECRET` | yes | Key that signs sessions: at least 32 random characters. |
-| `PUBLIC_ORIGIN` | yes | The address(es) people open, e.g. `https://timelife.example.com` (comma-separated). |
+| `PUBLIC_ORIGIN` | yes | The URL people use to access Timelife, e.g. `https://timelife.example.com`. Separate multiple URLs with commas. |
+| `APP_PORT` | no | Host port (`7779` by default). Use `127.0.0.1:7779` to listen only on the Docker host. |
 | `TRUSTED_PROXY_IPS` | behind a proxy | Address of your reverse proxy as seen from the container (never `*`). |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Adds *Continue with Google* ([setup](docs/configuration.md#google-sign-in-setup-optional)). |
-| `SMTP_HOST`, `SMTP_FROM`, … | no | Lets people reset a forgotten password by e-mail ([setup](docs/configuration.md#e-mail-smtp-setup-optional)). |
-| `MAX_UPLOAD_MB`, `MAX_VIDEO_UPLOAD_MB` | no | Size limits of one photo (30 MB) and one video (500 MB). |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enable *Continue with Google* ([setup](docs/configuration.md#google-sign-in-setup-optional)). |
+| `SMTP_HOST`, `SMTP_FROM`, … | no | Enable password resets by e-mail ([setup](docs/configuration.md#e-mail-smtp-setup-optional)). |
+| `MAX_UPLOAD_MB`, `MAX_VIDEO_UPLOAD_MB` | no | Upload limits per photo (30 MB) and per video (500 MB). |
 | `TZ` | no | Time zone of the server (`Europe/Madrid`). |
 
 After editing `.env`, recreate the container: `docker compose up -d --force-recreate app`. The full list is in
@@ -219,6 +243,11 @@ the frontend.
 
 Bug reports, fixes, translations and ideas are welcome: please read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## Support the project
+
+If your family enjoys Timelife, you can [buy us a coffee on Ko-fi](https://ko-fi.com/drdonoso).
+Giving the project a star on GitHub or sharing it with another family means a lot to us, too.
 
 ## License
 
