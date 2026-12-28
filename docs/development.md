@@ -274,6 +274,9 @@ proposes grouped updates of the actions, the Python and npm packages and the bas
     refused), the administrator recovery command, the SPA shell and the notifications' service worker, the non-root
     user and FFmpeg (H.264, AAC and the HDR tone-mapping filters);
   - `application` — a single gate that fails unless every job succeeded. Make it a required status check for `main`.
+- **`.github/workflows/codeql.yml`** analyzes the Python, TypeScript and workflow code with CodeQL's
+  `security-extended` queries on pull requests to `main`, on every push to it, every Monday and on demand. Findings
+  appear under *Security → Code scanning*. Only generated files are excluded (`.github/codeql/codeql-config.yml`).
 - **`.github/workflows/docker-deploy.yml`** runs on every push to `main` (except documentation-only changes) or
   manually. It reruns the whole CI, computes a serialized CalVer version (`YYYYMMDD`, then `YYYYMMDD.02`, `.03`, …
   for further releases the same day, skipping any version that already has a git tag or a published image, so images
