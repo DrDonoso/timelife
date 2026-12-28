@@ -80,7 +80,8 @@ npm run e2e:demo     # Playwright against the static demo
   messages that may carry SQL parameters).
 - **Dependencies.** Keep them few. `uv.lock` must be locked against PyPI and `frontend/package-lock.json` must only
   resolve from `https://registry.npmjs.org/` — CI fails on any other registry. If your npm uses a mirror, rewrite the
-  `resolved` URLs to `https://registry.npmjs.org/` before committing.
+  `resolved` URLs to `https://registry.npmjs.org/` before committing. Libraries under the GPL, LGPL, AGPL or SSPL are
+  not accepted.
 - **Screenshots.** When the interface changes visibly, refresh the documentation images with
   `npm --prefix frontend run gen:screenshots` (it captures the static demo into `docs/images/`).
 - **Documentation.** Update the [README](README.md) or the guides in [docs/](docs/) when behaviour, configuration or

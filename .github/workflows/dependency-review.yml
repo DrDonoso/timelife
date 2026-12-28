@@ -1,0 +1,32 @@
+# Dependency review: fails a pull request that adds a dependency version with a known vulnerability,
+# moderate or worse, or with a license that conflicts with the project's. Dependabot looks after what
+# is already on main.
+name: Dependency review
+on:
+  pull_request:
+    branches: [main]
+permissions: {}
+# A new push to a pull request cancels the review of its previous commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  dependency-review:
+    name: Review dependency changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Pull requests from forks only get a read-only token: the action then logs a warning instead
+      # of commenting, and the report stays in the job summary.
+      pull-requests: write # comment the report when the review fails
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          # Only what the pull request changes counts: advisories already on main do not fail it.
+          fail-on-severity: moderate
+          # The app is MIT-licensed: a library under one of these licenses would put conditions on
+          # distributing it. The action deprecates this option (its issue 938), so check that it still
+          # exists before a major update.
+          deny-licenses: GPL-2.0, GPL-3.0, AGPL-3.0, LGPL-2.1, LGPL-3.0, SSPL-1.0
+          comment-summary-in-pr: on-failure
