@@ -246,6 +246,8 @@ describe('ChildrenPage', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(within(dialog).getByRole('textbox', { name: 'Nombre' })).toHaveValue('Teo')
 
+    // The confirmation can go a frame before focus is back in the form: Escape would reach nothing.
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
     await user.keyboard('{Escape}')
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Descartar cambios' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
