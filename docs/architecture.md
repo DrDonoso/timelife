@@ -81,7 +81,7 @@ flowchart LR
 | Backend | Python 3.15, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, asyncpg, Pillow + pillow-heif, FFmpeg, PyJWT |
 | Frontend | React 19, TypeScript 7, Vite 8, React Router 8, TanStack Query, React Aria Components, Motion, Tabler Icons |
 | Database | PostgreSQL 18 (SQLite for development and tests) |
-| Packaging | uv 0.13.10, npm, multi-stage Docker build (`node:24-alpine` → `python:3.15-slim`), non-root user `app` (uid 1000) |
+| Packaging | uv 0.14.0, npm, multi-stage Docker build (`node:26-alpine` → `python:3.15-slim`), non-root user `app` (uid 1000) |
 
 ## Repository layout
 
