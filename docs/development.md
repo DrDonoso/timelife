@@ -277,6 +277,9 @@ proposes grouped updates of the actions, the Python and npm packages and the bas
 - **`.github/workflows/codeql.yml`** analyzes the Python, TypeScript and workflow code with CodeQL's
   `security-extended` queries on pull requests to `main`, on every push to it, every Monday and on demand. Findings
   appear under *Security → Code scanning*. Only generated files are excluded (`.github/codeql/codeql-config.yml`).
+- **`.github/workflows/dependency-review.yml`** fails a pull request that adds a dependency with a known vulnerability,
+  moderate or worse, or a library under the GPL, LGPL, AGPL or SSPL, which would put conditions on distributing
+  Timelife. It covers Python, npm and GitHub Actions; Dependabot looks after what is already on `main`.
 - **`.github/workflows/docker-deploy.yml`** runs on every push to `main` (except documentation-only changes) or
   manually. It reruns the whole CI, computes a serialized CalVer version (`YYYYMMDD`, then `YYYYMMDD.02`, `.03`, …
   for further releases the same day, skipping any version that already has a git tag or a published image, so images
