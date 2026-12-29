@@ -13,6 +13,7 @@ updates:
       day: monday
     cooldown:
       default-days: 10
+    labels: [dependencies, ci]
     groups:
       github-actions:
         patterns: ["*"]
@@ -24,6 +25,7 @@ updates:
       day: monday
     cooldown:
       default-days: 10
+    labels: [dependencies, python]
     groups:
       python:
         patterns: ["*"]
@@ -35,6 +37,7 @@ updates:
       day: monday
     cooldown:
       default-days: 10
+    labels: [dependencies, frontend]
     groups:
       # react-dom requires the matching react, and the type packages follow them.
       react:
@@ -59,6 +62,7 @@ updates:
       # The wait counts from the last rebuild of a tag, and Docker Hub rebuilds these every few days: with it, their
       # updates would almost never be proposed.
       exclude: [node, python]
+    labels: [dependencies, docker]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
@@ -66,6 +70,7 @@ updates:
       day: monday
     cooldown:
       default-days: 10
+    labels: [dependencies, docker]
     ignore:
       # A PostgreSQL major cannot open the data of the previous one: existing installations need a dump and restore, so
       # that upgrade is done by hand, with instructions.
