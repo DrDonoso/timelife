@@ -25,8 +25,8 @@ afterEach(() => {
 })
 
 // ---------------------------------------------------------------------------------------------
-// Browser APIs that jsdom does not implement. Tests can still override any of them with
-// vi.spyOn / vi.stubGlobal.
+// Browser APIs that jsdom does not implement, or not in a way that tests can drive. Tests can still
+// override any of them with vi.spyOn / vi.stubGlobal.
 
 // matchMedia: width features are evaluated against window.innerWidth (jsdom defaults to 1024,
 // i.e. desktop; set `window.innerWidth = 375` before rendering to get the mobile layout). User
@@ -86,13 +86,13 @@ class MediaQueryListStub extends EventTarget implements MediaQueryList {
   }
 }
 
-if (typeof window.matchMedia !== 'function') {
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: (query: string): MediaQueryList => new MediaQueryListStub(query),
-  })
-}
+// Always replaced: jsdom's own matchMedia (since 31.1) measures its fixed viewport and ignores the
+// window.innerWidth that tests set.
+Object.defineProperty(window, 'matchMedia', {
+  configurable: true,
+  writable: true,
+  value: (query: string): MediaQueryList => new MediaQueryListStub(query),
+})
 
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class ResizeObserver {
@@ -153,11 +153,11 @@ if (typeof Element.prototype.scrollIntoView !== 'function') {
 window.scrollTo = () => {}
 window.scrollBy = () => {}
 
-if (typeof Element.prototype.setPointerCapture !== 'function') {
-  Element.prototype.setPointerCapture = () => {}
-  Element.prototype.releasePointerCapture = () => {}
-  Element.prototype.hasPointerCapture = () => false
-}
+// Always replaced: jsdom's own methods (since 31.1) only know its simulated mouse and throw
+// NotFoundError for the synthetic pointers that tests dispatch.
+Element.prototype.setPointerCapture = () => {}
+Element.prototype.releasePointerCapture = () => {}
+Element.prototype.hasPointerCapture = () => false
 
 // Neither jsdom nor Node can turn jsdom Blobs/Files into object URLs (upload previews).
 let objectUrlCount = 0
