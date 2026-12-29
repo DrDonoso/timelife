@@ -52,7 +52,7 @@ The local stack (Compose project `timelife-local`, with its own volumes):
 
 ## Development without Docker
 
-Hot reload for backend and frontend (Python ≥ 3.12, [uv](https://docs.astral.sh/uv/), Node.js 24, and
+Hot reload for backend and frontend (Python ≥ 3.12, [uv](https://docs.astral.sh/uv/), Node.js 26, and
 [FFmpeg](https://ffmpeg.org/) — `ffmpeg` with `libx264` and `ffprobe` on the `PATH` — for video uploads and year
 films, e.g. `winget install Gyan.FFmpeg`, `brew install ffmpeg` or `apt install ffmpeg`). For film captions, install
 DejaVu Sans Bold (`DejaVuSans-Bold.ttf`, `fonts-dejavu-core` on Debian/Ubuntu). Docker includes both. Add these
