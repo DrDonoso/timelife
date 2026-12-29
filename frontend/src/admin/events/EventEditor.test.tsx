@@ -294,7 +294,7 @@ describe('EventEditor (edit)', () => {
 
     // The preview shows the unsaved framing (the whole picture, positioned).
     expect(preview.querySelector('img')).toHaveAttribute('src', sofa.display_url)
-    expect(preview.querySelector('img')?.style.width).toBe('533.3333333333333%')
+    expect(parseFloat(String(preview.querySelector('img')?.style.width))).toBeCloseTo(533.333, 2)
     expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))

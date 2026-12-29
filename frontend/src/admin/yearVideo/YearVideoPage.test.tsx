@@ -191,7 +191,7 @@ it('recovers an export, keeps the reviewed still even after conversion and requi
   const player = await preview()
   expect(player.querySelector('video')).toBeNull()
   expect(player.querySelector('img')).toHaveAttribute('src', '/display')
-  expect(player.querySelector('.backdrop')).toHaveStyle({ backgroundImage: 'url("/display")' })
+  expect(player.querySelector<HTMLElement>('.backdrop')?.style.backgroundImage).toBe('url("/display")')
   expect(player.querySelector('audio')).toHaveAttribute('src', '/music/stars.mp3')
   expect(screen.getByRole('button', { name: /Música de fondo/ })).toBeDisabled()
   expect(player.querySelector('time')).toHaveTextContent('2 de janeiro de 2025')
