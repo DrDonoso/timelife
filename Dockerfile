@@ -7,7 +7,7 @@ RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 ENV TZ=Europe/Madrid \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
