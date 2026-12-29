@@ -1,21 +1,29 @@
 version: 2
-# Monthly, grouped updates; a release must be a week old before it is proposed.
+# Weekly updates. Minor and patch updates are grouped per ecosystem; every major update gets a pull request of its own,
+# because it may need code changes. A release must be ten days old before it is proposed, except for the node and python
+# images. Security updates ignore the groups and the wait.
+#
+# Dependabot does not track the versions in ci.yml: when the node, python or uv image changes in the Dockerfile, update
+# node-version, python-version and the uv version there, and its postgres image together with docker-compose.yml.
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
     cooldown:
-      default-days: 7
+      default-days: 10
     groups:
       github-actions:
         patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: uv
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
     cooldown:
-      default-days: 7
+      default-days: 10
     groups:
       python:
         patterns: ["*"]
@@ -23,16 +31,43 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
     cooldown:
-      default-days: 7
+      default-days: 10
     groups:
+      # react-dom requires the matching react, and the type packages follow them.
+      react:
+        patterns: [react, react-dom, "@types/react", "@types/react-dom"]
+      # @vitejs/plugin-react declares a peer dependency on the vite major.
+      vite:
+        patterns: [vite, "@vitejs/*"]
+      # On its own because every msw update must also refresh frontend/public/mockServiceWorker.js with
+      # `npx msw init public`, which Dependabot does not run.
+      msw:
+        patterns: [msw]
       npm:
         patterns: ["*"]
         update-types: [minor, patch]
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
     cooldown:
-      default-days: 7
+      default-days: 10
+      # The wait counts from the last rebuild of a tag, and Docker Hub rebuilds these every few days: with it, their
+      # updates would almost never be proposed.
+      exclude: [node, python]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 10
+    ignore:
+      # A PostgreSQL major cannot open the data of the previous one: existing installations need a dump and restore, so
+      # that upgrade is done by hand, with instructions.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]

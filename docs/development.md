@@ -260,7 +260,9 @@ To build the production image locally: `docker build -t timelife:local .`
 ## Continuous integration and releases
 
 Every job runs on GitHub-hosted runners (`ubuntu-latest`); the actions are pinned to commit SHAs, and Dependabot
-proposes grouped updates of the actions, the Python and npm packages and the base images once a month.
+proposes updates of the actions, the Python and npm packages and the base images every Monday. Minor and patch updates
+are grouped; every major update gets a pull request of its own, except PostgreSQL majors, which are never proposed
+because existing data needs a dump and restore.
 
 - **`.github/workflows/ci.yml`** runs on pull requests to `main` (and is reused by the release workflow). Jobs:
   - `backend` — `uv.lock` resolves from PyPI only, FFmpeg, `uv sync --locked`, pytest against a PostgreSQL 18
