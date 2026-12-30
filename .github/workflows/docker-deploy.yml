@@ -65,8 +65,8 @@ jobs:
         with:
           context: .
           push: true
+          # Validation already exported the filesystem layers while the other CI jobs ran.
           cache-from: type=gha
-          cache-to: type=gha,mode=max
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ steps.version.outputs.value }}

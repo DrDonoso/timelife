@@ -163,8 +163,8 @@ under `.tmp/e2e-server/`, the default categories, 40 deterministic demo mileston
 
 Specs that sign in or change data run one at a time, the rest in parallel. Handy commands:
 `npx playwright test e2e/timeline.spec.ts --project=mobile`, `npx playwright test --ui` and `npx playwright show-report`.
-Locally, a server already listening on port 7810 is reused; in CI a failing run uploads the HTML report and traces as
-the `playwright-report` artifact.
+Locally, a server already listening on port 7810 is reused. In CI a failing run uploads the HTML report and traces
+as `playwright-report-app` or `playwright-report-demo`.
 
 ## API contract
 
@@ -257,6 +257,11 @@ captures every view with Playwright's Chromium) and commit the PNGs. Never use p
 
 To build the production image locally: `docker build -t timelife:local .`
 
+The `media` stage installs Debian's FFmpeg on the same Python base as the runtime. It copies `ffmpeg`, `ffprobe`,
+their linked libraries missing from the base, and DejaVu Sans Bold for captions. The software encoders do not need
+the desktop player or graphics drivers. If a new filter needs a dynamically loaded plugin or an extra data file,
+include it explicitly and exercise it in the container smoke test.
+
 ## Continuous integration and releases
 
 Every job runs on GitHub-hosted runners (`ubuntu-latest`); the actions are pinned to commit SHAs, and Dependabot
@@ -267,14 +272,15 @@ because existing data needs a dump and restore.
 - **`.github/workflows/ci.yml`** runs on pull requests to `main` (and is reused by the release workflow). Jobs:
   - `backend` — `uv.lock` resolves from PyPI only, FFmpeg, `uv sync --locked`, pytest against a PostgreSQL 18
     service, Ruff, mypy and the OpenAPI contract check;
-  - `frontend` — `package-lock.json` resolves from `registry.npmjs.org` only, `npm ci`, API-type check, oxlint,
-    Vitest, production build, FFmpeg, Playwright (Chromium) and the static demo's smoke test;
+  - `frontend` — two parallel jobs check the npm registry and run `npm ci`. One builds the production frontend and
+    runs Playwright against the backend with FFmpeg; the other checks API types and runs oxlint, Vitest and the
+    static demo's Playwright suite. Both must pass;
   - `docker` — builds the real image, boots `docker-compose.yml` with throwaway secrets and a fake but well-formed
     Google client ID, and smoke-tests it: `/health` 200, `/api/version`, `/api/children` 401 without a session,
     `/api/auth/config` (Google enabled, development login and e-mail off, setup required), `/api/auth/dev-login` 404,
     creating the first administrator (and a second attempt refused), signing in with its password (and a wrong one
     refused), the administrator recovery command, the SPA shell and the notifications' service worker, the non-root
-    user and FFmpeg (H.264, AAC and the HDR tone-mapping filters);
+    user, encoding an H.264/AAC clip, extracting an HDR poster and loading the year film font;
   - `application` — a single gate that fails unless every job succeeded. Make it a required status check for `main`.
 - **`.github/workflows/codeql.yml`** analyzes the Python, TypeScript and workflow code with CodeQL's
   `security-extended` queries on pull requests to `main`, on every push to it, every Monday and on demand. Findings
@@ -285,13 +291,16 @@ because existing data needs a dump and restore.
 - **`.github/workflows/docker-deploy.yml`** runs on every push to `main` (except documentation-only changes) or
   manually. It reruns the whole CI, computes a serialized CalVer version (`YYYYMMDD`, then `YYYYMMDD.02`, `.03`, …
   for further releases the same day, skipping any version that already has a git tag or a published image, so images
-  are never overwritten), builds and pushes `drdonoso/timelife:latest` and `drdonoso/timelife:<version>` (with
-  `IMAGE_TAG`/`BUILD_DATE` baked in and the GitHub Actions build cache), and creates a GitHub release with generated
-  notes, headed by a *What's new* section in English with the [notes](#whats-new-notes) added since the previous
-  release (`scripts/release_notes.py`; none when there are none). Releases are serialized (`timelife-release`
-  concurrency group). Only `DrDonoso/timelife` publishes: in forks
+  are never overwritten), builds and pushes `drdonoso/timelife:latest` and `drdonoso/timelife:<version>`, and
+  creates a GitHub release. If there are new [notes](#whats-new-notes) since the previous release,
+  `scripts/release_notes.py` puts them in a *What's new* section in English before the generated notes.
+  Releases are serialized (`timelife-release` concurrency group). Only `DrDonoso/timelife` publishes: in forks
   the workflow stops after CI. It never connects to your server: update it with
   `docker compose pull && docker compose up -d`.
+
+On `main`, the `docker` job exports just the runtime layers to the GitHub Actions cache (`mode=min`) while the other
+checks run. `publish` reads that cache without exporting it again. Keep `IMAGE_TAG` and `BUILD_DATE` after all
+filesystem changes in the Dockerfile so setting the release metadata does not invalidate the tested layers.
 
 **Repository secrets for publishing** (*Settings → Secrets and variables → Actions*):
 
