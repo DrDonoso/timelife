@@ -124,6 +124,7 @@ class Settings(BaseSettings):
     max_video_minutes: int = Field(default=10, ge=1, le=240)
     image_tag: str = "development"
     build_date: str = ""
+    check_for_updates: bool = True
     tz: str = "Europe/Madrid"
 
     @field_validator("database_url")

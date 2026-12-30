@@ -61,6 +61,7 @@ def test_reads_environment_variables(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MAX_VIDEO_MINUTES", "30")
     monkeypatch.setenv("MEDIA_DIR", "/app/data/media")
     monkeypatch.setenv("IMAGE_TAG", "20261020")
+    monkeypatch.setenv("CHECK_FOR_UPDATES", "false")
     monkeypatch.setenv("TZ", "UTC")
     config = Settings(_env_file=None)
     assert config.database_url.startswith("postgresql+asyncpg://")
@@ -78,6 +79,7 @@ def test_reads_environment_variables(monkeypatch: pytest.MonkeyPatch) -> None:
     assert (config.max_video_upload_mb, config.max_video_minutes) == (1024, 30)
     assert config.media_dir == Path("/app/data/media")
     assert config.image_tag == "20261020"
+    assert config.check_for_updates is False
     assert config.tz == "UTC"
 
 

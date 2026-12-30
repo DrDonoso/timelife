@@ -429,6 +429,26 @@ test("keeps what's new in the account menu, without interrupting the visit @mobi
   await expect(account).toBeFocused()
 })
 
+test('the administration footer checks on entry and opens the history above the menu @mobile', async ({ page, isMobile }, testInfo) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1180, height: 520 })
+  const check = page.waitForRequest((request) => request.url().endsWith('/api/admin/version-status'))
+  await page.goto('/admin/categories')
+  await check
+  await notifications(page).getByRole('status').filter({ hasText: /^Welcome to the Timelife demo/ }).getByRole('button').click()
+  if (isMobile) await page.getByRole('button', { name: 'Open the administration menu' }).click()
+  const version = page.getByRole('button', { name: "Version demo · Up to date · See what's new" })
+  await expect(version).toBeInViewport({ ratio: 1 })
+  await version.click()
+  const dialog = page.getByRole('dialog', { name: "What's new" })
+  await expect(dialog.getByText(/^Version demo · .+ · Up to date$/)).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: "Now we tell you what's new", level: 5 })).toBeVisible()
+  await expectAccessible(page, testInfo)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(version).toBeFocused()
+  await expect(page).toHaveURL(/\/admin\/categories$/)
+})
+
 test('a milestone opens with its photos, also from a deep link @mobile', async ({ page }) => {
   await page.goto('/c/leo?q=first+steps')
   await eventLink(page, 'Leo', 'First steps').click()

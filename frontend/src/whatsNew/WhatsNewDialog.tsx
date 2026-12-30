@@ -1,8 +1,11 @@
 import { IconArrowRight } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
+import { useMatch } from 'react-router'
+import { useAdminVersion } from '../admin/useAdminVersion'
 import { Button, LinkButton } from '../components/Button'
 import { Modal } from '../components/Modal'
 import { cx, renderIcon } from '../components/utils'
+import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../i18n'
 import { noteIcon } from './icons'
 import { byMonth, type Note } from './notes'
@@ -10,6 +13,23 @@ import styles from './WhatsNew.module.css'
 
 /** News shown before «Ver N novedades más». */
 export const NEWS_SHOWN = 6
+
+function VersionDetails() {
+  // Subscribe to the footer's result without retrying failed requests when the dialog opens.
+  const { details } = useAdminVersion({ enabled: false })
+  return <p className={styles.version}>{details}</p>
+}
+
+function Intro({ children }: { children: string }) {
+  const { isAdmin } = useAuth()
+  const inAdmin = useMatch('/admin/*')
+  return (
+    <div className={styles.intro}>
+      {isAdmin && inAdmin && <VersionDetails />}
+      <p>{children}</p>
+    </div>
+  )
+}
 
 interface NoteCardProps {
   note: Note
@@ -87,7 +107,7 @@ export function NewsDialog({ isOpen, onClose, notes }: DialogProps) {
     >
       {(close) => (
         <>
-          <p className={styles.intro}>{t('whatsNew.intro')}</p>
+          <Intro>{t('whatsNew.intro')}</Intro>
           <ul role="list" className={styles.notes}>
             {shown.map((note, index) => (
               <NoteCard key={note.id} note={note} heading="h4" onLeave={close} focusTitle={expanded && index === NEWS_SHOWN} />
@@ -119,7 +139,7 @@ export function AllNotesDialog({ isOpen, onClose, notes }: DialogProps) {
     >
       {(close) => (
         <>
-          <p className={styles.intro}>{t(months.length > 0 ? 'whatsNew.allIntro' : 'whatsNew.empty')}</p>
+          <Intro>{t(months.length > 0 ? 'whatsNew.allIntro' : 'whatsNew.empty')}</Intro>
           {months.map(({ month, notes: monthNotes }) => {
             const name = formatDate(month, 'monthYearLong')
             return (

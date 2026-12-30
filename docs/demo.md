@@ -17,6 +17,8 @@ Try it at **<https://demo.timelife.lauvid.com>**.
   videos and Live Photo clips play as uploaded, so only formats the browser can decode work), live in the tab's
   memory: a reload, or **Reset the demo** in the user menu (where *Sign out* would be), brings the sample data back. A
   welcome message says so once per tab. There are no notifications either (the account menu offers none).
+- The version button at the bottom of the Administration menu opens **What's new**. The demo simulates an
+  up-to-date installation without contacting GitHub.
 - **My favorites** starts empty. Try saving *Emma reads Leo a story* with the heart on its card, then open the heart
   next to *Memories*. It appears for both children and just once in *All together*. As with other demo changes,
   bookmarks reset on reload instead of syncing to other devices.

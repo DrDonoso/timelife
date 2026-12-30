@@ -151,12 +151,14 @@ describe("what's new", () => {
   })
 
   it('lists every note by month from the account menu, administrators included', async () => {
-    const { saved } = signedIn(ADMIN_SESSION, ALL_IDS)
+    const { saved, fetchMock } = signedIn(ADMIN_SESSION, ALL_IDS)
     const user = userEvent.setup()
     renderApp('/c/ana')
     await user.click(await screen.findByRole('button', { name: 'Menú de usuario: Ada Admin' }))
     await user.click(await screen.findByRole('button', { name: 'Novedades' }))
     const dialog = await screen.findByRole('dialog', { name: 'Novedades' })
+    expect(within(dialog).queryByText(/^Versión /)).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/admin/version-status')
     // Only text, with nothing to focus: the keyboard scrolls it once it takes focus.
     expect(within(dialog).getByRole('region', { name: 'Novedades' })).toHaveAttribute('tabindex', '0')
     expect(within(dialog).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual([
@@ -174,6 +176,17 @@ describe("what's new", () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novedades' })).not.toBeInTheDocument())
     expect(saved).toEqual([])
+  })
+
+  it('includes the version on automatic admin news but still only shows and marks pending notes', async () => {
+    const { saved } = signedIn(ADMIN_SESSION, except('2026-12-10-backups'))
+    const user = userEvent.setup()
+    renderApp('/admin/categories')
+    const dialog = await screen.findByRole('dialog', { name: 'Novedades' })
+    expect(await within(dialog).findByText('Versión test · No se pudo comprobar la última versión')).toBeInTheDocument()
+    expect(titles(dialog)).toEqual(['Título 2026-12-10-backups'])
+    await user.click(within(dialog).getByRole('button', { name: '¡Entendido!' }))
+    await waitFor(() => expect(saved).toEqual([['2026-12-10-backups']]))
   })
 
   it('counts unread notes as read once the list of every note was seen, without showing them again', async () => {
