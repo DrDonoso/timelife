@@ -11,6 +11,7 @@ import type {
   SessionOut,
   TimelineOut,
   VersionOut,
+  VersionStatusOut,
   WhatsNewOut,
 } from './schema.gen'
 
@@ -41,6 +42,7 @@ export const qk = {
   authConfig: ['auth', 'config'] as const,
   session: ['auth', 'session'] as const,
   version: ['version'] as const,
+  versionStatus: ['versionStatus'] as const,
   children: ['children'] as const,
   categories: ['categories'] as const,
   appearance: ['appearance'] as const,
@@ -114,11 +116,23 @@ export function useSession() {
   })
 }
 
-export function useVersion() {
+export function useVersion({ enabled = true }: QueryToggle = {}) {
   return useQuery({
     queryKey: qk.version,
     queryFn: ({ signal }) => api.get<VersionOut>('/api/version', { signal }),
+    enabled,
     staleTime: Infinity,
+  })
+}
+
+export function useVersionStatus({ enabled = true }: QueryToggle = {}) {
+  return useQuery({
+    queryKey: qk.versionStatus,
+    queryFn: ({ signal }) => api.get<VersionStatusOut>('/api/admin/version-status', { signal }),
+    enabled,
+    staleTime: 5 * 60_000,
+    refetchInterval: 60 * 60_000,
+    retry: false,
   })
 }
 

@@ -52,7 +52,9 @@ flowchart LR
   healthcheck; `/api/version` reports the image version and build date.
 - **What's new**: the notes about changes people will notice ship with the interface (`frontend/src/whatsNew/notes/`,
   loaded after the page) and the database only keeps which ones each user has read (`/api/whats-new`), so every
-  version tells each person, once, what changed since their last visit, without contacting anyone.
+  version tells each person, once, what changed since their last visit, without contacting anyone. Separately,
+  `/api/admin/version-status` compares the installed image with the latest public GitHub release on demand
+  (`releases.py`). The [update check](configuration.md) is admin-only and never blocks reading the notes.
 - **Memories**: the interface finds the day's memories (milestones that turn 1 to 11 months or whole years old) in the
   family timeline, on the device's calendar; the database only keeps, per user, the last day they were told about
   them and the last day they looked at them (`/api/memories`), so each person hears about them once a day on any

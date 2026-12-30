@@ -23,6 +23,7 @@ services:
       MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-30}"
       MAX_VIDEO_UPLOAD_MB: "${MAX_VIDEO_UPLOAD_MB:-500}"
       MAX_VIDEO_MINUTES: "${MAX_VIDEO_MINUTES:-10}"
+      CHECK_FOR_UPDATES: "${CHECK_FOR_UPDATES:-true}"
       MEDIA_DIR: /app/data/media
       TZ: "${TZ:-Europe/Madrid}"
       TRUSTED_PROXY_IPS: "${TRUSTED_PROXY_IPS:-127.0.0.1}"

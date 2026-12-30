@@ -198,8 +198,10 @@ const auth = [
   ),
 ]
 
+const demoVersion = { version: 'demo', build_date: __DEMO_BUILD_DATE__ }
 const platform = [
-  http.get('/api/version', () => HttpResponse.json({ version: 'demo', build_date: __DEMO_BUILD_DATE__ })),
+  http.get('/api/version', () => HttpResponse.json(demoVersion)),
+  http.get('/api/admin/version-status', answer(() => ({ ...demoVersion, status: 'current', latest: demoVersion.version }), { admin: true })),
 ]
 
 const whatsNew = [

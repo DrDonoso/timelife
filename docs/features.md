@@ -226,6 +226,10 @@ Under `/admin`, for administrators only.
   updates together), new things first, each with a button to go and try it when it has a place in the app. Closing it
   counts them as read, on every device. People who have just joined start with nothing to catch up on, and viewers
   never see the notes about the administration pages. **Novedades** in the user menu lists every note again, by month.
+  In Administration, open that history instead by pressing **Versión** at the bottom of the sidebar or phone menu.
+  The dot is green if Timelife is up to date, orange if a newer release is available, and grey while checking or
+  when no result is available. The dialog shows the status in words and the build date. The dot does not count
+  unread notes, and an available update never opens the dialog by itself.
 - Installable on a phone's home screen with the Timelife icon: Safari's **Share → Add to Home Screen** on iOS/iPadOS,
   Chrome's **Add to Home screen** (or **Install app**) on Android. It then opens as an app, without the browser's
   address bar, and can [send notifications](#notifications); add it while signed in and it starts signed in (iOS

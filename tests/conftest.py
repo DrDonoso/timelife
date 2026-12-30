@@ -107,6 +107,7 @@ def make_settings(database_url: str, media_dir: Path, **overrides: Any) -> Setti
         "max_upload_mb": 30,
         "image_tag": "test",
         "build_date": "2026-01-01",
+        "check_for_updates": True,
         "tz": "Europe/Madrid",
     }
     values.update(overrides)

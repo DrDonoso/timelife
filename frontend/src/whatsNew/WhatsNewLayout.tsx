@@ -3,14 +3,14 @@ import { Outlet } from 'react-router'
 import type { WhatsNewProps } from './WhatsNew'
 
 export interface WhatsNewMenu {
-  /** Shows every note, newest first (the account menu's «Novedades»). */
+  /** Shows every note, newest first. */
   openAll: () => void
 }
 
 const WhatsNewMenuContext = createContext<WhatsNewMenu | null>(null)
 const WhatsNewQuietContext = createContext(true)
 
-/** The account menu's «Novedades» (null outside the signed-in pages). */
+/** «Novedades» in the account menu or the administration footer (null outside signed-in pages). */
 export function useWhatsNewMenu(): WhatsNewMenu | null {
   return use(WhatsNewMenuContext)
 }
@@ -40,7 +40,7 @@ const WhatsNew = lazy(() =>
 
 /**
  * Signed-in pages: whoever opens Timelife after it changed is told what is new since they last
- * looked (see WhatsNew), and the account menu shows every note again.
+ * looked (see WhatsNew), and can open the full history.
  */
 export function WhatsNewLayout() {
   const [allOpen, setAllOpen] = useState(false)

@@ -176,7 +176,8 @@ handler in the [static demo](demo.md#keeping-the-demo-in-step-with-the-app).
 ## What's new notes
 
 A change people will notice comes with a note in the same pull request: the next time each person opens Timelife,
-a window (**Novedades**) tells them what is new since they last looked, once, and the user menu keeps every note.
+a window (**Novedades**) tells them what is new since they last looked, once. The user menu (the version button
+in Administration) opens the full history.
 People opening it for the first time start with nothing to catch up on. A note is a JSON file in
 `frontend/src/whatsNew/notes/` named `YYYY-MM-DD-short-name.json` (the day it is written; lower-case letters, digits
 and hyphens):

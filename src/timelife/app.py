@@ -31,6 +31,7 @@ from . import (
     memories,
     password_auth,
     push,
+    releases,
     setup,
     timeline,
     users,
@@ -39,7 +40,7 @@ from . import (
     year_video,
 )
 from .config import Settings
-from .contracts import HealthOut, VersionOut
+from .contracts import HealthOut, VersionOut, VersionStatusOut
 from .db import create_db_engine
 from .errors import AppError
 from .middleware import SecurityMiddleware
@@ -84,6 +85,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         current = config or Settings()
         application.state.settings = current
+        application.state.release_checker = releases.ReleaseChecker(current)
         current.media_dir.mkdir(parents=True, exist_ok=True)
         engine = create_db_engine(current.database_url)
         provider: google_auth.GoogleProvider | None = None
@@ -208,6 +210,11 @@ def create_app(config: Settings | None = None) -> FastAPI:
     async def version(request: Request) -> VersionOut:
         current = auth.settings(request)
         return VersionOut(version=current.image_tag, build_date=current.build_date)
+
+    @application.get("/api/admin/version-status", response_model=VersionStatusOut, tags=["Platform"])
+    async def version_status(request: Request, admin: auth.AdminUser) -> VersionStatusOut:
+        checker: releases.ReleaseChecker = request.app.state.release_checker
+        return await checker.status()
 
     dist = FRONTEND_DIST
     if (dist / "assets").is_dir():

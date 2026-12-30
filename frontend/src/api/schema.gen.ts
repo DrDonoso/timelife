@@ -475,6 +475,13 @@ export interface VersionOut {
   version: string
 }
 
+export interface VersionStatusOut {
+  build_date: string
+  latest: string | null
+  status: 'current' | 'outdated' | 'local' | 'disabled' | 'unknown'
+  version: string
+}
+
 export interface WhatsNewOut {
   seen: string[] | null
 }

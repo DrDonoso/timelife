@@ -107,7 +107,9 @@ describe('demo API', () => {
     for (const path of ['/api/auth/login', '/api/auth/password', '/api/auth/password/reset', '/api/auth/setup']) {
       expect(await apiError(api.post(path, {}))).toEqual({ status: 403, code: 'demo_unavailable' })
     }
-    expect(await api.get('/api/version')).toEqual({ version: 'demo', build_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })
+    const version = { version: 'demo', build_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }
+    expect(await api.get('/api/version')).toEqual(version)
+    expect(await api.get('/api/admin/version-status')).toEqual({ ...version, status: 'current', latest: 'demo' })
   })
 
   it('gives access with a temporary password and resets passwords', async () => {

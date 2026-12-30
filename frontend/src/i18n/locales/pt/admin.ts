@@ -117,6 +117,15 @@ export const admin: Messages<typeof source> = {
   },
   version: 'Versão {version}',
   versionWithDate: 'Versão {version} · {date}',
+  viewWhatsNew: 'Ver novidades',
+  versionStatus: {
+    checking: 'A procurar atualizações…',
+    current: 'Em dia',
+    outdated: 'Disponível: {latest}',
+    local: 'Versão local',
+    disabled: 'Verificação desativada',
+    unknown: 'Não foi possível verificar a versão mais recente',
+  },
   discardChanges: {
     title: 'Descartar as alterações?',
     message: 'Tens alterações por guardar. Se fechares agora, vais perdê-las.',

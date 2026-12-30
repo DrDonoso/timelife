@@ -117,6 +117,15 @@ export const admin: Messages<typeof source> = {
   },
   version: 'Version {version}',
   versionWithDate: 'Version {version} · {date}',
+  viewWhatsNew: "See what's new",
+  versionStatus: {
+    checking: 'Checking for updates…',
+    current: 'Up to date',
+    outdated: 'Available: {latest}',
+    local: 'Local build',
+    disabled: 'Update checks are off',
+    unknown: 'Could not check the latest version',
+  },
   discardChanges: {
     title: 'Discard your changes?',
     message: 'You have unsaved changes. If you close now, they will be lost.',

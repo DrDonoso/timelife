@@ -7,7 +7,8 @@ import pytest
 from timelife.app import create_app
 
 SCHEMA_NAMES = {
-    "HealthOut", "VersionOut", "AuthConfigOut", "SessionUserOut", "SessionOut", "GoogleStartIn",
+    "HealthOut", "VersionOut", "VersionStatusOut", "AuthConfigOut", "SessionUserOut", "SessionOut",
+    "GoogleStartIn",
     "GoogleStartOut", "DevLoginIn", "PasswordLoginIn", "PasswordChangeIn", "PasswordForgotIn",
     "PasswordResetIn", "SetupIn", "UserOut", "UserCreateIn", "UserUpdateIn", "UserPasswordIn",
     "ImageOut", "UploadOut", "ChildOut", "ChildIn", "ChildColorIn", "OrderIn", "CategoryOut",
@@ -25,6 +26,7 @@ SCHEMA_NAMES = {
 ENDPOINTS: dict[tuple[str, str], tuple[str, str | None, str | None]] = {
     ("get", "/health"): ("200", None, "HealthOut"),
     ("get", "/api/version"): ("200", None, "VersionOut"),
+    ("get", "/api/admin/version-status"): ("200", None, "VersionStatusOut"),
     ("get", "/api/auth/config"): ("200", None, "AuthConfigOut"),
     ("get", "/api/auth/session"): ("200", None, "SessionOut"),
     ("post", "/api/auth/google/start"): ("200", "GoogleStartIn", "GoogleStartOut"),

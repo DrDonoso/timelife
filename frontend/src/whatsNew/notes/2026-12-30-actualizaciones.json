@@ -1,0 +1,18 @@
+{
+  "kind": "new",
+  "audience": "admins",
+  "icon": "history",
+  "link": "/admin",
+  "es": {
+    "title": "Comprueba si Timelife está al día",
+    "body": "Al final del menú de Administración, el punto verde indica que estás al día, el naranja que hay una actualización y el gris que no se ha podido confirmar. Toca el punto para volver a leer las novedades."
+  },
+  "en": {
+    "title": "See if Timelife is up to date",
+    "body": "At the bottom of the Administration menu, a green dot means you're up to date, orange means an update is available and grey means we can't tell yet. Tap the dot to read what's new again."
+  },
+  "pt": {
+    "title": "Vê se o Timelife está em dia",
+    "body": "No fundo do menu de Administração, o ponto verde indica que estás em dia, o laranja que há uma atualização e o cinzento que ainda não foi possível confirmar. Toca no ponto para voltares a ler as novidades."
+  }
+}

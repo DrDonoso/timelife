@@ -147,6 +147,14 @@ class VersionOut(Contract):
     build_date: str
 
 
+VersionStatus = Literal["current", "outdated", "local", "disabled", "unknown"]
+
+
+class VersionStatusOut(VersionOut):
+    status: VersionStatus
+    latest: str | None
+
+
 # Authentication
 class AuthConfigOut(Contract):
     google_enabled: bool

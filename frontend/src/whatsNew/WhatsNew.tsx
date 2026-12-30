@@ -31,7 +31,7 @@ function planFor({ seen }: WhatsNewOut, isAdmin: boolean): Plan {
 }
 
 export interface WhatsNewProps {
-  /** The list of every note (the account menu's «Novedades»). */
+  /** The list of every note, opened manually. */
   allOpen: boolean
   onAllOpenChange: (isOpen: boolean) => void
   /**

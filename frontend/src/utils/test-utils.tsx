@@ -116,6 +116,7 @@ export function mockSignedIn(session: SessionOut = ADMIN_SESSION, extra: Record<
     'GET /api/auth/session': session,
     'GET /api/auth/config': AUTH_CONFIG,
     'GET /api/version': { version: 'test', build_date: '' },
+    'GET /api/admin/version-status': { version: 'test', build_date: '', status: 'unknown', latest: null },
     'GET /api/whats-new': { seen: NOTES.map((note) => note.id) },
     'GET /api/memories': () => ({ announced_on: todayISO(), opened_on: todayISO() }),
     'GET /api/children': TEST_CHILDREN,

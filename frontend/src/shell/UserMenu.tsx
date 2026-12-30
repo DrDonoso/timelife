@@ -21,7 +21,7 @@ import { ModeSegmented, PalettePicker } from './ThemeMenu'
 import styles from './UserMenu.module.css'
 
 export interface UserMenuProps {
-  /** `admin` swaps the "Administración" link for "Línea de tiempo". */
+  /** In administration, the timeline link replaces "Administración" and the footer opens What's new. */
   context?: 'app' | 'admin'
   /** Include theme, mode and language controls (mobile, where the header has no room for them). */
   showPreferences?: boolean
@@ -130,7 +130,7 @@ export function UserMenu({ context = 'app', showPreferences = false }: UserMenuP
                       {t('shell.userMenu.timeline')}
                     </Link>
                   )}
-                  {whatsNew && (
+                  {context === 'app' && whatsNew && (
                     <AriaButton
                       className={cx(styles.link, styles.linkButton)}
                       onPress={() => {

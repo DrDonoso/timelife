@@ -2657,6 +2657,49 @@
         "title": "VersionOut",
         "type": "object"
       },
+      "VersionStatusOut": {
+        "additionalProperties": false,
+        "properties": {
+          "build_date": {
+            "title": "Build Date",
+            "type": "string"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "status": {
+            "enum": [
+              "current",
+              "outdated",
+              "local",
+              "disabled",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "build_date",
+          "status",
+          "latest"
+        ],
+        "title": "VersionStatusOut",
+        "type": "object"
+      },
       "WhatsNewOut": {
         "additionalProperties": false,
         "properties": {
@@ -4695,6 +4738,27 @@
         "summary": "Reset User Password",
         "tags": [
           "Users"
+        ]
+      }
+    },
+    "/api/admin/version-status": {
+      "get": {
+        "operationId": "version_status_api_admin_version_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Version Status",
+        "tags": [
+          "Platform"
         ]
       }
     },

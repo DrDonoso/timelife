@@ -27,14 +27,21 @@ excluded from the Docker build context — never commit it.
 | `TRUSTED_PROXY_IPS` | `127.0.0.1` | optional | IPs/networks allowed to set `X-Forwarded-*` headers (Uvicorn `--forwarded-allow-ips`). Never `*`. |
 | `APP_PORT` | `7779` | optional | Published host port; `127.0.0.1:7779` publishes on loopback only (production file). |
 | `IMAGE_TAG` | `latest` | optional | Image tag pulled by `docker-compose.yml`; pin a release such as `20261102`. |
+| `CHECK_FOR_UPDATES` | `true` | optional | Check GitHub for newer Timelife releases in Administration. Set to `false` to disable the check, not the release notes. |
 | `LOCAL_PUBLIC_ORIGIN` | `http://localhost:7779` | local stack | Loopback origin(s) of `docker-compose.local.yml` (see [Development](development.md#local-stack-docker)). |
 | `LOCAL_LOGIN_PASSWORD` | `admin` | local stack | Password of the development users `admin` and `viewer` (1–200 characters). |
 | `ALLOW_INSECURE_LOCAL_LOGIN` | `false` | local stack sets `true` | Enables `POST /api/auth/dev-login`. Startup fails unless every public origin is loopback. |
 | `DATABASE_URL` | – | set by Compose | `postgresql+asyncpg://user:password@host:5432/db` or `sqlite+aiosqlite:///./data/timelife.db`. |
 | `MEDIA_DIR` | `data/media` | set by Compose | Photo storage folder (`/app/data/media` in the container). |
 
-The image also carries `IMAGE_TAG` and `BUILD_DATE` (Docker build arguments, set by the release workflow), returned
-by `/api/version` and shown in the administration footer.
+The image carries `IMAGE_TAG` and `BUILD_DATE` (set by the release workflow). `/api/version` returns both without
+contacting GitHub. Tap the version in the administration footer to see the build date and update status.
+
+When an administrator opens Administration, the server checks the latest public release of `DrDonoso/timelife`
+over HTTPS at `api.github.com`. GitHub sees the server's IP address, not the family's data, credentials or installed
+version. The server shares the result for an hour (five minutes if the check fails). Local and unrecognised builds
+skip the check. No update is installed automatically. If you use an older Compose file, make sure the `app` service
+passes `CHECK_FOR_UPDATES` to the container before setting it to `false` in `.env`.
 
 Invalid settings stop the container with an explicit message in `docker compose logs app`. After editing `.env`,
 **recreate** the container — a restart does not reload Compose variables:

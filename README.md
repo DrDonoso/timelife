@@ -67,8 +67,8 @@ Your changes and uploads stay in your browser tab and disappear when you reload 
   previews only.
 - **Languages and themes.** Use Timelife in Spanish, English or Portuguese. Choose from five colour themes, each
   with light and dark modes, and install the app on your phone's home screen.
-- **What's new.** After an update, see what's changed since your last visit. Reopen the notes at any time from
-  the account menu.
+- **What's new.** After an update, see what's changed since your last visit. Reopen the notes from the account
+  menu or, in Administration, tap the version at the bottom of the sidebar. Its dot shows whether you're up to date.
 - **Privacy and security.** Sign in with e-mail and password or, if configured, Google. Timelife strips location
   and device metadata from the copies of photos and videos your family sees. The originals on your server and in
   ZIP exports retain their metadata. The app sets strict security headers and runs as a non-root user in Docker.
@@ -205,6 +205,7 @@ Docker Compose reads these settings from `.env`. See [`.env.example`](.env.examp
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enable *Continue with Google* ([setup](docs/configuration.md#google-sign-in-setup-optional)). |
 | `SMTP_HOST`, `SMTP_FROM`, … | no | Enable password resets by e-mail ([setup](docs/configuration.md#e-mail-smtp-setup-optional)). |
 | `MAX_UPLOAD_MB`, `MAX_VIDEO_UPLOAD_MB` | no | Upload limits per photo (30 MB) and per video (500 MB). |
+| `CHECK_FOR_UPDATES` | no | Set to `false` to stop the server checking GitHub for updates when you open Administration. |
 | `TZ` | no | Time zone of the server (`Europe/Madrid`). |
 
 After editing `.env`, recreate the container: `docker compose up -d --force-recreate app`. The full list is in

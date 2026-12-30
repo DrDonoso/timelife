@@ -114,6 +114,15 @@ export const admin = {
   },
   version: 'Versión {version}',
   versionWithDate: 'Versión {version} · {date}',
+  viewWhatsNew: 'Ver novedades',
+  versionStatus: {
+    checking: 'Buscando actualizaciones…',
+    current: 'Al día',
+    outdated: 'Disponible: {latest}',
+    local: 'Versión local',
+    disabled: 'Comprobación desactivada',
+    unknown: 'No se pudo comprobar la última versión',
+  },
   /** Closing a settings form (Esc, backdrop, ×, Cancelar) with unsaved changes. */
   discardChanges: {
     title: '¿Descartar los cambios?',
