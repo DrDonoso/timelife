@@ -60,11 +60,17 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The static demo and the JS checks need neither the Python server nor its database.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [app, demo]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.suite == 'app'
         with:
           version: "0.14.0"
           python-version: "3.15"
@@ -82,27 +88,33 @@ jobs:
             exit 1
           fi
       - run: uv sync --locked
+        if: matrix.suite == 'app'
       - run: npm ci --no-audit --no-fund
         working-directory: frontend
       - run: npm run gen:api -- --check && npm run lint && npm test
+        if: matrix.suite == 'demo'
         working-directory: frontend
       - run: npm run build
+        if: matrix.suite == 'app'
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       # The e2e server converts the uploaded video fixtures.
       - name: Install FFmpeg (video uploads)
+        if: matrix.suite == 'app'
         run: bash .github/scripts/install-ffmpeg.sh
       - run: npm run e2e
+        if: matrix.suite == 'app'
         working-directory: frontend
       # The static public demo (src/demo/): built with `build:demo` and smoke-tested in Chromium.
       - run: npm run e2e:demo
+        if: matrix.suite == 'demo'
         working-directory: frontend
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.suite }}
           path: |
             frontend/playwright-report
             frontend/test-results
@@ -127,7 +139,15 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the actual production image
-        run: docker build --build-arg IMAGE_TAG=ci -t drdonoso/timelife:ci .
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: drdonoso/timelife:ci
+          build-args: IMAGE_TAG=ci
+          cache-from: type=gha
+          # Only main seeds publish. Cache the runtime layers, not node_modules or the Debian builder.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=min' || '' }}
       - name: Boot the isolated production stack
         run: |
           docker compose pull db
@@ -159,10 +179,23 @@ jobs:
           curl -fsS -o /dev/null -w '%{content_type}' "$base/sw.js" | grep -E '^(text|application)/javascript'
           curl -fsS "$base/sw.js" | grep -qF 'notificationclick'
           test "$(docker compose exec -T app id -u)" = 1000
-          # Video uploads: ffprobe, and ffmpeg with H.264, AAC and the HDR tone mapping filters.
-          docker compose exec -T app ffprobe -hide_banner -version >/dev/null
-          docker compose exec -T app sh -c \
-            'ffmpeg -hide_banner -encoders | grep -q libx264 && ffmpeg -hide_banner -encoders | grep -q " aac " && ffmpeg -hide_banner -filters | grep -q zscale && ffmpeg -hide_banner -filters | grep -q tonemap'
+          # Encode a small HLG clip, then use the app's HDR poster path and year film font.
+          docker compose exec -T app ffmpeg -nostdin -v error \
+            -f lavfi -i testsrc2=size=64x64:rate=5 -f lavfi -i sine -t 1 \
+            -vf setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc \
+            -c:v libx264 -c:a aac /tmp/clip.mp4
+          docker compose exec -T app python - <<'PY'
+          from pathlib import Path
+          from timelife import video
+          from timelife.year_video_render import font
+
+          clip = Path("/tmp/clip.mp4")
+          info = video.probe(clip)
+          assert (info.codec, info.audio) == ("h264", "aac")
+          assert info.hdr and video.can_tonemap(video.tool("ffmpeg"))
+          video.poster(clip, info, 64)
+          font(24)
+          PY
       - name: Show container logs
         if: failure()
         run: docker compose logs --no-color --tail=200

@@ -7,7 +7,26 @@ RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-FROM python:3.15-slim AS runtime
+FROM python:3.15-slim AS python-base
+
+# Keep Debian's FFmpeg and its linked libraries, not ffplay or the optional Mesa/LLVM
+# display drivers. Uploads and year films use software codecs and Pillow draws the captions.
+FROM python-base AS media
+RUN --mount=from=python-base,target=/base <<'EOF'
+set -eu
+apt-get update
+apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+mkdir -p /out/lib
+cd /usr
+cp -L --parents bin/ffmpeg bin/ffprobe share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
+    share/doc/*/copyright /out/
+ldd bin/ffmpeg bin/ffprobe | awk '$2 == "=>" {print $3}' | sort -u |
+while read -r lib; do
+    if [ ! -e "/base$lib" ]; then cp -L "$lib" /out/lib/; fi
+done
+EOF
+
+FROM python-base AS runtime
 ENV TZ=Europe/Madrid \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
@@ -15,11 +34,9 @@ ENV TZ=Europe/Madrid \
     UV_NO_CACHE=1 \
     UV_PYTHON_DOWNLOADS=never \
     PATH="/app/.venv/bin:$PATH"
-# FFmpeg handles uploads and year films. Pillow uses DejaVu for their localised captions.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core \
-    && rm -rf /var/lib/apt/lists/*
-RUN groupadd --gid 1000 app && useradd --uid 1000 --gid app --create-home app
+COPY --from=media /out/ /usr/local/
+RUN ldconfig && ffmpeg -version >/dev/null && ffprobe -version >/dev/null \
+    && groupadd --gid 1000 app && useradd --uid 1000 --gid app --create-home app
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
@@ -30,9 +47,10 @@ RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
     uv sync --locked --no-dev --no-editable
 COPY alembic.ini docker-entrypoint.sh ./
 COPY alembic/ ./alembic/
-COPY --from=frontend /frontend/dist ./frontend/dist
 RUN mkdir -p /app/data/media && chown -R app:app /app/data \
     && sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
+COPY --link --from=frontend /frontend/dist ./frontend/dist
+# CI and publish share all filesystem layers, including when the release metadata changes.
 ARG IMAGE_TAG=development
 ARG BUILD_DATE=""
 ENV IMAGE_TAG=$IMAGE_TAG BUILD_DATE=$BUILD_DATE
