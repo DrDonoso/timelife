@@ -11,6 +11,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: "09:00"
+      timezone: Europe/Madrid
     cooldown:
       default-days: 10
     labels: [dependencies, ci]
@@ -23,6 +25,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: "09:00"
+      timezone: Europe/Madrid
     cooldown:
       default-days: 10
     labels: [dependencies, python]
@@ -35,6 +39,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: "09:00"
+      timezone: Europe/Madrid
     cooldown:
       default-days: 10
     labels: [dependencies, frontend]
@@ -57,6 +63,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: "09:00"
+      timezone: Europe/Madrid
     cooldown:
       default-days: 10
       # The wait counts from the last rebuild of a tag, and Docker Hub rebuilds these every few days: with it, their
@@ -68,6 +76,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: "09:00"
+      timezone: Europe/Madrid
     cooldown:
       default-days: 10
     labels: [dependencies, docker]
