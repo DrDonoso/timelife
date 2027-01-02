@@ -3,42 +3,28 @@
 }
 
 .hint {
-  margin-top: -2px;
+  margin-top: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
 
-.selectedList,
-.availableList,
 .toggleList {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .selectedList {
+  display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: 6px;
-  min-height: 48px;
+  margin: 0;
   padding: 6px;
-  border: 1px dashed var(--color-border-strong);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-bg-elevated);
-}
-
-.root[data-invalid] .selectedList {
-  border-color: var(--color-danger);
-}
-
-.empty {
-  padding: var(--space-2);
-  color: var(--color-text-subtle);
-  font-size: var(--text-sm);
+  list-style: none;
 }
 
 .chip {
@@ -145,8 +131,8 @@
   cursor: default;
 }
 
-.addChip,
-.toggleChip {
+.toggleChip,
+.moreChip {
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease-out),
@@ -154,40 +140,35 @@
     transform var(--duration-fast) var(--ease-out);
 }
 
-.addChip {
-  border-style: dashed;
-  border-color: var(--color-border-strong);
-  background: transparent;
-  color: var(--color-text-muted);
-}
-
-.addChip[data-hovered],
 .toggleChip[data-hovered] {
   border-color: var(--color-text-subtle);
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 
-.addChip[data-pressed],
-.toggleChip[data-pressed] {
+.toggleChip[data-pressed],
+.moreChip[data-pressed] {
   transform: scale(0.96);
 }
 
-.addChip[data-focus-visible],
-.toggleChip[data-focus-visible] {
+.toggleChip[data-focus-visible],
+.moreChip[data-focus-visible] {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.addChip[data-disabled],
-.toggleChip[data-disabled] {
+.toggleChip[data-disabled],
+.moreChip[data-disabled] {
   opacity: 0.5;
   cursor: default;
 }
 
-.plus {
-  flex: none;
-  margin-left: 2px;
+.moreChip {
+  padding-inline: 14px;
+  border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+  color: var(--color-primary-soft-text);
+}
+
+.moreChip[data-hovered] {
+  background: var(--color-primary-soft);
 }
 
 .toggleChip[data-selected] {

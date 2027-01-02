@@ -34,7 +34,7 @@ describe('EventsPage', () => {
     })
     renderApp('/admin/events')
 
-    const list = await screen.findByRole('list', { name: 'Eventos' })
+    const list = await screen.findByRole('list', { name: 'Hitos' })
     const rows = within(list).getAllByRole('listitem')
     expect(rows).toHaveLength(2)
     const first = within(rows[0])
@@ -47,19 +47,19 @@ describe('EventsPage', () => {
     expect(rows[0].querySelector('img[src="/api/media/c1/thumb"]')).not.toBeNull()
     expect(first.getByRole('link', { name: 'Editar «Primer diente»' })).toHaveAttribute('href', '/admin/events/2')
     expect(within(rows[1]).getByText('Sin fotos')).toBeInTheDocument()
-    expect(screen.getByText('2 eventos')).toBeInTheDocument()
+    expect(screen.getByText('2 hitos')).toBeInTheDocument()
 
     const request = lastListRequest(fetchMock)
     expect(request?.searchParams.get('page')).toBe('1')
     expect(request?.searchParams.get('page_size')).toBe('20')
-    expect(screen.getByRole('link', { name: 'Nuevo evento' })).toHaveAttribute('href', '/admin/events/new')
+    expect(screen.getByRole('link', { name: 'Nuevo hito' })).toHaveAttribute('href', '/admin/events/new')
   })
 
   it('searches after a short pause and keeps the query in the URL', async () => {
     const fetchMock = mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([summary(1)]) })
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events')
-    const search = await screen.findByRole('searchbox', { name: 'Buscar eventos' })
+    const search = await screen.findByRole('searchbox', { name: 'Buscar hitos' })
     await user.type(search, 'pasos')
 
     await waitFor(() => expect(lastListRequest(fetchMock)?.searchParams.get('q')).toBe('pasos'))
@@ -77,13 +77,13 @@ describe('EventsPage', () => {
     const fetchMock = mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([summary(1)], { total: 60 }) })
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events?page=2')
-    await screen.findByRole('list', { name: 'Eventos' })
+    await screen.findByRole('list', { name: 'Hitos' })
 
     await user.click(screen.getByRole('button', { name: /Filtrar por niño/ }))
     await user.click(await screen.findByRole('option', { name: 'Leo' }))
     await waitFor(() => expect(lastListRequest(fetchMock)?.searchParams.get('child_id')).toBe('2'))
     expect(router.state.location.search).toBe('?child=2')
-    expect(screen.getByRole('link', { name: 'Nuevo evento' })).toHaveAttribute('href', '/admin/events/new?child=2')
+    expect(screen.getByRole('link', { name: 'Nuevo hito' })).toHaveAttribute('href', '/admin/events/new?child=2')
 
     await user.click(screen.getByRole('button', { name: /Filtrar por categoría/ }))
     await user.click(await screen.findByRole('option', { name: 'Sueño' }))
@@ -96,7 +96,7 @@ describe('EventsPage', () => {
     const fetchMock = mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([summary(1)], { total: 60 }) })
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events?page=2')
-    await screen.findByRole('list', { name: 'Eventos' })
+    await screen.findByRole('list', { name: 'Hitos' })
 
     await user.click(screen.getByRole('button', { name: 'Filtrar por fecha: Todas las fechas' }))
     const dialog = await screen.findByRole('dialog', { name: 'Filtrar por fecha' })
@@ -126,7 +126,7 @@ describe('EventsPage', () => {
     })
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events?to=2025-03-31&from=2025-01-01')
-    expect(await screen.findByRole('heading', { name: 'Ningún evento coincide' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ningún hito coincide' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Filtrar por fecha: 1 ene 2025 – 31 mar 2025' })).toBeInTheDocument()
     const request = lastListRequest(fetchMock)
     expect([request?.searchParams.get('date_from'), request?.searchParams.get('date_to')]).toEqual(['2025-01-01', '2025-03-31'])
@@ -140,7 +140,7 @@ describe('EventsPage', () => {
   it('orders reversed bounds from the URL', async () => {
     const fetchMock = mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([summary(1)]) })
     renderApp('/admin/events?from=2025-04-01&to=2025-02-01')
-    await screen.findByRole('list', { name: 'Eventos' })
+    await screen.findByRole('list', { name: 'Hitos' })
     expect(screen.getByRole('button', { name: 'Filtrar por fecha: 1 feb 2025 – 1 abr 2025' })).toBeInTheDocument()
     expect(lastListRequest(fetchMock)?.searchParams.get('date_from')).toBe('2025-02-01')
     expect(lastListRequest(fetchMock)?.searchParams.get('date_to')).toBe('2025-04-01')
@@ -149,7 +149,7 @@ describe('EventsPage', () => {
   it('ignores invalid dates in the URL', async () => {
     const fetchMock = mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([summary(1)]) })
     renderApp('/admin/events?from=2025-13-01&to=nope')
-    await screen.findByRole('list', { name: 'Eventos' })
+    await screen.findByRole('list', { name: 'Hitos' })
     expect(screen.getByRole('button', { name: 'Filtrar por fecha: Todas las fechas' })).toBeInTheDocument()
     expect(lastListRequest(fetchMock)?.searchParams.has('date_from')).toBe(false)
     expect(lastListRequest(fetchMock)?.searchParams.has('date_to')).toBe(false)
@@ -174,14 +174,14 @@ describe('EventsPage', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events?q=primer')
 
-    const day = await screen.findByRole('grid', { name: 'Eventos del 12 mar 2026 (arrastra para ordenar)' })
+    const day = await screen.findByRole('grid', { name: 'Hitos del 12 mar 2026 (arrastra para ordenar)' })
     expect(screen.getByText('Mismo día · 12 mar 2026')).toBeInTheDocument()
     const titles = () => within(day).getAllByRole('row').map((row) => within(row).getByTitle(/^Primer/).textContent)
     expect(titles()).toEqual(['Primera palabra', 'Primeros pasos'])
     expect(within(day).getByRole('button', { name: 'Arrastrar «Primera palabra» para cambiar el orden' })).toBeInTheDocument()
     expect(within(day).getByRole('button', { name: 'Subir «Primera palabra» (sale antes)' })).toBeDisabled()
     // Events alone on their day keep a plain row with links.
-    const rows = within(screen.getByRole('list', { name: 'Eventos' })).getAllByRole('listitem')
+    const rows = within(screen.getByRole('list', { name: 'Hitos' })).getAllByRole('listitem')
     expect(rows).toHaveLength(3)
     expect(within(rows[0]).getByRole('link', { name: 'Primer diente' })).toHaveAttribute('href', '/admin/events/1')
 
@@ -205,7 +205,7 @@ describe('EventsPage', () => {
     })
     const user = userEvent.setup()
     renderApp('/admin/events')
-    const day = await screen.findByRole('grid', { name: /^Eventos del 12 mar 2026/ })
+    const day = await screen.findByRole('grid', { name: /^Hitos del 12 mar 2026/ })
     await user.click(within(day).getByRole('button', { name: 'Bajar «Primeros pasos» (sale después)' }))
     expect(await screen.findByText('El orden ha cambiado mientras editabas. Actualiza la lista e inténtalo de nuevo.')).toBeInTheDocument()
     await waitFor(() =>
@@ -222,7 +222,7 @@ describe('EventsPage', () => {
     })
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events')
-    const pagination = await screen.findByRole('navigation', { name: 'Paginación de eventos' })
+    const pagination = await screen.findByRole('navigation', { name: 'Paginación de hitos' })
     expect(within(pagination).getByText('Página 1 de 3')).toBeInTheDocument()
     expect(within(pagination).getByRole('button', { name: 'Anterior' })).toBeDisabled()
 
@@ -279,8 +279,8 @@ describe('EventsPage', () => {
   it('invites to create the first event when there are none', async () => {
     mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([]) })
     renderApp('/admin/events')
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay eventos' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Crear el primer evento' })).toHaveAttribute('href', '/admin/events/new')
+    expect(await screen.findByRole('heading', { name: 'Todavía no hay hitos' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Crear el primer hito' })).toHaveAttribute('href', '/admin/events/new')
   })
 
   it('explains when filters match nothing and clears them', async () => {
@@ -289,12 +289,12 @@ describe('EventsPage', () => {
     })
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events?q=zzz&cat=1')
-    expect(await screen.findByRole('heading', { name: 'Ningún evento coincide' })).toBeInTheDocument()
-    expect(screen.getByRole('searchbox', { name: 'Buscar eventos' })).toHaveValue('zzz')
+    expect(await screen.findByRole('heading', { name: 'Ningún hito coincide' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Buscar hitos' })).toHaveValue('zzz')
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }))
     await waitFor(() => expect(router.state.location.search).toBe(''))
     expect(await screen.findByRole('link', { name: 'Evento 1' })).toBeInTheDocument()
-    expect(screen.getByRole('searchbox', { name: 'Buscar eventos' })).toHaveValue('')
+    expect(screen.getByRole('searchbox', { name: 'Buscar hitos' })).toHaveValue('')
     expect(lastListRequest(fetchMock)?.searchParams.get('q')).toBeNull()
   })
 
@@ -305,7 +305,7 @@ describe('EventsPage', () => {
     })
     const user = userEvent.setup()
     renderApp('/admin/events')
-    expect(await screen.findByRole('heading', { name: 'No se han podido cargar los eventos.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'No se han podido cargar los hitos.' })).toBeInTheDocument()
     fail = false
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('link', { name: 'Evento 1' })).toBeInTheDocument()

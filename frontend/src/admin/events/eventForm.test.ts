@@ -19,6 +19,7 @@ import {
   moveImages,
   pairLivePhotos,
   parseId,
+  quickCategoryIds,
   validateEventForm,
   type DraftImage,
   type EventFormValues,
@@ -52,6 +53,16 @@ const VALID: EventFormValues = {
   location: '  ',
   notes: ' Dio tres pasos. ',
 }
+
+describe('quickCategoryIds', () => {
+  const categories = [1, 2, 3, 4, 5, 6].map((id) => ({ id }))
+
+  it('offers the categories of the latest milestones first, then the administrators’ order', () => {
+    const recent = [{ category_ids: [5] }, { category_ids: [2, 5] }, { category_ids: [99] }]
+    expect(quickCategoryIds(recent, categories, 4)).toEqual([5, 2, 1, 3])
+    expect(quickCategoryIds([], categories, 3)).toEqual([1, 2, 3])
+  })
+})
 
 describe('validateEventForm', () => {
   it('accepts a complete form', () => {

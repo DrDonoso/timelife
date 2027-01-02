@@ -1,0 +1,18 @@
+{
+  "kind": "improved",
+  "audience": "admins",
+  "icon": "photo",
+  "link": "/admin/events/new",
+  "es": {
+    "title": "Añade las fotos nada más abrir un hito nuevo",
+    "body": "El formulario empieza por las fotos y los vídeos, y solo pide lo imprescindible: la ubicación y las notas esperan plegadas. Junto al botón de guardar verás qué falta, cómo va la subida y cuándo puedes guardar."
+  },
+  "en": {
+    "title": "Add the photos as soon as you open a new milestone",
+    "body": "The form starts with photos and videos, and only asks for the essentials: location and notes are folded away. Next to the save button you can see what is missing, how the upload is going and when you can save."
+  },
+  "pt": {
+    "title": "Adiciona as fotos assim que abres um marco novo",
+    "body": "O formulário começa pelas fotos e pelos vídeos, e só pede o essencial: a localização e as notas ficam recolhidas. Junto ao botão de guardar vês o que falta, como vai o carregamento e quando podes guardar."
+  }
+}

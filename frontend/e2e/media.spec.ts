@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { CategoryOut, ChildOut, EventOut, UploadOut } from '../src/api/schema.gen'
-import { chooseFiles, escapeRegExp, getJson, send, setPressed, storageStateOf, timelineRegion, toasts, uniqueSuffix } from './support'
+import { chooseCategories, chooseFiles, escapeRegExp, getJson, send, setPressed, storageStateOf, timelineRegion, toasts, uniqueSuffix } from './support'
 
 // Videos and Live Photos, through the UI: a video and a Live Photo (photo + clip with the same
 // name) are uploaded together, converted by the server (ffmpeg), shown on the event card and the
@@ -22,18 +22,19 @@ test('an admin adds a video and a Live Photo to a milestone and switches the Liv
 
   await test.step('upload a video and a Live Photo; they are converted on the server', async () => {
     await page.goto('/admin/events/new')
-    const details = page.getByRole('region', { name: 'Datos del evento' })
+    const details = page.getByRole('region', { name: 'Datos del hito' })
     await details.getByRole('textbox', { name: 'Título' }).fill(title)
     const children = details.getByRole('group', { name: 'Niños' })
     for (const item of await getJson<ChildOut[]>(page.request, '/api/children')) {
       await setPressed(children.getByRole('button', { name: item.name, exact: true }), item.id === child.id)
     }
-    await details.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: `Añadir ${category.name_es}` }).click()
+    await chooseCategories(details, [category.name_es])
 
     const media = page.getByRole('region', { name: 'Fotos y vídeos' })
+    await media.getByRole('button', { name: 'Formatos y fotos Live' }).click()
     await expect(media.getByText(/^Fotos Live: sube juntos la foto y su vídeo/)).toBeVisible()
-    await chooseFiles(page, media.getByRole('button', { name: 'Elegir fotos y vídeos' }), ['paseo.mp4', 'risas.jpg', 'risas.mov'])
-    const grid = media.getByRole('grid', { name: 'Fotos y vídeos del evento' })
+    await chooseFiles(page, media.getByRole('button', { name: 'Añadir fotos o vídeos' }), ['paseo.mp4', 'risas.jpg', 'risas.mov'])
+    const grid = media.getByRole('grid', { name: 'Fotos y vídeos del hito' })
     // The photo and the clip of the Live Photo are one item.
     await expect(grid.getByRole('row')).toHaveCount(2)
     await expect(grid.getByRole('progressbar')).toHaveCount(0, { timeout: 60_000 })
@@ -41,8 +42,8 @@ test('an admin adds a video and a Live Photo to a milestone and switches the Liv
     const live = grid.getByRole('button', { name: 'Foto Live «risas»: mostrar con movimiento' })
     await expect(live).toHaveAttribute('aria-pressed', 'true')
 
-    await page.getByRole('button', { name: 'Crear evento' }).click()
-    const toast = toasts(page).getByRole('status').filter({ hasText: `«${title}» se ha creado.` })
+    await page.getByRole('button', { name: 'Guardar hito' }).click()
+    const toast = toasts(page).getByRole('status').filter({ hasText: `«${title}» se ha guardado.` })
     await expect(toast).toBeVisible()
     const href = (await toast.getByRole('link', { name: 'Ver en la línea de tiempo' }).getAttribute('href')) ?? ''
     event = await getJson<EventOut>(page.request, `/api/admin/events/${/\/e\/(\d+)$/.exec(href)?.[1]}`)
@@ -79,7 +80,7 @@ test('an admin adds a video and a Live Photo to a milestone and switches the Liv
 
   await test.step('switch the Live Photo off from the editor', async () => {
     await page.goto(`/admin/events/${event.id}`)
-    const grid = page.getByRole('grid', { name: 'Fotos y vídeos del evento' })
+    const grid = page.getByRole('grid', { name: 'Fotos y vídeos del hito' })
     await setPressed(grid.getByRole('button', { name: 'Foto Live «risas»: mostrar con movimiento' }), false)
     await page.getByRole('button', { name: 'Guardar cambios' }).click()
     await expect(toasts(page).getByText('Cambios guardados.')).toBeVisible()
@@ -97,7 +98,7 @@ test('an admin adds a video and a Live Photo to a milestone and switches the Liv
   await test.step('clean up: purge the milestone and remove the child', async () => {
     await send(page.request, 'DELETE', `/api/admin/events/${event.id}`)
     await page.goto('/admin/trash')
-    const item = page.getByRole('list', { name: 'Eventos en la papelera' }).getByRole('listitem').filter({ hasText: title })
+    const item = page.getByRole('list', { name: 'Hitos en la papelera' }).getByRole('listitem').filter({ hasText: title })
     await expect(item.getByText('1 foto · 1 vídeo')).toBeVisible()
     await send(page.request, 'DELETE', `/api/admin/trash/${event.id}`)
     for (const image of event.images) {

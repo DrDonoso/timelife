@@ -1,6 +1,6 @@
-import { IconCheck, IconChevronDown, IconChevronUp, IconPlus, IconX } from '@tabler/icons-react'
+import { IconCheck, IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button as AriaButton, ToggleButton, type Key } from 'react-aria-components'
 import type { ImageOut } from '../api/schema.gen'
 import { useI18n } from '../i18n'
@@ -29,10 +29,15 @@ export interface ChipMultiSelectProps<K extends Key = number> {
   value: readonly K[]
   onChange: (value: K[]) => void
   /**
-   * Ordered mode: the selection keeps the order in which items were added (first = primary) and
-   * can be reordered; used for event categories (ring order).
+   * Ordered mode: the selection keeps the order in which options were chosen (first = primary) and,
+   * from two on, a list below reorders them; used for event categories (ring order).
    */
   ordered?: boolean
+  /**
+   * Options offered first, by id and in that order. The others wait behind a button with these
+   * labels, except the chosen ones.
+   */
+  featured?: { ids: readonly K[]; allLabel: string; fewerLabel: string }
   description?: ReactNode
   errorMessage?: ReactNode
   isRequired?: boolean
@@ -56,13 +61,17 @@ function OptionVisual<K extends Key>({ option }: { option: ChipOption<K> }) {
   return null
 }
 
-/** Multi-select as chips. `ordered` adds positions, "primary" and reorder controls. */
+/**
+ * Multi-select as toggle chips, which never change places. `ordered` ranks the chosen ones and
+ * `featured` starts with a few options.
+ */
 export function ChipMultiSelect<K extends Key = number>({
   label,
   options,
   value,
   onChange,
   ordered = false,
+  featured,
   description,
   errorMessage,
   isRequired,
@@ -73,11 +82,14 @@ export function ChipMultiSelect<K extends Key = number>({
   const reduceMotion = useReducedMotion()
   const id = useId()
   const labelId = `${id}-label`
-  const hintId = ordered ? `${id}-hint` : undefined
+  const hintId = `${id}-hint`
   const descriptionId = description ? `${id}-description` : undefined
   const errorId = errorMessage ? `${id}-error` : undefined
   const rootRef = useRef<HTMLDivElement>(null)
   const focusAfterRender = useRef<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  // Chosen at some point: they stay in sight when unchosen, instead of vanishing under the finger.
+  const [kept, setKept] = useState<ReadonlySet<K>>(() => new Set(value))
 
   const byId = useMemo(() => new Map(options.map((option) => [option.id, option])), [options])
   const selected = useMemo(
@@ -85,9 +97,16 @@ export function ChipMultiSelect<K extends Key = number>({
     [value, byId],
   )
   const selectedSet = useMemo(() => new Set(value), [value])
-  const available = options.filter((option) => !selectedSet.has(option.id))
+  const isRanked = ordered && selected.length > 1
 
-  // Keep keyboard focus on a sensible control after chips move between lists.
+  const first = new Set(featured?.ids)
+  const rest = options.filter((option) => !first.has(option.id))
+  const sorted = featured ? [...featured.ids.flatMap((key) => byId.get(key) ?? []), ...rest] : options
+  // A button for a single option would take its place.
+  const folded = featured && rest.length > 1 ? rest.filter((option) => !selectedSet.has(option.id) && !kept.has(option.id)) : []
+  const shown = showAll ? sorted : sorted.filter((option) => !folded.includes(option))
+
+  // Keep keyboard focus on a sensible control after the chips or the ranking change.
   useEffect(() => {
     const selector = focusAfterRender.current
     if (!selector) return
@@ -96,18 +115,6 @@ export function ChipMultiSelect<K extends Key = number>({
   })
 
   const keyAttr = (key: K) => CSS.escape(String(key))
-
-  function add(key: K) {
-    const index = available.findIndex((option) => option.id === key)
-    const next = available[index + 1] ?? available[index - 1]
-    focusAfterRender.current = next ? `[data-chip-add="${keyAttr(next.id)}"]` : `[data-chip-remove="${keyAttr(key)}"]`
-    onChange([...value, key])
-  }
-
-  function remove(key: K) {
-    focusAfterRender.current = `[data-chip-add="${keyAttr(key)}"]`
-    onChange(value.filter((item) => item !== key))
-  }
 
   function move(index: number, delta: -1 | 1) {
     const target = index + delta
@@ -122,10 +129,17 @@ export function ChipMultiSelect<K extends Key = number>({
   }
 
   function toggle(key: K, isSelected: boolean) {
+    if (isSelected) setKept((current) => new Set(current).add(key))
     onChange(isSelected ? [...value, key] : value.filter((item) => item !== key))
   }
 
-  const describedBy = [hintId, descriptionId, errorId].filter(Boolean).join(' ') || undefined
+  function toggleAll() {
+    // The new chips appear before the button: the keyboard goes on from the first one.
+    if (!showAll && folded[0]) focusAfterRender.current = `[data-chip="${keyAttr(folded[0].id)}"]`
+    setShowAll(!showAll)
+  }
+
+  const describedBy = [descriptionId, errorId].filter(Boolean).join(' ') || undefined
   const spring = reduceMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 500, damping: 38 }
 
   return (
@@ -142,13 +156,38 @@ export function ChipMultiSelect<K extends Key = number>({
         {label}
       </StaticFieldLabel>
 
-      {ordered ? (
+      <div className={styles.toggleList}>
+        {shown.map((option) => (
+          <ToggleButton
+            key={String(option.id)}
+            isSelected={selectedSet.has(option.id)}
+            onChange={(isSelected) => toggle(option.id, isSelected)}
+            isDisabled={isDisabled}
+            className={cx(styles.chip, styles.toggleChip)}
+            data-chip={String(option.id)}
+          >
+            {({ isSelected }) => (
+              <>
+                <OptionVisual option={option} />
+                <span className={styles.chipLabel}>{option.label}</span>
+                {isSelected && <IconCheck size={15} stroke={2.6} aria-hidden="true" className={styles.check} />}
+              </>
+            )}
+          </ToggleButton>
+        ))}
+        {featured && folded.length > 0 && (
+          <AriaButton className={cx(styles.chip, styles.moreChip)} aria-expanded={showAll} isDisabled={isDisabled} onPress={toggleAll}>
+            {showAll ? featured.fewerLabel : featured.allLabel}
+          </AriaButton>
+        )}
+      </div>
+
+      {isRanked && (
         <LayoutGroup id={id}>
           <p className={styles.hint} id={hintId}>
             {t('components.chipMultiSelect.orderHint')}
           </p>
-          <ol className={styles.selectedList} aria-label={t('components.chipMultiSelect.selected')}>
-            {selected.length === 0 && <li className={styles.empty}>{t('components.chipMultiSelect.noneSelected')}</li>}
+          <ol className={styles.selectedList} aria-label={t('components.chipMultiSelect.selected')} aria-describedby={hintId}>
             {selected.map((option, index) => (
               <motion.li
                 key={String(option.id)}
@@ -163,86 +202,32 @@ export function ChipMultiSelect<K extends Key = number>({
                 <OptionVisual option={option} />
                 <span className={styles.labelStack}>
                   <span className={styles.chipLabel}>{option.label}</span>
-                  {index === 0 && selected.length > 1 && (
-                    <span className={styles.primaryTag}>{t('components.chipMultiSelect.primary')}</span>
-                  )}
+                  {index === 0 && <span className={styles.primaryTag}>{t('components.chipMultiSelect.primary')}</span>}
                 </span>
                 <span className={styles.actions}>
-                  {selected.length > 1 && (
-                    <>
-                      <AriaButton
-                        className={styles.mini}
-                        aria-label={t('components.chipMultiSelect.moveEarlier', { label: option.label })}
-                        isDisabled={isDisabled || index === 0}
-                        onPress={() => move(index, -1)}
-                        data-chip-move={`${String(option.id)}-earlier`}
-                      >
-                        <IconChevronUp size={16} stroke={2.4} aria-hidden="true" />
-                      </AriaButton>
-                      <AriaButton
-                        className={styles.mini}
-                        aria-label={t('components.chipMultiSelect.moveLater', { label: option.label })}
-                        isDisabled={isDisabled || index === selected.length - 1}
-                        onPress={() => move(index, 1)}
-                        data-chip-move={`${String(option.id)}-later`}
-                      >
-                        <IconChevronDown size={16} stroke={2.4} aria-hidden="true" />
-                      </AriaButton>
-                    </>
-                  )}
                   <AriaButton
                     className={styles.mini}
-                    aria-label={t('components.chipMultiSelect.remove', { label: option.label })}
-                    isDisabled={isDisabled}
-                    onPress={() => remove(option.id)}
-                    data-chip-remove={String(option.id)}
+                    aria-label={t('components.chipMultiSelect.moveEarlier', { label: option.label })}
+                    isDisabled={isDisabled || index === 0}
+                    onPress={() => move(index, -1)}
+                    data-chip-move={`${String(option.id)}-earlier`}
                   >
-                    <IconX size={16} stroke={2.4} aria-hidden="true" />
+                    <IconChevronUp size={16} stroke={2.4} aria-hidden="true" />
+                  </AriaButton>
+                  <AriaButton
+                    className={styles.mini}
+                    aria-label={t('components.chipMultiSelect.moveLater', { label: option.label })}
+                    isDisabled={isDisabled || index === selected.length - 1}
+                    onPress={() => move(index, 1)}
+                    data-chip-move={`${String(option.id)}-later`}
+                  >
+                    <IconChevronDown size={16} stroke={2.4} aria-hidden="true" />
                   </AriaButton>
                 </span>
               </motion.li>
             ))}
           </ol>
-          {available.length > 0 && (
-            <div className={styles.availableList} role="group" aria-label={t('components.chipMultiSelect.available')}>
-              {available.map((option) => (
-                <motion.div key={String(option.id)} layout="position" layoutId={`${id}-${String(option.id)}`} transition={spring}>
-                  <AriaButton
-                    className={cx(styles.chip, styles.addChip)}
-                    aria-label={t('components.chipMultiSelect.add', { label: option.label })}
-                    isDisabled={isDisabled}
-                    onPress={() => add(option.id)}
-                    data-chip-add={String(option.id)}
-                  >
-                    <IconPlus size={15} stroke={2.4} aria-hidden="true" className={styles.plus} />
-                    <OptionVisual option={option} />
-                    <span className={styles.chipLabel}>{option.label}</span>
-                  </AriaButton>
-                </motion.div>
-              ))}
-            </div>
-          )}
         </LayoutGroup>
-      ) : (
-        <div className={styles.toggleList}>
-          {options.map((option) => (
-            <ToggleButton
-              key={String(option.id)}
-              isSelected={selectedSet.has(option.id)}
-              onChange={(isSelected) => toggle(option.id, isSelected)}
-              isDisabled={isDisabled}
-              className={cx(styles.chip, styles.toggleChip)}
-            >
-              {({ isSelected }) => (
-                <>
-                  <OptionVisual option={option} />
-                  <span className={styles.chipLabel}>{option.label}</span>
-                  {isSelected && <IconCheck size={15} stroke={2.6} aria-hidden="true" className={styles.check} />}
-                </>
-              )}
-            </ToggleButton>
-          ))}
-        </div>
       )}
 
       <StaticFieldDescription id={descriptionId}>{description}</StaticFieldDescription>

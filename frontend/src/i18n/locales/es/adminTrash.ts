@@ -1,8 +1,8 @@
 // Namespace owned by frontend-admin-events: trash of soft-deleted events. English mirrors these keys.
 export const adminTrash = {
-  description: 'Los eventos eliminados se guardan aquí hasta que los restaures o los borres para siempre.',
-  listLabel: 'Eventos en la papelera',
-  count: { one: '{count} evento en la papelera', other: '{count} eventos en la papelera' },
+  description: 'Los hitos eliminados se guardan aquí hasta que los restaures o los borres para siempre.',
+  listLabel: 'Hitos en la papelera',
+  count: { one: '{count} hito en la papelera', other: '{count} hitos en la papelera' },
   deletedAt: 'Eliminado el {date}',
   deletedBy: 'Eliminado el {date} por {name}',
   restore: 'Restaurar',
@@ -26,8 +26,8 @@ export const adminTrash = {
   purged: '«{title}» se ha eliminado definitivamente.',
   empty: {
     title: 'La papelera está vacía',
-    description: 'Cuando elimines un evento aparecerá aquí y podrás restaurarlo.',
-    action: 'Ir a eventos',
+    description: 'Cuando elimines un hito aparecerá aquí y podrás restaurarlo.',
+    action: 'Ir a hitos',
   },
   loadError: 'No se ha podido cargar la papelera.',
 } as const

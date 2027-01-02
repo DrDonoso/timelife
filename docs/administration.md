@@ -9,7 +9,7 @@ the names of buttons and pages are given here as they appear in Spanish.
    cuenta de administración**. Enter your e-mail, your name and a password: you are signed in as the administrator.
    (Until then anybody who opens the site could create that account, so do it as soon as it is reachable.)
 2. In **Administración** (user menu → *Administración*, or `/admin`): add the children (**Niños**), review the
-   categories (**Categorías**), choose colours (**Colores y apariencia**) and start adding events (**Eventos**).
+   categories (**Categorías**), choose colours (**Colores y apariencia**) and start adding milestones (**Hitos**).
 3. Give your family access from **Administración → Usuarios → Dar acceso a alguien**: their e-mail, an optional name,
    a role and a temporary password (type one or press **Generar**, which shows it so you can pass it on). Tell them
    the address of Timelife, their e-mail and that password: at their first sign-in they choose their own. With Google

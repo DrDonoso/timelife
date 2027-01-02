@@ -1,15 +1,21 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { api, type UploadOptions } from '../../api/client'
-import type { EventIn, EventUpdateIn } from '../../api/schema.gen'
+import type { CategoryOut, EventIn, EventUpdateIn } from '../../api/schema.gen'
 import { todayISO } from '../../utils/dates'
-import { ADMIN_SESSION, mockSignedIn, preloadLazyRoutes, renderApp, renderWithProviders, reply } from '../../utils/test-utils'
+import { ADMIN_SESSION, TEST_CATEGORIES, mockSignedIn, preloadLazyRoutes, renderApp, renderWithProviders, reply } from '../../utils/test-utils'
 import { EventEditor } from './EventEditor'
-import { eventOut, eventPage, imageOut } from './testing'
+import { deferred, eventOut, eventPage, imageOut, summary } from './testing'
 
 beforeAll(preloadLazyRoutes)
 
+const originalWidth = window.innerWidth
+afterEach(() => {
+  window.innerWidth = originalWidth
+})
+
+/** The chosen categories in their order (listed once there are two). */
 function selectedCategories() {
   const list = screen.getByRole('list', { name: 'Seleccionados' })
   return within(list)
@@ -20,6 +26,8 @@ function selectedCategories() {
 function titleField() {
   return screen.getByRole('textbox', { name: /Título/ })
 }
+
+const extras = () => screen.getByRole('button', { name: /^Ubicación y notas/ })
 
 describe('EventEditor (create)', () => {
   it('creates an event with the exact EventIn payload and returns to the list', async () => {
@@ -40,20 +48,29 @@ describe('EventEditor (create)', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events/new?child=2')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Nuevo evento' })).toBeInTheDocument()
-    expect(document.title).toBe('Nuevo evento · Administración · Timelife')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nuevo hito' })).toBeInTheDocument()
+    expect(document.title).toBe('Nuevo hito · Administración · Timelife')
     // Defaults: today and the child from ?child=.
     expect(await screen.findByRole('button', { name: 'Leo' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Ana' })).toHaveAttribute('aria-pressed', 'false')
-    await waitFor(() => expect(titleField()).toHaveFocus())
+    // The photos come first, and nothing takes the page past them.
+    const add = screen.getByRole('button', { name: /^Añadir fotos o vídeos Opcional · Hasta 50 archivos/ })
+    expect(add.compareDocumentPosition(titleField()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.body).toHaveFocus()
 
     await user.type(titleField(), '  Primer cumpleaños ')
+    expect(extras()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('textbox', { name: 'Notas' })).not.toBeInTheDocument()
+    await user.click(extras())
     await user.type(screen.getByRole('combobox', { name: 'Ubicación' }), 'Parque del Retiro')
     await user.keyboard('{Escape}')
     await user.type(screen.getByRole('textbox', { name: 'Notas' }), 'Con tarta de fresa.')
+    // Folded again, its title tells what it holds.
+    await user.click(extras())
+    expect(extras()).toHaveAccessibleName('Ubicación y notas Parque del Retiro · Con tarta de fresa.')
     // Ordered categories: the order of selection is the ring order.
-    await user.click(screen.getByRole('button', { name: 'Añadir Alimentación' }))
-    await user.click(screen.getByRole('button', { name: 'Añadir Sueño' }))
+    await user.click(screen.getByRole('button', { name: 'Alimentación' }))
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
     expect(selectedCategories()).toEqual(['Alimentación', 'Sueño'])
     await user.click(screen.getByRole('button', { name: 'Mover Sueño antes' }))
     expect(selectedCategories()).toEqual(['Sueño', 'Alimentación'])
@@ -67,7 +84,7 @@ describe('EventEditor (create)', () => {
     expect(preview).toHaveTextContent('Primer cumpleaños')
     await waitFor(() => expect(preview.querySelector('img')).toHaveAttribute('src', '/api/media/img-2/thumb'))
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0]).toEqual({
       title: 'Primer cumpleaños',
@@ -83,7 +100,7 @@ describe('EventEditor (create)', () => {
       cover_image_id: 'img-2',
     })
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/events'))
-    expect(await screen.findByText('«Primer cumpleaños» se ha creado.')).toBeInTheDocument()
+    expect(await screen.findByText('«Primer cumpleaños» se ha guardado.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver en la línea de tiempo' })).toHaveAttribute('href', '/c/leo/e/42')
   })
 
@@ -91,12 +108,12 @@ describe('EventEditor (create)', () => {
     const fetchMock = mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([]) })
     const user = userEvent.setup()
     renderApp('/admin/events/new')
-    await screen.findByRole('heading', { level: 1, name: 'Nuevo evento' })
+    await screen.findByRole('heading', { level: 1, name: 'Nuevo hito' })
     // Remembered/first child preselected.
     expect(await screen.findByRole('button', { name: 'Ana' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: 'Ana' }))
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     expect(await screen.findByText('Escribe un título.')).toBeInTheDocument()
     expect(screen.getByText('Elige al menos un niño.')).toBeInTheDocument()
     expect(screen.getByText('Elige al menos una categoría.')).toBeInTheDocument()
@@ -104,10 +121,89 @@ describe('EventEditor (create)', () => {
     expect(titleField()).toHaveFocus()
     expect(titleField()).toHaveAttribute('aria-invalid', 'true')
 
-    // Errors update as the admin fixes the form.
+    // Errors update as the admin fixes the form, and the notice goes with the last one.
     await user.type(titleField(), 'Gatear')
     expect(screen.queryByText('Escribe un título.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ana' }))
+    expect(screen.getByText('Revisa los campos marcados antes de guardar.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
+    expect(screen.queryByText('Revisa los campos marcados antes de guardar.')).not.toBeInTheDocument()
+    expect(screen.getByText('Listo para guardar')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
+  it('says next to the button what is missing and when it can be saved', async () => {
+    mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([]) })
+    const user = userEvent.setup()
+    renderApp('/admin/events/new')
+    // Today and the first child are already there.
+    expect(await screen.findByText('Faltan título y categoría')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ana' }))
+    expect(screen.getByText('Faltan título, niños y categoría')).toBeInTheDocument()
+    await user.type(titleField(), 'Gatea')
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
+    expect(screen.getByText('Falta elegir un niño')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Leo' }))
+    expect(screen.getByText('Listo para guardar')).toBeInTheDocument()
+  })
+
+  it('waits for the uploads on the spot when nothing else is missing', async () => {
+    const posted: EventIn[] = []
+    mockSignedIn(ADMIN_SESSION, {
+      'GET /api/admin/events': eventPage([]),
+      'POST /api/admin/events': ({ body }: { body: EventIn }) => {
+        posted.push(body)
+        return reply(201, eventOut({ id: 44, title: body.title }))
+      },
+    })
+    const upload = deferred<ReturnType<typeof imageOut>>()
+    vi.spyOn(api, 'upload').mockImplementation((() => upload.promise) as typeof api.upload)
+    const user = userEvent.setup()
+    renderApp('/admin/events/new')
+    await user.type(await screen.findByRole('textbox', { name: /Título/ }), 'Gatea')
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement, new File(['a'], 'a.jpg', { type: 'image/jpeg' }))
+    expect(screen.getByText('Subiendo 1 de 1')).toBeInTheDocument()
+
+    const save = screen.getByRole('button', { name: 'Guardar hito' })
+    await user.click(save)
+    expect(screen.getByRole('alert')).toHaveTextContent('Espera a que terminen de subirse las fotos y los vídeos.')
+    expect(save).toHaveFocus()
+    expect(posted).toHaveLength(0)
+
+    await act(async () => upload.resolve(imageOut('img-1', 'a')))
+    expect(await screen.findByText('Listo para guardar')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(save)
+    await waitFor(() => expect(posted).toHaveLength(1))
+  })
+
+  it('offers the categories of the latest milestones first', async () => {
+    const more: CategoryOut[] = ['General', 'Dentición', 'Motricidad'].map((name, index) => ({
+      ...TEST_CATEGORIES[0],
+      id: index + 4,
+      name_es: name,
+    }))
+    mockSignedIn(ADMIN_SESSION, {
+      'GET /api/categories': [...TEST_CATEGORIES, ...more],
+      'GET /api/admin/events': eventPage([summary(1, { category_ids: [6] }), summary(2, { category_ids: [3, 6] })]),
+    })
+    renderApp('/admin/events/new')
+    const field = await screen.findByRole('group', { name: 'Categorías' })
+    expect(within(field).getAllByRole('button').map((chip) => chip.textContent)).toEqual([
+      'Motricidad',
+      'Alimentación',
+      'Lenguaje y comunicación',
+      'Sueño',
+      'Ver todas',
+    ])
+  })
+
+  it('does without the latest milestones when they take too long', async () => {
+    mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': () => new Promise(() => {}) })
+    renderApp('/admin/events/new')
+    const field = await screen.findByRole('group', { name: 'Categorías' })
+    expect(within(field).getAllByRole('button').map((chip) => chip.textContent)).toEqual(TEST_CATEGORIES.map((category) => category.name_es))
   })
 
   it('shows server validation errors next to their fields', async () => {
@@ -124,32 +220,56 @@ describe('EventEditor (create)', () => {
     const user = userEvent.setup()
     renderApp('/admin/events/new')
     await user.type(await screen.findByRole('textbox', { name: /Título/ }), 'Andar')
-    await user.click(screen.getByRole('button', { name: 'Añadir Sueño' }))
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     expect(await screen.findByText('Es demasiado largo.')).toBeInTheDocument()
     expect(screen.getByText('Revisa los campos marcados antes de guardar.')).toBeInTheDocument()
     // Editing the field clears its server error.
     await user.type(titleField(), '!')
     expect(screen.queryByText('Es demasiado largo.')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     expect(await screen.findByText('Alguna de las categorías seleccionadas ya no existe.')).toBeInTheDocument()
+  })
+
+  it('unfolds the fields that the server rejects', async () => {
+    let fields: Record<string, string> = { notes: 'string_too_long' }
+    mockSignedIn(ADMIN_SESSION, {
+      'GET /api/admin/events': eventPage([]),
+      'POST /api/admin/events': () => reply(422, { code: 'invalid_request', fields }),
+    })
+    const user = userEvent.setup()
+    renderApp('/admin/events/new')
+    await user.type(await screen.findByRole('textbox', { name: /Título/ }), 'Andar')
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
+    expect(await screen.findByText('Es demasiado largo.')).toBeInTheDocument()
+    expect(extras()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('textbox', { name: 'Notas' })).toHaveFocus()
+
+    // Also when another field comes before.
+    fields = { title: 'string_too_long', notes: 'string_too_long' }
+    await user.click(extras())
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
+    await waitFor(() => expect(titleField()).toHaveFocus())
+    expect(screen.getAllByText('Es demasiado largo.')).toHaveLength(2)
+    expect(extras()).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('asks before leaving with unsaved changes', async () => {
     mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events': eventPage([]) })
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events/new')
-    await screen.findByRole('heading', { level: 1, name: 'Nuevo evento' })
+    await screen.findByRole('heading', { level: 1, name: 'Nuevo hito' })
 
     // Nothing to lose yet: leaves directly.
-    await user.click(screen.getByRole('link', { name: 'Volver a eventos' }))
+    await user.click(screen.getByRole('link', { name: 'Volver a hitos' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/events'))
     await router.navigate('/admin/events/new')
 
     await user.type(await screen.findByRole('textbox', { name: /Título/ }), 'Borrador')
-    await user.click(screen.getByRole('link', { name: 'Volver a eventos' }))
+    await user.click(screen.getByRole('link', { name: 'Volver a hitos' }))
     const dialog = await screen.findByRole('alertdialog', { name: '¿Descartar los cambios?' })
     await user.click(within(dialog).getByRole('button', { name: 'Seguir editando' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
@@ -187,8 +307,9 @@ describe('EventEditor (create)', () => {
     const user = userEvent.setup()
     renderApp('/admin/events/new')
     await user.type(await screen.findByRole('textbox', { name: /Título/ }), 'Primer baño en el mar')
-    await user.click(screen.getByRole('button', { name: 'Añadir Sueño' }))
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
 
+    await user.click(extras())
     const field = screen.getByRole('combobox', { name: 'Ubicación' })
     await user.type(field, 'espl')
     const list = await screen.findByRole('listbox', { name: /^Lugares de otros hitos/ })
@@ -204,7 +325,7 @@ describe('EventEditor (create)', () => {
     await user.clear(field)
     await user.type(field, 'Playa de la Malagueta')
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].location).toBe('Playa de la Malagueta')
   })
@@ -225,7 +346,7 @@ describe('EventEditor (edit)', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/admin/events/7')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Editar evento' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Editar hito' })).toBeInTheDocument()
     expect(await screen.findByRole('textbox', { name: /Título/ })).toHaveValue('Primeros pasos')
     await waitFor(() => expect(document.title).toBe('Primeros pasos · Administración · Timelife'))
     expect(screen.getByRole('combobox', { name: 'Ubicación' })).toHaveValue('Casa')
@@ -236,8 +357,8 @@ describe('EventEditor (edit)', () => {
     await user.clear(titleField())
     await user.type(titleField(), 'Primeros pasos solo')
     expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Quitar Lenguaje y comunicación' }))
-    await user.click(screen.getByRole('button', { name: 'Añadir Alimentación' }))
+    await user.click(screen.getByRole('button', { name: 'Lenguaje y comunicación' }))
+    await user.click(screen.getByRole('button', { name: 'Alimentación' }))
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     await waitFor(() => expect(put).toHaveLength(1))
@@ -342,6 +463,16 @@ describe('EventEditor (edit)', () => {
     expect(put[0].images).toEqual([{ id: framed.id, name: 'Jardín' }])
   })
 
+  it('opens the folded fields that have something, and sums them up when they are folded', async () => {
+    const notes = 'Sopló las velas 🎂 a la primera. '.repeat(30)
+    mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events/7': eventOut({ location: 'Casa', notes }) })
+    const user = userEvent.setup()
+    renderApp('/admin/events/7')
+    expect(await screen.findByRole('textbox', { name: 'Notas' })).toHaveValue(notes)
+    await user.click(extras())
+    expect(extras()).toHaveAccessibleName(/^Ubicación y notas Casa · Sopló las velas 🎂 a la primera\. .{1,60}…$/u)
+  })
+
   it('returns to the filtered list it came from', async () => {
     mockSignedIn(ADMIN_SESSION, {
       'GET /api/admin/events': eventPage([]),
@@ -374,13 +505,13 @@ describe('EventEditor (edit)', () => {
     version = 4 // someone else saved meanwhile
 
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    const banner = (await screen.findByText('Alguien ha cambiado este evento')).closest<HTMLElement>('[role="alert"]') as HTMLElement
+    const banner = (await screen.findByText('Alguien ha cambiado este hito')).closest<HTMLElement>('[role="alert"]') as HTMLElement
     expect(banner).toHaveTextContent('Se ha modificado mientras lo editabas.')
     expect(router.state.location.pathname).toBe('/admin/events/7')
 
-    await user.click(within(banner).getByRole('button', { name: 'Recargar evento' }))
+    await user.click(within(banner).getByRole('button', { name: 'Recargar hito' }))
     await waitFor(() => expect(titleField()).toHaveValue('Primeros pasos (editado)'))
-    expect(screen.queryByText('Alguien ha cambiado este evento')).not.toBeInTheDocument()
+    expect(screen.queryByText('Alguien ha cambiado este hito')).not.toBeInTheDocument()
 
     await user.type(titleField(), '!')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
@@ -394,14 +525,14 @@ describe('EventEditor (edit)', () => {
       'GET /api/admin/events/9': eventOut({ id: 9, deleted_at: '2026-04-01T10:00:00Z' }),
     })
     const { router } = renderApp('/admin/events/404')
-    expect(await screen.findByRole('heading', { name: 'Este evento no existe' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Este hito no existe' })).toBeInTheDocument()
 
     await router.navigate('/admin/events/9')
-    expect(await screen.findByRole('heading', { name: 'Este evento está en la papelera' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Este hito está en la papelera' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ir a la papelera' })).toHaveAttribute('href', '/admin/trash')
 
     await router.navigate('/admin/events/abc')
-    expect(await screen.findByRole('heading', { name: 'Este evento no existe' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Este hito no existe' })).toBeInTheDocument()
   })
 })
 
@@ -422,8 +553,8 @@ describe('EventEditor (modal variant)', () => {
     queryClient.setQueryData(['event', 7], event)
     queryClient.setQueryData(['timeline', 1, {}], { child_id: 1, total: 1, events: [] })
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Editar evento' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Volver a eventos' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Editar hito' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Volver a hitos' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: 'Fotos y vídeos' })).toBeInTheDocument()
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
 
@@ -448,6 +579,18 @@ describe('EventEditor (modal variant)', () => {
     expect(queryClient.getQueryState(['timeline', 1, {}])?.isInvalidated).toBe(true)
   })
 
+  it('keeps Cancel in the header on phones, next to the title', async () => {
+    window.innerWidth = 360
+    mockSignedIn(ADMIN_SESSION)
+    const onCancel = vi.fn()
+    const user = userEvent.setup()
+    renderWithProviders(<EventEditor variant="modal" defaultChildIds={[1]} onSaved={vi.fn()} onCancel={onCancel} />)
+    const cancel = await screen.findByRole('button', { name: 'Cancelar' })
+    expect(cancel.closest('header')).toHaveTextContent('Nuevo hito')
+    await user.click(cancel)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
   it('creates the event only once, even if submitted again before the modal closes', async () => {
     const posted: EventIn[] = []
     mockSignedIn(ADMIN_SESSION, {
@@ -461,11 +604,11 @@ describe('EventEditor (modal variant)', () => {
     renderWithProviders(<EventEditor variant="modal" defaultChildIds={[1]} onSaved={onSaved} onCancel={vi.fn()} />)
 
     await user.type(await screen.findByRole('textbox', { name: /Título/ }), 'Primera excursión')
-    await user.click(screen.getByRole('button', { name: 'Añadir Sueño' }))
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Sueño' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     // The parent is still closing it: pressing again (or Enter in a field) does nothing.
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await user.type(titleField(), '{Enter}')
     expect(posted).toHaveLength(1)
     expect(onSaved).toHaveBeenCalledTimes(1)

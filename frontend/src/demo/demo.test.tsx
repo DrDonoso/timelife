@@ -68,8 +68,8 @@ describe('the public demo', () => {
 
   it.each([
     ['/favorites', 'My favorites', 'No favorites yet'],
-    ['/admin/events', 'Events', '82 events'],
-    ['/admin/events/new', 'New event', 'Emma'],
+    ['/admin/events', 'Milestones', '82 milestones'],
+    ['/admin/events/new', 'New milestone', 'Emma'],
     ['/admin/year-video', 'Year in review', 'Downloading an MP4 requires your own Timelife server.'],
     ['/admin/categories', 'Categories', 'Language & communication'],
     ['/admin/children', 'Children', '2 children'],
@@ -85,7 +85,7 @@ describe('the public demo', () => {
 
   it('opens a milestone in the editor', async () => {
     renderApp('/admin/events/1')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Edit event' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit milestone' })).toBeInTheDocument()
     expect(await screen.findByDisplayValue('Welcome, Emma!')).toBeInTheDocument()
   })
 })

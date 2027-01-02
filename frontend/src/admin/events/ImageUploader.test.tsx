@@ -35,7 +35,7 @@ async function chooseFiles(user: ReturnType<typeof userEvent.setup>, files: File
 }
 
 function grid() {
-  return screen.getByRole('grid', { name: 'Fotos y vídeos del evento' })
+  return screen.getByRole('grid', { name: 'Fotos y vídeos del hito' })
 }
 
 function cardOrder() {
@@ -60,7 +60,27 @@ function focusedDropPosition() {
 
 async function fillRequired(user: ReturnType<typeof userEvent.setup>, title = 'Fotos') {
   await user.type(await screen.findByRole('textbox', { name: /Título/ }), title)
-  await user.click(screen.getByRole('button', { name: 'Añadir Sueño' }))
+  await user.click(screen.getByRole('button', { name: 'Sueño' }))
+}
+
+/** As if the row of photos were `needed` px wide in a space of `available` (jsdom measures nothing). */
+function measureRow(needed: number, available: number) {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      private readonly callback: (entries: unknown[]) => void
+      constructor(callback: (entries: unknown[]) => void) {
+        this.callback = callback
+      }
+      observe(target: Element) {
+        this.callback([{ target }])
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(needed)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(available)
 }
 
 function setup(extra: Record<string, unknown> = {}) {
@@ -106,7 +126,50 @@ describe('image uploader', () => {
       uploads.calls[2].resolve(imageOut('img-c', 'c'))
     })
     await waitFor(() => expect(uploads.calls).toHaveLength(5))
-    expect(screen.getByText('Subiendo 2 archivos…')).toBeInTheDocument()
+    expect(screen.getByText('Subiendo 4 de 5')).toBeInTheDocument()
+  })
+
+  it('keeps the keyboard on the button when the first photo arrives and when the last one goes', async () => {
+    setup()
+    mockUploads()
+    const user = userEvent.setup()
+    renderApp('/admin/events/new')
+    const add = await screen.findByRole('button', { name: /^Añadir fotos o vídeos/ })
+    act(() => add.focus())
+    await chooseFiles(user, [photo('a.jpg')])
+    expect(screen.getByRole('button', { name: 'Añadir más' })).toHaveFocus()
+    await user.click(card('a').getByRole('button', { name: 'Quitar «a»' }))
+    expect(screen.getByRole('button', { name: /^Añadir fotos o vídeos/ })).toHaveFocus()
+  })
+
+  it('shows one row of photos, and every one on demand when they do not fit', async () => {
+    measureRow(900, 300)
+    mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events/7': eventOut() })
+    const user = userEvent.setup()
+    renderApp('/admin/events/7')
+    const all = await screen.findByRole('button', { name: 'Ver todas (2)' })
+    expect(all).toHaveAttribute('aria-expanded', 'false')
+    expect(grid()).toHaveClass('row')
+    await user.click(all)
+    expect(grid()).not.toHaveClass('row')
+    await user.click(screen.getByRole('button', { name: 'Ver menos' }))
+    expect(grid()).toHaveClass('row')
+    expect(all).toHaveFocus()
+
+    // Once they fit there is nothing else to show: the keyboard does not go away with the button.
+    await user.click(all)
+    measureRow(300, 300)
+    await user.click(screen.getByRole('button', { name: 'Ver menos' }))
+    expect(screen.queryByRole('button', { name: /^Ver todas \(/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Añadir más' })).toHaveFocus()
+  })
+
+  it('does not offer to show every photo when they all fit in the row', async () => {
+    measureRow(300, 300)
+    mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/events/7': eventOut() })
+    renderApp('/admin/events/7')
+    await screen.findByRole('grid', { name: 'Fotos y vídeos del hito' })
+    expect(screen.queryByRole('button', { name: /^Ver todas \(/ })).not.toBeInTheDocument()
   })
 
   it('retries uploads answered with 503 request_busy', async () => {
@@ -147,23 +210,45 @@ describe('image uploader', () => {
     expect(card('red').getByText(/No hay conexión con el servidor/)).toBeInTheDocument()
 
     // Saving is blocked while there are failed images.
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     expect(await screen.findByText('Algunas fotos o vídeos no se han podido subir o procesar: reinténtalo o quítalos.')).toBeInTheDocument()
     expect(posted).toHaveLength(0)
 
-    await user.click(card('red').getByRole('button', { name: 'Reintentar la subida de «red»' }))
+    // The status next to the save button tries again those that can be.
+    expect(screen.getByText('3 archivos con error')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(uploads.calls).toHaveLength(3)
+    expect(uploads.calls[2].file.name).toBe('red.jpg')
     await act(async () => uploads.calls[2].resolve(imageOut('img-red', 'red')))
     await waitFor(() => expect(card('red').queryByText(/No hay conexión/)).not.toBeInTheDocument())
+    // The others have to go: it leads to the first of them.
+    await user.click(screen.getByRole('button', { name: 'Revisar' }))
+    expect(document.activeElement).toHaveAttribute('aria-label', 'informe')
 
     await user.click(card('informe').getByRole('button', { name: 'Quitar «informe»' }))
     await user.click(card('enorme').getByRole('button', { name: 'Quitar «enorme»' }))
     expect(cardOrder()).toEqual(['red'])
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].images).toEqual([{ id: 'img-red', name: 'red' }])
     expect(posted[0].cover_image_id).toBe('img-red')
+  })
+
+  it('keeps the keyboard next to the save button when it tries the last error again', async () => {
+    setup()
+    const uploads = mockUploads()
+    const user = userEvent.setup()
+    renderApp('/admin/events/new')
+    await screen.findByRole('heading', { name: 'Fotos y vídeos' })
+    await chooseFiles(user, [photo('red.jpg')])
+    await act(async () => uploads.calls[0].reject(new ApiError({ status: 0, code: 'network' })))
+    const retry = await screen.findByRole('button', { name: 'Reintentar' })
+    act(() => retry.focus())
+    await user.keyboard('{Enter}')
+    expect(uploads.calls).toHaveLength(2)
+    expect(retry).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar hito' })).toHaveFocus()
   })
 
   it('cancels the upload of a removed image', async () => {
@@ -210,7 +295,7 @@ describe('image uploader', () => {
     // The preview uses the cover.
     expect(screen.getByTestId('event-preview').querySelector('img')).toHaveAttribute('src', '/api/media/id-3/thumb')
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].cover_image_id).toBe('id-3')
   })
@@ -230,7 +315,7 @@ describe('image uploader', () => {
     expect(cardOrder()).toEqual(['uno', 'tres'])
     expect(card('uno').getByRole('button', { name: '«uno» es la portada' })).toHaveAttribute('aria-pressed', 'true')
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].images?.map((image) => image.id)).toEqual(['id-1', 'id-3'])
     expect(posted[0].cover_image_id).toBe('id-1')
@@ -249,7 +334,7 @@ describe('image uploader', () => {
     })
     const user = userEvent.setup()
     renderApp('/admin/events/7')
-    await screen.findByRole('grid', { name: 'Fotos y vídeos del evento' })
+    await screen.findByRole('grid', { name: 'Fotos y vídeos del hito' })
 
     await user.click(card('Salón').getByRole('button', { name: 'Cambiar el nombre de «Salón»' }))
     const dialog = await screen.findByRole('dialog', { name: 'Nombre de la imagen' })
@@ -291,7 +376,7 @@ describe('image uploader', () => {
     })
     const user = userEvent.setup()
     renderApp('/admin/events/7')
-    await screen.findByRole('grid', { name: 'Fotos y vídeos del evento' })
+    await screen.findByRole('grid', { name: 'Fotos y vídeos del hito' })
     expect(cardOrder()).toEqual(['Uno', 'Dos', 'Tres'])
 
     const handle = card('Uno').getByRole('button', { name: 'Arrastrar Uno' })
@@ -346,6 +431,7 @@ describe('videos and Live Photos', () => {
     })
     expect(await card('paseo').findByRole('progressbar', { name: 'Procesando el vídeo de «paseo»' })).toHaveAttribute('aria-valuenow', '25')
     expect(card('paseo').getByText('Procesando…')).toBeInTheDocument()
+    expect(screen.getByText('2 vídeos en proceso · Puedes guardar')).toBeInTheDocument()
 
     await user.click(live)
     expect(card('IMG_0001').getByRole('button', { name: 'Foto Live «IMG_0001»: mostrar con movimiento' })).toHaveAttribute('aria-pressed', 'false')
@@ -355,7 +441,7 @@ describe('videos and Live Photos', () => {
     expect(polls).toBeGreaterThan(0)
     expect(card('paseo').getByText('0:42')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Crear evento' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar hito' }))
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].images).toEqual([
       { id: 'vid-1', name: 'paseo' },

@@ -3,7 +3,7 @@ export const admin = {
   home: 'Timelife, administración',
   nav: {
     label: 'Secciones',
-    events: 'Eventos',
+    events: 'Hitos',
     yearbook: 'Libro del año',
     yearVideo: 'Vídeo del año',
     categories: 'Categorías',
@@ -133,6 +133,6 @@ export const admin = {
   notFound: {
     title: 'Sección no encontrada',
     description: 'Esta página de administración no existe.',
-    action: 'Ir a eventos',
+    action: 'Ir a hitos',
   },
 } as const

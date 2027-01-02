@@ -3,9 +3,9 @@ import type { adminTrash as source } from '../es/adminTrash'
 
 // Namespace owned by frontend-admin-events (mirrors ../es/adminTrash.ts).
 export const adminTrash: Messages<typeof source> = {
-  description: 'Deleted events stay here until you restore them or delete them forever.',
-  listLabel: 'Events in the trash',
-  count: { one: '{count} event in the trash', other: '{count} events in the trash' },
+  description: 'Deleted milestones stay here until you restore them or delete them forever.',
+  listLabel: 'Milestones in the trash',
+  count: { one: '{count} milestone in the trash', other: '{count} milestones in the trash' },
   deletedAt: 'Deleted on {date}',
   deletedBy: 'Deleted on {date} by {name}',
   restore: 'Restore',
@@ -29,8 +29,8 @@ export const adminTrash: Messages<typeof source> = {
   purged: '“{title}” was deleted permanently.',
   empty: {
     title: 'The trash is empty',
-    description: 'When you delete an event it will appear here and you can restore it.',
-    action: 'Go to events',
+    description: 'When you delete a milestone it will appear here and you can restore it.',
+    action: 'Go to milestones',
   },
   loadError: 'The trash could not be loaded.',
 }

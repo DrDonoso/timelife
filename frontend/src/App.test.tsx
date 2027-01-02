@@ -61,7 +61,7 @@ describe('auth guards', () => {
   it('opens the admin panel on /admin/events for admins', async () => {
     mockSignedIn(ADMIN_SESSION)
     const { router } = renderApp('/admin')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Eventos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hitos' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/admin/events')
     expect(screen.getByRole('navigation', { name: 'Secciones' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Volver a la línea de tiempo' })).toHaveAttribute('href', '/')

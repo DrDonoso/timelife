@@ -6,11 +6,33 @@
   min-width: 0;
 }
 
-.header {
+/* ── Drop zone: the large button, then the title and «Añadir más» ───── */
+
+.dropzone {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  outline: 2px dashed transparent;
+  outline-offset: 4px;
+}
+
+.dropzone[data-drop-target] {
+  outline-color: var(--color-primary);
+}
+
+.dropzone[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+}
+
+.dropzoneEmpty {
+  outline-offset: 2px;
+}
+
+.titles {
+  min-width: 0;
 }
 
 .heading {
@@ -21,110 +43,79 @@
 
 .count {
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Drop zone ─────────────────────────────────────────────────────── */
-
-.dropzone {
+.add {
   display: flex;
-  flex-direction: column;
+  flex: 1;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-4);
-  border: 2px dashed var(--color-border-strong);
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 84px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-elevated);
-  text-align: center;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+  text-align: left;
+  cursor: pointer;
   outline: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-normal) var(--ease-out);
+    transform var(--duration-fast) var(--ease-out);
 }
 
-.dropzone[data-hovered] {
-  border-color: var(--color-text-subtle);
-}
-
-.dropzone[data-drop-target] {
+.add[data-hovered] {
   border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-  transform: scale(1.01);
 }
 
-.dropzone[data-focus-visible] {
+.add[data-pressed] {
+  transform: scale(0.99);
+}
+
+.add[data-focus-visible] {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.dropzone[data-disabled] {
+.add[data-disabled] {
   opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.section[data-invalid] .dropzone {
-  border-color: var(--color-danger);
-}
-
-.dropzoneCompact {
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  text-align: left;
-}
-
-.dropIcon {
+.addIcon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--gradient-brand-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 14%, transparent);
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-primary);
 }
 
-.dropzoneCompact .dropIcon {
-  width: 40px;
-  height: 40px;
-}
-
-.dropText {
+.addText {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.dropzoneCompact .dropText {
-  flex: 1 1 200px;
   min-width: 0;
 }
 
-.dropTitle {
-  font-weight: 800;
+.addTitle {
+  font-size: var(--text-md);
+  font-weight: 850;
+  line-height: 1.3;
 }
 
-.dropHint {
+.addHint {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
-}
-
-.dropOr {
-  color: var(--color-text-subtle);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.dropzoneCompact .dropOr {
-  display: none;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .notice {
@@ -136,10 +127,44 @@
   font-weight: 700;
 }
 
+/* ── Under the photos: what the star and dragging do, and every photo ─── */
+
+.footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .hint {
+  min-width: 0;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   line-height: 1.45;
+}
+
+.showAll {
+  flex: none;
+  min-height: 28px;
+  margin: -5px 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-primary);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  cursor: pointer;
+  outline: none;
+}
+
+.showAll[data-hovered] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+}
+
+.showAll[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
 }
 
 /* ── Grid (flex-wrap so react-aria's drop indicators take no room) ─── */
@@ -151,8 +176,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--gap);
-  padding: 4px;
-  margin: -4px;
+  padding: 6px;
+  margin: -6px;
   border-radius: var(--radius-lg);
   outline: none;
 }
@@ -178,6 +203,46 @@
 .grid[data-drop-target] {
   outline: 2px dashed var(--color-primary);
   outline-offset: 2px;
+}
+
+/* One row that slides sideways. Part of the next photo shows that there are more; on very narrow
+   screens the photos stay wide enough for their buttons. */
+.row {
+  --full: 2;
+
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 6px;
+  scroll-snap-type: x proximity;
+}
+
+/* Snapping would hold back the browser, which scrolls the row when something is dragged to its edge. */
+.row:has([data-dragging], [data-drop-target]) {
+  scroll-snap-type: none;
+}
+
+.row .card {
+  flex-basis: max(116px, calc((100% - var(--full) * var(--gap)) / (var(--full) + 0.35)));
+  scroll-snap-align: start;
+}
+
+@container (min-width: 400px) {
+  .row {
+    --full: 3;
+  }
+}
+
+@container (min-width: 580px) {
+  .row {
+    --full: 4;
+  }
+}
+
+@container (min-width: 820px) {
+  .row {
+    --full: 5;
+  }
 }
 
 .card {

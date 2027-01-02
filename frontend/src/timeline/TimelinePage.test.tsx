@@ -388,7 +388,9 @@ describe('TimelinePage', () => {
     await user.click(create)
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/ana/new'))
     const dialog = await screen.findByRole('dialog', { name: 'Nuevo hito' })
-    expect(await within(dialog).findByRole('heading', { name: 'Nuevo evento' })).toBeInTheDocument()
+    expect(await within(dialog).findByRole('button', { name: /^Añadir fotos o vídeos/ })).toBeInTheDocument()
+    // One title for the dialog, not two.
+    expect(within(dialog).getAllByRole('heading', { name: 'Nuevo hito' })).toHaveLength(1)
     // The timeline's child is already chosen.
     expect(within(dialog).getByRole('button', { name: 'Ana' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(dialog).getByRole('button', { name: 'Leo' })).toHaveAttribute('aria-pressed', 'false')
@@ -416,8 +418,8 @@ describe('TimelinePage', () => {
     await user.click(screen.getByRole('link', { name: 'Nuevo hito' }))
     const dialog = await screen.findByRole('dialog', { name: 'Nuevo hito' })
     await user.type(await within(dialog).findByRole('textbox', { name: /Título/ }), 'Primera excursión')
-    await user.click(within(dialog).getByRole('button', { name: 'Añadir General' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Crear evento' }))
+    await user.click(within(dialog).getByRole('button', { name: 'General' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar hito' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/ana'))
     expect(posted).toEqual([expect.objectContaining({ title: 'Primera excursión', child_ids: [1], category_ids: [1], date: todayISO() })])
@@ -426,7 +428,7 @@ describe('TimelinePage', () => {
     expect(params(router).get('focus')).toBe('e9')
     const list = await screen.findByRole('list', { name: '6 hitos' })
     expect(within(list).getByRole('link', { name: /^Primera excursión · / })).toBeInTheDocument()
-    expect(screen.getByText('«Primera excursión» se ha creado.')).toBeInTheDocument()
+    expect(screen.getByText('«Primera excursión» se ha guardado.')).toBeInTheDocument()
   })
 
   it('closes the editor as soon as the milestone exists and moves to it once the timeline has it', async () => {
@@ -455,8 +457,8 @@ describe('TimelinePage', () => {
     await user.click(screen.getByRole('link', { name: 'Nuevo hito' }))
     const dialog = await screen.findByRole('dialog', { name: 'Nuevo hito' })
     await user.type(await within(dialog).findByRole('textbox', { name: /Título/ }), 'Primera excursión')
-    await user.click(within(dialog).getByRole('button', { name: 'Añadir General' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Crear evento' }))
+    await user.click(within(dialog).getByRole('button', { name: 'General' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar hito' }))
 
     // Nothing left to press twice while the timeline reloads…
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nuevo hito' })).not.toBeInTheDocument())
@@ -470,6 +472,73 @@ describe('TimelinePage', () => {
     expect(params(router).get('zoom')).toBe('events')
     expect(params(router).get('focus')).toBe('e9')
     expect(await screen.findByRole('link', { name: /^Primera excursión · / })).toBeInTheDocument()
+  })
+
+  describe('with filters on', () => {
+    /** The server's side: the timeline filtered by category, `fail`ing after the creation if asked to. */
+    function mockFiltered({ fail = false } = {}) {
+      let events = EVENTS
+      mockTimeline({
+        'GET /api/children/1/timeline': ({ url }: { url: URL }) => {
+          if (fail && events !== EVENTS) return reply(500, { code: 'internal_error' })
+          const wanted = url.searchParams.getAll('category_id').map(Number)
+          const found = events.filter((item) => wanted.length === 0 || item.category_ids.some((id) => wanted.includes(id)))
+          return { child_id: 1, total: events.length, events: found, suggestions: [] }
+        },
+        'GET /api/events/9': () => eventOut({ id: 9, title: 'Salta a la comba', images: [], cover_image_id: null }),
+        'POST /api/admin/events': ({ body }: { body: EventIn }) => {
+          events = [event(9, body.title, body.date, body.category_ids), ...EVENTS]
+          return reply(201, eventOut({ id: 9, title: body.title, date: body.date, child_ids: body.child_ids, category_ids: body.category_ids, images: [], cover_image_id: null }))
+        },
+      })
+    }
+
+    async function create(category: string) {
+      const user = userEvent.setup()
+      const { router } = renderApp('/c/ana?cat=3&zoom=months&focus=m2026-01')
+      await screen.findByRole('list', { name: 'Meses con hitos: 1 mes' })
+      await user.click(screen.getByRole('link', { name: 'Nuevo hito' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Nuevo hito' })
+      await user.type(await within(dialog).findByRole('textbox', { name: /Título/ }), 'Salta a la comba')
+      const all = within(dialog).queryByRole('button', { name: 'Ver todas' })
+      if (all) await user.click(all)
+      await user.click(within(dialog).getByRole('button', { name: category }))
+      await user.click(within(dialog).getByRole('button', { name: 'Guardar hito' }))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/c/ana'))
+      return { user, router }
+    }
+
+    it('offers the new milestone when they hide it, without moving the view', async () => {
+      mockFiltered()
+      const { user, router } = await create('Motricidad gruesa')
+      expect(screen.getByText('«Salta a la comba» se ha guardado fuera de esta vista.')).toBeInTheDocument()
+      expect(screen.queryByText('«Salta a la comba» se ha guardado.')).not.toBeInTheDocument()
+      expect(router.state.location.search).toBe('?cat=3&zoom=months&focus=m2026-01')
+      expect(screen.getByRole('list', { name: 'Meses con hitos: 1 mes' })).toBeInTheDocument()
+
+      // It opens over the same search, which is there again when it closes.
+      await user.click(screen.getByRole('link', { name: 'Ver hito' }))
+      expect(await screen.findByRole('dialog', { name: 'Salta a la comba' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/c/ana/e/9')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(router.state.location.pathname).toBe('/c/ana'))
+      expect(router.state.location.search).toBe('?cat=3&zoom=months&focus=m2026-01')
+    })
+
+    it('moves to the new milestone when it matches them', async () => {
+      mockFiltered()
+      const { router } = await create('Dentición')
+      expect(screen.getByText('«Salta a la comba» se ha guardado.')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Ver hito' })).not.toBeInTheDocument()
+      expect(Object.fromEntries(params(router))).toEqual({ cat: '3', zoom: 'events', focus: 'e9' })
+    })
+
+    it('does not say it is out of view when the timeline could not be read again', async () => {
+      mockFiltered({ fail: true })
+      await create('Motricidad gruesa')
+      expect(screen.getByText('«Salta a la comba» se ha guardado.')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Ver hito' })).not.toBeInTheDocument()
+    })
   })
 
   it('keeps viewers out of the new milestone editor', async () => {
@@ -623,8 +692,8 @@ describe('TimelinePage: all together', () => {
     expect(within(dialog).getByRole('button', { name: 'Ana' })).toHaveAttribute('aria-pressed', 'false')
     expect(within(dialog).getByRole('button', { name: 'Leo' })).toHaveAttribute('aria-pressed', 'false')
     await user.click(within(dialog).getByRole('button', { name: 'Leo' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Añadir General' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Crear evento' }))
+    await user.click(within(dialog).getByRole('button', { name: 'General' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar hito' }))
 
     // Back on the family timeline, on the new milestone.
     await waitFor(() => expect(router.state.location.pathname).toBe('/all'))

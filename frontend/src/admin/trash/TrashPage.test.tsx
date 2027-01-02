@@ -15,7 +15,7 @@ describe('TrashPage', () => {
       ],
     })
     renderApp('/admin/trash')
-    const list = await screen.findByRole('list', { name: 'Eventos en la papelera' })
+    const list = await screen.findByRole('list', { name: 'Hitos en la papelera' })
     const rows = within(list).getAllByRole('listitem')
     expect(rows).toHaveLength(2)
     expect(within(rows[0]).getByText('Primer diente')).toBeInTheDocument()
@@ -25,7 +25,7 @@ describe('TrashPage', () => {
     expect(within(rows[0]).getByText(/^Eliminado el 1 abr 2026, \d{2}:\d{2} por Ada Admin$/)).toBeInTheDocument()
     expect(rows[0].querySelector('img[src="/api/media/cover-5/thumb"]')).not.toBeNull()
     expect(within(rows[1]).getByText(/^Eliminado el 1 abr 2026, \d{2}:\d{2}$/)).toBeInTheDocument()
-    expect(screen.getByText('2 eventos en la papelera')).toBeInTheDocument()
+    expect(screen.getByText('2 hitos en la papelera')).toBeInTheDocument()
     expect(document.title).toBe('Papelera · Administración · Timelife')
   })
 
@@ -89,7 +89,7 @@ describe('TrashPage', () => {
     mockSignedIn(ADMIN_SESSION, { 'GET /api/admin/trash': [] })
     renderApp('/admin/trash')
     expect(await screen.findByRole('heading', { name: 'La papelera está vacía' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ir a eventos' })).toHaveAttribute('href', '/admin/events')
+    expect(screen.getByRole('link', { name: 'Ir a hitos' })).toHaveAttribute('href', '/admin/events')
   })
 
   it('shows load errors with retry', async () => {
