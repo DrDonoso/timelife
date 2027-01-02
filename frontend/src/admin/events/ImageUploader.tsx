@@ -12,10 +12,10 @@ import {
   IconRefresh,
   IconStar,
   IconStarFilled,
-  IconUpload,
   IconX,
 } from '@tabler/icons-react'
-import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
+import { useReducedMotion } from 'motion/react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import {
   Button as AriaButton,
   Dialog,
@@ -37,6 +37,7 @@ import {
   type DropTarget,
 } from 'react-aria-components'
 import { Button } from '../../components/Button'
+import { Disclosure } from '../../components/Disclosure'
 import { StaticFieldError } from '../../components/Field'
 import { IconButton } from '../../components/IconButton'
 import overlay from '../../components/Overlay.module.css'
@@ -371,10 +372,42 @@ function ImageCard({ image, isCover, onRemove, onRetry, onRename, onSetCover, on
   )
 }
 
+/** Whether the photos take more than the row (measured while it is one: `isRow`). */
+function useOverflow(rowRef: RefObject<HTMLElement | null>, isRow: boolean, count: number): boolean {
+  const [overflows, setOverflows] = useState(false)
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row || !isRow) return
+    // Also runs once when it starts observing, so after each change in the number of photos.
+    const observer = new ResizeObserver(() => setOverflows(row.scrollWidth > row.clientWidth + 1))
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [rowRef, isRow, count])
+  return overflows
+}
+
+/** Brings the first of the photos just added into view: a row that is already full hides them. */
+function useShowAdded(rowRef: RefObject<HTMLElement | null>, images: readonly DraftImage[]): void {
+  const reduceMotion = useReducedMotion()
+  const known = useRef<ReadonlySet<string>>(new Set(images.map((image) => image.key)))
+  useEffect(() => {
+    const before = known.current
+    const added = images.findIndex((image) => !before.has(image.key))
+    known.current = new Set(images.map((image) => image.key))
+    if (added < 0 || before.size === 0) return
+    // Never cancelled: the next upload progress runs this effect again, without anything new.
+    requestAnimationFrame(() => {
+      const card = rowRef.current?.querySelectorAll('[role="row"]')[added]
+      card?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
+    })
+  }, [rowRef, images, reduceMotion])
+}
+
 /**
- * Event images: drop zone + picker (uploads start immediately), then a reorderable grid
- * (react-aria drag and drop, keyboard accessible through each card's drag handle) with cover
- * toggle, rename and remove. Files can also be dropped between existing images.
+ * Event images: a large button to add them (a drop zone too; uploads start immediately), then one
+ * row that slides sideways, or every one in a grid. Each can be moved (react-aria drag and drop,
+ * keyboard accessible through its drag handle), renamed, removed or made the cover. Files can also
+ * be dropped between existing images.
  */
 export function ImageUploader({
   images,
@@ -395,8 +428,25 @@ export function ImageUploader({
   const canHover = useCanHover()
   const headingId = useId()
   const hintId = useId()
+  const gridId = useId()
   const Heading = `h${headingLevel}` as const
+  const isEmpty = images.length === 0
   const isFull = images.length >= EVENT_LIMITS.images
+  const [showAll, setShowAll] = useState(false)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const overflows = useOverflow(gridRef, !isEmpty && !showAll, images.length)
+  const hasToggle = images.length > 1 && (showAll || overflows)
+  useShowAdded(gridRef, images)
+
+  // Buttons that go away with the keyboard on them: the one that adds photos is another one with the
+  // first photo (and once the last one goes), and «Ver menos» is not needed when they all fit.
+  const addRef = useRef<HTMLButtonElement>(null)
+  const before = useRef({ isEmpty, hasToggle })
+  useLayoutEffect(() => {
+    const isGone = before.current.isEmpty !== isEmpty || (before.current.hasToggle && !hasToggle)
+    before.current = { isEmpty, hasToggle }
+    if (isGone && document.activeElement === document.body) addRef.current?.focus({ preventScroll: true })
+  }, [isEmpty, hasToggle])
 
   // A file dropped next to the drop zone must not make the browser open it (leaving the editor).
   useEffect(() => {
@@ -442,31 +492,10 @@ export function ImageUploader({
     renderDropIndicator: (target) => <DropIndicator target={target} className={styles.dropIndicator} />,
   })
 
-  const picker = (
-    <FileTrigger
-      acceptedFileTypes={[...MEDIA_ACCEPT]}
-      allowsMultiple
-      onSelect={(list) => {
-        if (list && list.length > 0) onAddFiles(Array.from(list))
-      }}
-    >
-      <Button variant={images.length > 0 ? 'secondary' : 'primary'} icon={IconUpload} isDisabled={isDisabled || isFull} size={images.length > 0 ? 'sm' : 'md'}>
-        {images.length > 0 ? t('adminEvents.images.chooseMore') : t('adminEvents.images.choose')}
-      </Button>
-    </FileTrigger>
-  )
-
   return (
-    <section className={styles.section} aria-labelledby={headingId} data-invalid={errorMessage ? true : undefined}>
-      <div className={styles.header}>
-        <Heading id={headingId} className={styles.heading}>
-          {t('adminEvents.images.label')}
-        </Heading>
-        <span className={styles.count}>{t('adminEvents.images.count', { count: images.length, max: EVENT_LIMITS.images })}</span>
-      </div>
-
+    <section className={styles.section} aria-labelledby={headingId}>
       <DropZone
-        className={cx(styles.dropzone, images.length > 0 && styles.dropzoneCompact)}
+        className={cx(styles.dropzone, isEmpty && styles.dropzoneEmpty)}
         aria-label={t('adminEvents.images.dropLabel')}
         isDisabled={isDisabled || isFull}
         getDropOperation={(types, allowed) => (hasFiles(types) && !types.has(IMAGE_DRAG_TYPE) ? (allowed.includes('copy') ? 'copy' : (allowed[0] ?? 'cancel')) : 'cancel')}
@@ -477,26 +506,43 @@ export function ImageUploader({
       >
         {({ isDropTarget }) => (
           <>
-            <span className={styles.dropIcon} aria-hidden="true">
-              <IconPhotoPlus size={images.length > 0 ? 22 : 30} stroke={1.6} />
-            </span>
-            <div className={styles.dropText}>
-              <p className={styles.dropTitle}>
-                {isDropTarget
-                  ? t('adminEvents.images.dropActive')
-                  : canHover
-                    ? t('adminEvents.images.dropTitle')
-                    : t('adminEvents.images.addTitle')}
-              </p>
-              <p className={styles.dropHint}>{t('adminEvents.images.dropHint', { max: EVENT_LIMITS.images })}</p>
-              <p className={styles.dropHint}>{t('adminEvents.images.liveHint')}</p>
+            <div className={isEmpty ? 'visually-hidden' : styles.titles}>
+              <Heading id={headingId} className={styles.heading}>
+                {t('adminEvents.images.label')}
+              </Heading>
+              {!isEmpty && (
+                <span className={styles.count}>{t('adminEvents.images.count', { count: images.length, max: EVENT_LIMITS.images })}</span>
+              )}
             </div>
-            {canHover && (
-              <span className={styles.dropOr} aria-hidden="true">
-                {t('adminEvents.images.dropOr')}
-              </span>
-            )}
-            {picker}
+            <FileTrigger
+              acceptedFileTypes={[...MEDIA_ACCEPT]}
+              allowsMultiple
+              onSelect={(list) => {
+                if (list && list.length > 0) onAddFiles(Array.from(list))
+              }}
+            >
+              {isEmpty ? (
+                <AriaButton ref={addRef} className={styles.add} isDisabled={isDisabled}>
+                  <span className={styles.addIcon} aria-hidden="true">
+                    <IconPhotoPlus size={28} stroke={1.7} />
+                  </span>
+                  <span className={styles.addText}>
+                    <span className={styles.addTitle}>
+                      {isDropTarget ? t('adminEvents.images.dropActive') : t('adminEvents.images.add')}
+                    </span>{' '}
+                    <span className={styles.addHint}>
+                      {canHover
+                        ? t('adminEvents.images.addDropHint', { max: EVENT_LIMITS.images })
+                        : t('adminEvents.images.addHint', { max: EVENT_LIMITS.images })}
+                    </span>
+                  </span>
+                </AriaButton>
+              ) : (
+                <Button ref={addRef} size="sm" icon={IconPhotoPlus} isDisabled={isDisabled || isFull}>
+                  {t('adminEvents.images.chooseMore')}
+                </Button>
+              )}
+            </FileTrigger>
           </>
         )}
       </DropZone>
@@ -507,19 +553,18 @@ export function ImageUploader({
         </p>
       )}
 
-      {images.length > 0 && (
+      {!isEmpty && (
         <>
-          <p className={styles.hint} id={hintId}>
-            {t('adminEvents.images.reorderHint')}
-          </p>
           <GridList
+            ref={gridRef}
+            id={gridId}
             aria-label={t('adminEvents.images.gridLabel')}
-            aria-describedby={hintId}
+            aria-describedby={images.length > 1 ? hintId : undefined}
             layout="grid"
             items={items}
             dependencies={[lang, isDisabled]}
             dragAndDropHooks={dragAndDropHooks}
-            className={styles.grid}
+            className={cx(styles.grid, !showAll && styles.row)}
           >
             {(item) => (
               <GridListItem
@@ -542,12 +587,30 @@ export function ImageUploader({
               </GridListItem>
             )}
           </GridList>
+          {images.length > 1 && (
+            <div className={styles.footer}>
+              <p className={styles.hint} id={hintId}>
+                {t('adminEvents.images.reorderHint')}
+              </p>
+              {hasToggle && (
+                <AriaButton className={styles.showAll} aria-expanded={showAll} aria-controls={gridId} onPress={() => setShowAll(!showAll)}>
+                  {showAll ? t('adminEvents.images.showLess') : t('adminEvents.images.showAll', { count: images.length })}
+                </AriaButton>
+              )}
+            </div>
+          )}
         </>
       )}
 
       <StaticFieldError>{errorMessage}</StaticFieldError>
+
+      {/* A phone's own photos need no help: there it waits until there are some. */}
+      {(canHover || !isEmpty) && (
+        <Disclosure variant="inline" title={t('adminEvents.images.help')}>
+          <p>{t('adminEvents.images.formatsHint')}</p>
+          <p>{t('adminEvents.images.liveHint')}</p>
+        </Disclosure>
+      )}
     </section>
   )
 }
-
-

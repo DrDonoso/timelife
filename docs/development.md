@@ -147,11 +147,12 @@ under `.tmp/e2e-server/`, the default categories, 40 deterministic demo mileston
 - `admin` — categories (names in three languages, colour, icon, order), a year's own colour (added, seen on the
   timeline, removed), a child's own line colour on *Todos juntos*, a user added with a generated temporary password
   who chooses their own at the first sign-in (in another browser) and then gets a new one from an administrator, the
-  events' date filter and same-day order, a milestone added from the timeline's **Nuevo hito** button, cover
-  framing and recovering a private video export after leaving the page;
+  milestones' date filter and same-day order, a milestone added from the timeline's **Nuevo hito** button, another
+  that the timeline's filters hide (offered by the notice, the search kept), cover framing and recovering a private
+  video export after leaving the page;
 - `a11y` — axe-core (WCAG 2.2 A/AA and best practices) on every screen, desktop and phone, in light and dark modes,
-  the first-password, recovery and new-password pages included, plus the key screens in every colour theme: no
-  serious or critical violations;
+  the first-password, recovery and new-password pages and the milestone editor on a phone included, plus the key
+  screens in every colour theme: no serious or critical violations;
 - `memories` — the notice of today's memories and the header's list, with a milestone of a year ago made for it
   (the development users' memories of the day count as seen everywhere else, so their notice never covers a page);
 - `favorites` — private bookmarks on two devices and separate accounts, shared milestones, removal and trash;

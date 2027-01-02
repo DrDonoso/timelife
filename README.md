@@ -88,7 +88,7 @@ Your changes and uploads stay in your browser tab and disappear when you reload 
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/months.png" alt="The timeline zoomed out to months: one hub per month with its number of milestones"></td>
-    <td width="50%"><img src="docs/images/editor.png" alt="The milestone editor: title, date, place, children and categories, with a live preview of the timeline circle"></td>
+    <td width="50%"><img src="docs/images/editor.png" alt="The milestone editor: the photos first, then title, date, children and categories, with a live preview of the timeline circle"></td>
   </tr>
   <tr>
     <td align="center">Zoomed out to months</td>

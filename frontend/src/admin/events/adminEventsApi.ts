@@ -33,6 +33,31 @@ export function useAdminEvents(params: AdminEventsParams) {
   })
 }
 
+/** Latest milestones whose categories count as recent. */
+const RECENT_EVENTS = 20
+/** How long the editor waits for them before doing without. */
+const RECENT_WAIT_MS = 1500
+
+/**
+ * The latest milestones of the family, for the categories the editor offers first. It is only a
+ * shortcut that the editor waits for, so it never fails: without an answer soon, there are none.
+ */
+export function useRecentEvents() {
+  return useQuery({
+    queryKey: qk.recentEvents,
+    queryFn: ({ signal }) =>
+      Promise.race([
+        api
+          .get<EventPageOut>('/api/admin/events', { params: { page: 1, page_size: RECENT_EVENTS }, signal })
+          .then((page) => page.items, (): EventSummaryOut[] => []),
+        new Promise<EventSummaryOut[]>((resolve) => {
+          window.setTimeout(() => resolve([]), RECENT_WAIT_MS)
+        }),
+      ]),
+    refetchOnWindowFocus: false,
+  })
+}
+
 /** `GET /api/admin/events/{id}` (also returns trashed events). Always refreshed when an editor opens. */
 export function useAdminEvent(id: number | undefined) {
   return useQuery({

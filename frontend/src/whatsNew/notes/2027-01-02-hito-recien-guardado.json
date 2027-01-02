@@ -1,0 +1,17 @@
+{
+  "kind": "improved",
+  "audience": "admins",
+  "icon": "filter",
+  "es": {
+    "title": "Encuentra el hito que acabas de guardar",
+    "body": "Si la búsqueda o los filtros de la línea de tiempo lo esconden, el aviso te lo dice y puedes abrirlo con «Ver hito». Al cerrarlo, tu búsqueda sigue igual."
+  },
+  "en": {
+    "title": "Find the milestone you have just saved",
+    "body": "If the search or the filters on the timeline hide it, the notice tells you and you can open it with \"View milestone\". When you close it, your search is still there."
+  },
+  "pt": {
+    "title": "Encontra o marco que acabaste de guardar",
+    "body": "Se a pesquisa ou os filtros da linha do tempo o esconderem, o aviso diz-te e podes abri-lo com «Ver marco». Ao fechá-lo, a tua pesquisa continua igual."
+  }
+}

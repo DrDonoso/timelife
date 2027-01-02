@@ -211,8 +211,8 @@ for (const theme of ['light', 'dark'] as const) {
       test.use({ storageState: storageStateOf('admin') })
 
       for (const [name, path, heading] of [
-        ['events', '/admin/events', 'Eventos'],
-        ['new event editor', '/admin/events/new', 'Nuevo evento'],
+        ['events', '/admin/events', 'Hitos'],
+        ['new event editor', '/admin/events/new', 'Nuevo hito'],
         ['yearbook', '/admin/yearbook', 'Libro del año'],
         ['year video', '/admin/year-video', 'Vídeo del año'],
         ['categories', '/admin/categories', 'Categorías'],
@@ -234,8 +234,21 @@ for (const theme of ['light', 'dark'] as const) {
         const { events } = await firstChildTimeline(page.request)
         const event = events.find((item) => item.image_count > 1) ?? events[0]
         await page.goto(`/admin/events/${event.id}`)
-        await expect(page.getByRole('heading', { name: 'Editar evento', level: 1 })).toBeVisible()
-        await expect(page.getByRole('grid', { name: 'Fotos y vídeos del evento' }).getByRole('row')).toHaveCount(event.image_count)
+        await expect(page.getByRole('heading', { name: 'Editar hito', level: 1 })).toBeVisible()
+        await expect(page.getByRole('grid', { name: 'Fotos y vídeos del hito' }).getByRole('row')).toHaveCount(event.image_count)
+        await expectTheme(page)
+        await expectAccessible(page, testInfo)
+      })
+
+      test('new milestone, with everything unfolded and marked', async ({ page }, testInfo) => {
+        await page.goto('/admin/events/new')
+        for (const name of ['Formatos y fotos Live', 'Ver todas', 'Ubicación y notas']) {
+          await page.getByRole('button', { name, exact: true }).click()
+        }
+        for (const category of ['General', 'Sueño']) await page.getByRole('button', { name: category, exact: true }).click()
+        await page.getByRole('button', { name: 'Guardar hito' }).click()
+        await expect(page.getByText('Escribe un título.')).toBeVisible()
+        await expect(page.getByRole('list', { name: 'Seleccionados' }).getByRole('listitem')).toHaveCount(2)
         await expectTheme(page)
         await expectAccessible(page, testInfo)
       })
@@ -255,13 +268,39 @@ for (const theme of ['light', 'dark'] as const) {
         await send(page.request, 'DELETE', `/api/admin/events/${event.id}`)
         try {
           await page.goto('/admin/trash')
-          await expect(page.getByRole('list', { name: 'Eventos en la papelera' }).getByText(title)).toBeVisible()
+          await expect(page.getByRole('list', { name: 'Hitos en la papelera' }).getByText(title)).toBeVisible()
           await expectTheme(page)
           await expectAccessible(page, testInfo)
         } finally {
           await send(page.request, 'DELETE', `/api/admin/trash/${event.id}`)
         }
       })
+    })
+  })
+}
+
+// The milestone editor on a phone: a full screen over the timeline, and the administration page.
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`milestone editor on a phone, ${theme} theme`, () => {
+    test.use({ ...PHONE, storageState: storageStateOf('admin'), colorScheme: theme, contextOptions: { reducedMotion: 'reduce' } })
+
+    test('new milestone over the timeline', async ({ page }, testInfo) => {
+      const { child } = await firstChildTimeline(page.request)
+      await page.goto(`/c/${child.slug}/new`)
+      const dialog = page.getByRole('dialog', { name: 'Nuevo hito' })
+      await expect(dialog.getByRole('button', { name: 'Añadir fotos o vídeos' })).toBeVisible()
+      await expect(dialog.getByText('Faltan título y categoría')).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await expectAccessible(page, testInfo)
+    })
+
+    test('milestone with a row of photos', async ({ page }, testInfo) => {
+      const { events } = await firstChildTimeline(page.request)
+      const event = events.find((item) => item.image_count > 1) ?? events[0]
+      await page.goto(`/admin/events/${event.id}`)
+      await expect(page.getByRole('grid', { name: 'Fotos y vídeos del hito' }).getByRole('row')).toHaveCount(event.image_count)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await expectAccessible(page, testInfo)
     })
   })
 }

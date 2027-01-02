@@ -59,5 +59,7 @@ export const timeline = {
   create: {
     action: 'Nuevo hito',
     title: 'Nuevo hito',
+    savedOutside: '«{title}» se ha guardado fuera de esta vista.',
+    view: 'Ver hito',
   },
 } as const

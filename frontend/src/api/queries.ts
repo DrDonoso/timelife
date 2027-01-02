@@ -49,6 +49,7 @@ export const qk = {
   timeline: (scope: number | 'all', filters: TimelineFilters) => ['timeline', scope, filters] as const,
   event: (id: number) => ['event', id] as const,
   adminEvents: (params: AdminEventsParams) => ['admin', 'events', params] as const,
+  recentEvents: ['admin', 'recentEvents'] as const,
   adminEvent: (id: number) => ['admin', 'event', id] as const,
   locations: ['admin', 'locations'] as const,
   trash: ['admin', 'trash'] as const,

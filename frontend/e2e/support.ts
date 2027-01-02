@@ -165,6 +165,15 @@ export async function setPressed(button: Locator, pressed: boolean): Promise<voi
   await expect(button).toHaveAttribute('aria-pressed', String(pressed))
 }
 
+/** Chooses categories in the milestone editor, in order; at first it only offers the latest ones. */
+export async function chooseCategories(editor: Locator, names: readonly string[]): Promise<void> {
+  const field = editor.getByRole('group', { name: 'Categorías' })
+  await expect(field.getByRole('button').first()).toBeVisible()
+  const all = field.getByRole('button', { name: 'Ver todas' })
+  if (await all.isVisible()) await all.click()
+  for (const name of names) await setPressed(field.getByRole('button', { name, exact: true }), true)
+}
+
 /** Waits until no finite CSS/Web animation is running (Motion uses the Web Animations API). */
 export async function waitForAnimations(page: Page): Promise<void> {
   await page.waitForFunction(() =>

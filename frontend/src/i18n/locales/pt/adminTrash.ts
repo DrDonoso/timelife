@@ -3,9 +3,9 @@ import type { adminTrash as source } from '../es/adminTrash'
 
 // Namespace owned by frontend-admin-events (mirrors ../es/adminTrash.ts).
 export const adminTrash: Messages<typeof source> = {
-  description: 'Os eventos eliminados ficam guardados aqui até os restaurares ou os apagares para sempre.',
-  listLabel: 'Eventos no lixo',
-  count: { one: '{count} evento no lixo', other: '{count} eventos no lixo' },
+  description: 'Os marcos eliminados ficam guardados aqui até os restaurares ou os apagares para sempre.',
+  listLabel: 'Marcos no lixo',
+  count: { one: '{count} marco no lixo', other: '{count} marcos no lixo' },
   deletedAt: 'Eliminado em {date}',
   deletedBy: 'Eliminado em {date} por {name}',
   restore: 'Restaurar',
@@ -29,8 +29,8 @@ export const adminTrash: Messages<typeof source> = {
   purged: '«{title}» foi eliminado definitivamente.',
   empty: {
     title: 'O lixo está vazio',
-    description: 'Quando eliminares um evento, vai aparecer aqui e vais poder restaurá-lo.',
-    action: 'Ir para os eventos',
+    description: 'Quando eliminares um marco, vai aparecer aqui e vais poder restaurá-lo.',
+    action: 'Ir para os marcos',
   },
   loadError: 'Não foi possível carregar o lixo.',
 }

@@ -61,5 +61,7 @@ export const timeline: Messages<typeof source> = {
   create: {
     action: 'New milestone',
     title: 'New milestone',
+    savedOutside: '“{title}” was saved outside this view.',
+    view: 'View milestone',
   },
 }

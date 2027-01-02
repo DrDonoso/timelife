@@ -12,16 +12,21 @@
 }
 
 /* The editor (variant="modal") brings its own header and sticky actions. In edit mode the modal
-   body keeps its padding (no `bleed`), which also lifts the sticky actions off the bottom edge. */
+   body keeps its padding (no `bleed`), which also lifts the sticky actions off the bottom edge.
+   --editor-inset: the room around the editor (that padding, and this one at the top), which the
+   header and the actions cover on phones. */
 .editor {
+  --editor-inset: var(--space-5);
+  --editor-inset-top: var(--space-5);
+
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  padding-top: var(--space-5);
+  padding-top: var(--editor-inset-top);
 }
 
 @media (max-width: 767px) {
   .editor {
-    padding-top: max(var(--space-4), env(safe-area-inset-top));
+    --editor-inset-top: max(var(--space-4), env(safe-area-inset-top));
   }
 }

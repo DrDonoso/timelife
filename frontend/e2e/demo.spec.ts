@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import type { Locator, Page, TestInfo } from '@playwright/test'
+import { devices, type Locator, type Page, type TestInfo } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { extractImages, extractText, getDocumentProxy } from 'unpdf'
 import { chooseLanguage, escapeRegExp, expect, expectInstallable, fixture, setPressed, test as base, touchscreen, waitForAnimations } from './support'
@@ -622,9 +622,10 @@ test('shows everyone together, each child on their own line @mobile', async ({ p
 test('an administrator adds a milestone with a photo, and a reset brings back the sample data', async ({ page }, testInfo) => {
   const title = 'Picnic in the garden'
   await page.goto('/admin/events/new')
-  const details = page.getByRole('region', { name: 'Event details' })
+  const details = page.getByRole('region', { name: 'Milestone details' })
   await details.getByRole('textbox', { name: 'Title' }).fill(title)
   // A place the sample milestones already use: it is suggested after a few letters.
+  await details.getByRole('button', { name: 'Location and notes' }).click()
   const location = details.getByRole('combobox', { name: 'Location' })
   await location.fill('victoria')
   const suggestions = page.getByRole('listbox', { name: /^Places of other milestones/ })
@@ -635,21 +636,21 @@ test('an administrator adds a milestone with a photo, and a reset brings back th
   const children = details.getByRole('group', { name: 'Children' })
   await setPressed(children.getByRole('button', { name: 'Emma', exact: true }), true)
   await setPressed(children.getByRole('button', { name: 'Leo', exact: true }), true)
-  await details.getByRole('group', { name: 'Categories' }).getByRole('button', { name: 'Add General' }).click()
+  await details.getByRole('group', { name: 'Categories' }).getByRole('button', { name: 'General' }).click()
 
   // The photo and the video are processed in the browser (thumbnail, size, colour) and kept in memory.
   const images = page.getByRole('region', { name: 'Photos and videos' })
   const chooser = page.waitForEvent('filechooser')
-  await images.getByRole('button', { name: 'Choose photos and videos' }).click()
+  await images.getByRole('button', { name: 'Add photos or videos' }).click()
   await (await chooser).setFiles([fixture('merienda.jpg'), fixture('paseo.webm')])
-  const grid = images.getByRole('grid', { name: 'Event photos and videos' })
+  const grid = images.getByRole('grid', { name: 'Milestone photos and videos' })
   await expect(grid.getByRole('row')).toHaveCount(2)
   await expect(images.getByRole('progressbar')).toHaveCount(0)
   await expect(grid.getByRole('row', { name: 'paseo' }).getByText('0:02')).toBeVisible()
   await expectAccessible(page, testInfo)
 
-  await page.getByRole('button', { name: 'Create event' }).click()
-  const toast = notifications(page).getByRole('status').filter({ hasText: `“${title}” was created.` })
+  await page.getByRole('button', { name: 'Save milestone' }).click()
+  const toast = notifications(page).getByRole('status').filter({ hasText: `“${title}” was saved.` })
   await expect(toast).toBeVisible()
   await toast.getByRole('link', { name: 'View on the timeline' }).click()
   const dialog = page.getByRole('dialog', { name: title })
@@ -666,8 +667,109 @@ test('an administrator adds a milestone with a photo, and a reset brings back th
   await expect(eventLink(page, 'Emma', title)).toHaveCount(0)
 })
 
+test('a photo can be dragged past the edge of its row, which scrolls by itself', async ({ page }) => {
+  await page.goto('/admin/events/new')
+  const images = page.getByRole('region', { name: 'Photos and videos' })
+  await expect(images.getByRole('button', { name: 'Add photos or videos' })).toBeVisible()
+  const buffer = await readFile(fixture('merienda.jpg'))
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles(Array.from({ length: 10 }, (_, index) => ({ name: `photo ${index + 1}.jpg`, mimeType: 'image/jpeg', buffer })))
+  const photos = images.getByRole('row')
+  await expect(photos).toHaveCount(10)
+  await expect(images.getByRole('progressbar')).toHaveCount(0)
+  await expect(photos.last()).not.toBeInViewport()
+
+  const grid = images.getByRole('grid')
+  const [first, row] = [await photos.first().boundingBox(), await grid.boundingBox()]
+  if (!first || !row) throw new Error('The photos have no size')
+  const edge = row.x + row.width - 10
+  const y = first.y + first.height / 3
+  await page.mouse.move(first.x + first.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(edge, y, { steps: 10 })
+  await expect(async () => {
+    await page.mouse.move(edge - 1, y)
+    await page.mouse.move(edge, y)
+    expect(await grid.evaluate((element) => element.scrollWidth - element.clientWidth - element.scrollLeft)).toBeLessThan(1)
+  }).toPass()
+  // Once the row has stopped, so that the photo lands after the last one.
+  await page.mouse.move(edge - 1, y)
+  await page.mouse.up()
+  await expect(photos.last()).toHaveAccessibleName('photo 1')
+  await expect(photos.first()).toHaveAccessibleName('photo 2')
+})
+
+test.describe('the milestone editor on a small phone', () => {
+  // Every Pixel 7 option except the browser type, which can't change inside a file.
+  const { defaultBrowserType: _browser, ...phone } = devices['Pixel 7']
+  test.use({ ...phone, viewport: { width: 360, height: 760 } })
+
+  /** `locator` is on the screen and nothing covers it (the bar of the save button floats over the form). */
+  async function isClear(locator: Locator): Promise<boolean> {
+    return locator.evaluate((element) => {
+      const { left, top, bottom, width } = element.getBoundingClientRect()
+      return [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint(left + width / 2, y)))
+    })
+  }
+
+  test('starts with the photos and fits the whole short form above the save button', async ({ page }) => {
+    // Without the demo's welcome, which would cover the photos.
+    await page.addInitScript(() => sessionStorage.setItem('timelife.demo.welcomed', '1'))
+    await page.goto('/c/emma/new')
+    const dialog = page.getByRole('dialog', { name: 'New milestone' })
+    const title = dialog.getByRole('textbox', { name: 'Title' })
+    await expect(title).toBeVisible()
+    await waitForAnimations(page)
+    for (const control of [
+      dialog.getByRole('button', { name: 'Add photos or videos' }),
+      title,
+      dialog.getByRole('group', { name: 'Children' }).getByRole('button').last(),
+      dialog.getByRole('button', { name: 'Show all' }),
+      dialog.getByRole('button', { name: 'Location and notes' }),
+      dialog.getByText('Still needed: title and category'),
+      dialog.getByRole('button', { name: 'Save milestone' }),
+    ]) {
+      expect(await isClear(control), String(control)).toBe(true)
+    }
+
+    // A dozen photos slide in one row: the title does not go away.
+    const names = ['amanecer.jpg', 'merienda.jpg', 'columpio.png']
+    await page.locator('input[type="file"]').setInputFiles(Array.from({ length: 12 }, (_, index) => fixture(names[index % names.length])))
+    await expect(dialog.getByRole('grid').getByRole('row')).toHaveCount(12)
+    await expect(dialog.getByRole('progressbar')).toHaveCount(0)
+    expect(await isClear(title)).toBe(true)
+    await dialog.getByRole('button', { name: 'Show all (12)' }).click()
+    expect(await isClear(title)).toBe(false)
+  })
+
+  test('leads to a file that failed at the far end of the row', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('timelife.demo.welcomed', '1'))
+    await page.goto('/c/emma/new')
+    const dialog = page.getByRole('dialog', { name: 'New milestone' })
+    await expect(dialog.getByRole('button', { name: 'Add photos or videos' })).toBeVisible()
+    const photo = { mimeType: 'image/jpeg', buffer: await readFile(fixture('merienda.jpg')) }
+    await page.locator('input[type="file"]').setInputFiles([
+      ...Array.from({ length: 6 }, (_, index) => ({ name: `photo ${index + 1}.jpg`, ...photo })),
+      { name: 'report.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') },
+    ])
+    const failed = dialog.getByRole('row', { name: 'report' })
+    await expect(failed).toHaveCount(1)
+    await expect(failed).not.toBeInViewport()
+    await dialog.getByRole('button', { name: 'Review' }).tap()
+    await expect(failed).toBeInViewport({ ratio: 0.95 })
+    await expect(failed).toBeFocused()
+  })
+
+  test('the administration page starts with the photos too', async ({ page }) => {
+    await page.goto('/admin/events/new')
+    await expect(page.getByRole('button', { name: 'Add photos or videos' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Save milestone' })).toBeInViewport({ ratio: 1 })
+  })
+})
+
 for (const [path, heading, content] of [
-  ['/admin/events', 'Events', /^\d+ events/],
+  ['/admin/events', 'Milestones', /^\d+ milestones/],
   ['/admin/categories', 'Categories', 'Language & communication'],
   ['/admin/children', 'Children', '2 children'],
   ['/admin/appearance', 'Colours & appearance', 'Year colours'],

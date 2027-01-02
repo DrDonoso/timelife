@@ -6,6 +6,15 @@
   min-width: 0;
 }
 
+/* The actions stay at the bottom of a modal that is taller than the form. */
+.modal {
+  flex: 1;
+}
+
+.modal .actions {
+  margin-top: auto;
+}
+
 .modalHeader {
   display: flex;
   flex-wrap: wrap;
@@ -25,14 +34,14 @@
   font-size: var(--text-xs);
 }
 
-/* ── Layout: details + images, preview aside (sticky) on wide containers ── */
+/* ── Layout: images, then details; the preview beside both (sticky) on wide containers ── */
 
 .layout {
   display: grid;
   grid-template-areas:
+    'images'
     'details'
-    'aside'
-    'images';
+    'aside';
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
@@ -41,8 +50,9 @@
 @container (min-width: 860px) {
   .layout {
     grid-template-areas:
-      'details aside'
-      'images aside';
+      'images aside'
+      'details aside';
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr) 300px;
   }
 
@@ -87,7 +97,9 @@
   box-shadow: var(--shadow-sm);
 }
 
-.modal .panel {
+/* In a modal the panels are plain sections; without photos, their button is the whole panel. */
+.modal .panel,
+.page .bare {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -127,6 +139,12 @@
   .row {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.extras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 /* Children / categories field when there is nothing to choose yet. */
@@ -209,8 +227,9 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent);
   box-shadow: var(--shadow-md);
-  backdrop-filter: saturate(1.4) blur(14px);
+  /* In this order: the other way round, the build only keeps the prefixed one (Safari's). */
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
 }
 
 .modal .actions {
@@ -218,14 +237,48 @@
 }
 
 .actionInfo {
-  flex: 1 1 200px;
+  flex: 1 1 140px;
   min-width: 0;
+}
+
+.filesStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
 }
 
 .status {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: 700;
+  line-height: 1.35;
+}
+
+.status[data-tone='danger'] {
+  color: var(--color-danger);
+}
+
+.statusAction {
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  cursor: pointer;
+  outline: none;
+}
+
+.statusAction[data-hovered] {
+  background: color-mix(in srgb, var(--color-primary) 18%, var(--color-primary-soft));
+}
+
+.statusAction[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .buttons {
@@ -237,28 +290,72 @@
 }
 
 @media (max-width: 767px) {
-  .page .panel {
+  .page .panel:not(.bare) {
     padding: var(--space-4);
     border-radius: var(--radius-lg);
   }
 
   .actions {
     bottom: var(--space-2);
-    padding: var(--space-2);
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     border-radius: var(--radius-xl);
   }
 
-  /* Keep the bar to one row of buttons on phones; the status stays available to screen readers. */
-  .status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* The status next to the button, in as many lines as it takes. */
+  .actionInfo {
+    flex: 1 1 0;
   }
 
-  .actionInfo:has(.status) {
-    flex: 0 0 0;
+  .status {
+    font-size: var(--text-xs);
+  }
+
+  /* What the asterisk means, on the line of the first label. */
+  .details {
+    position: relative;
+  }
+
+  .panelHeader {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+
+  .modal .panelHeader {
+    top: 0;
+    right: 0;
+  }
+
+  /* The full-screen modal: its title and its actions stay at the edges of the screen, over the
+     room that the modal leaves around the editor (--editor-inset, EventDetailRoute.module.css). */
+  .modal,
+  .modal .layout {
+    gap: var(--space-4);
+  }
+
+  .modalHeader {
+    position: sticky;
+    z-index: 6;
+    top: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    margin: calc(-1 * var(--editor-inset-top, 0px)) calc(-1 * var(--editor-inset, 0px)) 0;
+    padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-2) var(--space-2) var(--editor-inset, 0px);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .modal .actions {
+    bottom: calc(-1 * var(--editor-inset, 0px));
+    margin: auto calc(-1 * var(--editor-inset, 0px)) calc(-1 * var(--editor-inset, 0px));
+    padding: var(--space-3) var(--editor-inset, 0px) max(var(--space-3), env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: var(--color-surface);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

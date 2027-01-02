@@ -38,7 +38,8 @@ Everything Timelife does, in detail. The [README](../README.md#features) has the
   day appear in the order the administrators choose (newly added ones first).
 - Administrators add milestones straight from the timeline: the floating **Nuevo hito** button opens the editor over
   the timeline with the current child chosen (none on *Todos juntos*), and the new milestone is then shown (days
-  level, with a pulse).
+  level, with a pulse). When the search or the filters leave it out, the view stays as it was and the notice offers
+  **Ver hito**, which opens it over the same search.
 
 ## Search and filters
 
@@ -127,16 +128,25 @@ Deleting it permanently removes the bookmark.
 
 Under `/admin`, for administrators only.
 
-- **Eventos** — create, edit and delete events; search them and filter by child, category and date range (with the
-  same presets as the timeline); drag-and-drop upload of photos (JPEG, PNG, WebP, HEIC/HEIF, GIF) and videos (MP4,
-  MOV, WebM, MKV, AVI, MTS…) with progress, reordering, renaming and cover selection, and a live preview of the
-  timeline circle. *Ajustar encuadre* zooms and moves the cover inside that circle (a video's cover is a frame near
-  its start). Events of the same day are grouped in the list: drag them (or use the arrows) to choose which one comes
-  first on the timeline. While typing a location, the places other milestones already use are suggested (any word,
-  accents and case ignored; the most used first).
-- **Videos** are converted on the server after the upload (the card shows *Procesando…* with its progress; the event
-  can be saved meanwhile) into an MP4 every browser plays: H.264/AAC, at most 1920 px on the long edge and 60 fps, HDR
-  (iPhone HLG/Dolby Vision) mapped to SDR. Up to `MAX_VIDEO_UPLOAD_MB` (500 MB) and `MAX_VIDEO_MINUTES` (10 min) each.
+- **Hitos** — create, edit and delete milestones; search them and filter by child, category and date range (with the
+  same presets as the timeline). Milestones of the same day are grouped in the list: drag them (or use the arrows) to
+  choose which one comes first on the timeline.
+- **The editor** ([picture](images/editor.png)) starts with *Añadir fotos o vídeos*, which is optional: choose or drag
+  photos (JPEG, PNG, WebP, HEIC/HEIF, GIF) and videos (MP4, MOV, WebM, MKV, AVI, MTS…). They upload at once, each with
+  its progress, into a row that slides sideways (*Ver todas* opens the grid), where they are reordered, renamed (the
+  name is the alternative text for screen readers), removed or made the cover.
+  - Then come the title, the date, the children and the categories: those of the latest milestones first, the others
+    under *Ver todas*. With two or more categories you choose their order; the first one is the main one.
+  - *Ubicación y notas* stays folded until you need it. While typing a location, the places other milestones already
+    use are suggested (any word, accents and case ignored; the most used first).
+  - Next to the save button you see what is missing, how the uploads are going (with *Reintentar* when one fails) and
+    when you can save.
+  - A live preview shows the timeline circle. *Ajustar encuadre* zooms and moves the cover inside it (a video's cover
+    is a frame near its start).
+- **Videos** are converted on the server after the upload (the card shows *Procesando…* with its progress; the
+  milestone can be saved meanwhile) into an MP4 every browser plays: H.264/AAC, at most 1920 px on the long edge and
+  60 fps, HDR (iPhone HLG/Dolby Vision) mapped to SDR. Up to `MAX_VIDEO_UPLOAD_MB` (500 MB) and `MAX_VIDEO_MINUTES`
+  (10 min) each.
 - **Live Photos** (iPhone): select the photo and its video together — they have the same name, e.g.
   `IMG_1234.HEIC` + `IMG_1234.MOV` — or upload the `.livp` file iCloud.com downloads; the uploader pairs them into one
   item with a **LIVE** switch (on by default, also later in the editor) that shows it with or without motion. iOS keeps
@@ -158,7 +168,7 @@ Under `/admin`, for administrators only.
   generated) that they replace with their own at their first sign-in; with Google sign-in configured the password is
   optional. Reset someone's password (they choose a new one at their next sign-in), change roles, disable or remove
   access.
-- **Papelera** — deleted events stay in the trash until they are restored or deleted permanently.
+- **Papelera** — deleted milestones stay in the trash until they are restored or deleted permanently.
 - **Libro del año** — choose the year and children, then *Elegir hitos* to pick individual milestones or select all.
   Shared milestones appear once. Changing the year or children keeps only eligible selections and switches notes
   and places off again. Dates are optional. The [preview](images/yearbook.png) shows facing pages on wide screens

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import type { CategoryOut, ChildOut, EventOut, TimelineOut } from '../src/api/schema.gen'
 import {
+  chooseCategories,
   chooseFiles,
   escapeRegExp,
   getJson,
@@ -30,7 +31,7 @@ async function rowNames(grid: Locator): Promise<string[]> {
 
 async function moveToTrash(page: Page, title: string): Promise<void> {
   await page.goto(`/admin/events?q=${encodeURIComponent(title)}`)
-  await page.getByRole('list', { name: 'Eventos', exact: true }).getByRole('button', { name: `Eliminar «${title}»` }).click()
+  await page.getByRole('list', { name: 'Hitos', exact: true }).getByRole('button', { name: `Eliminar «${title}»` }).click()
   const confirm = page.getByRole('alertdialog', { name: '¿Mover a la papelera?' })
   await expect(confirm).toContainText(`«${title}» dejará de verse en la línea de tiempo.`)
   await confirm.getByRole('button', { name: 'Mover a la papelera' }).click()
@@ -75,8 +76,10 @@ test('an admin creates, edits, trashes, restores and purges a milestone with pho
 
   await test.step('create a milestone for two children with three photos', async () => {
     await page.goto('/admin/events/new')
-    const details = page.getByRole('region', { name: 'Datos del evento' })
+    const details = page.getByRole('region', { name: 'Datos del hito' })
     await details.getByRole('textbox', { name: 'Título' }).fill(title)
+    // The optional fields are folded.
+    await details.getByRole('button', { name: 'Ubicación y notas' }).click()
     await details.getByRole('combobox', { name: 'Ubicación' }).fill(LOCATION)
     // Leave the field (and its suggestions of places already used).
     await page.keyboard.press('Tab')
@@ -86,20 +89,19 @@ test('an admin creates, edits, trashes, restores and purges a milestone with pho
     for (const item of await getJson<ChildOut[]>(page.request, '/api/children')) {
       await setPressed(children.getByRole('button', { name: item.name, exact: true }), item.id === child.id || item.id === sibling.id)
     }
-    const categories = details.getByRole('group', { name: 'Categorías' })
-    await categories.getByRole('button', { name: `Añadir ${primary.name_es}` }).click()
-    await categories.getByRole('button', { name: `Añadir ${secondary.name_es}` }).click()
-    const selected = categories.getByRole('list', { name: 'Seleccionados' }).getByRole('listitem')
+    await chooseCategories(details, [primary.name_es, secondary.name_es])
+    const selected = details.getByRole('list', { name: 'Seleccionados' }).getByRole('listitem')
     await expect(selected).toHaveCount(2)
     await expect(selected.first()).toContainText(primary.name_es)
     await expect(selected.first()).toContainText('Principal')
 
     const images = page.getByRole('region', { name: 'Fotos y vídeos' })
-    await chooseFiles(page, images.getByRole('button', { name: 'Elegir fotos y vídeos' }), ['amanecer.jpg', 'columpio.png', 'merienda.jpg'])
-    const grid = images.getByRole('grid', { name: 'Fotos y vídeos del evento' })
+    await chooseFiles(page, images.getByRole('button', { name: 'Añadir fotos o vídeos' }), ['amanecer.jpg', 'columpio.png', 'merienda.jpg'])
+    const grid = images.getByRole('grid', { name: 'Fotos y vídeos del hito' })
     await expect(grid.getByRole('row')).toHaveCount(3)
     await expect(grid.getByRole('progressbar')).toHaveCount(0)
     await expect(images.getByText('3 de 50')).toBeVisible()
+    await expect(page.getByText('Listo para guardar')).toBeVisible()
     // The first photo is the cover until another one is chosen.
     await expect(grid.getByRole('button', { name: '«amanecer» es la portada' })).toHaveAttribute('aria-pressed', 'true')
     await grid.getByRole('button', { name: 'Usar «merienda» como portada' }).click()
@@ -126,8 +128,8 @@ test('an admin creates, edits, trashes, restores and purges a milestone with pho
     await expect(rename).toBeHidden()
     await expect.poll(() => rowNames(grid)).toEqual(['columpio', 'Amanecer en el parque', 'merienda'])
 
-    await page.getByRole('button', { name: 'Crear evento' }).click()
-    const toast = toasts(page).getByRole('status').filter({ hasText: `«${title}» se ha creado.` })
+    await page.getByRole('button', { name: 'Guardar hito' }).click()
+    const toast = toasts(page).getByRole('status').filter({ hasText: `«${title}» se ha guardado.` })
     await expect(toast).toBeVisible()
     await expect(page).toHaveURL('/admin/events')
     const href = (await toast.getByRole('link', { name: 'Ver en la línea de tiempo' }).getAttribute('href')) ?? ''
@@ -207,7 +209,7 @@ test('an admin creates, edits, trashes, restores and purges a milestone with pho
     await moveToTrash(page, newTitle)
     await toasts(page).getByRole('link', { name: 'Ver papelera' }).click()
     await expect(page).toHaveURL('/admin/trash')
-    const item = page.getByRole('list', { name: 'Eventos en la papelera' }).getByRole('listitem').filter({ hasText: newTitle })
+    const item = page.getByRole('list', { name: 'Hitos en la papelera' }).getByRole('listitem').filter({ hasText: newTitle })
     await expect(item).toBeVisible()
     await expect(item.getByText('3 fotos')).toBeVisible()
     await expect(item.getByText(/^Eliminado el .+ por dev-admin@example\.com$/)).toBeVisible()
@@ -220,7 +222,7 @@ test('an admin creates, edits, trashes, restores and purges a milestone with pho
 
   await test.step('restore it from the trash', async () => {
     await page.goto('/admin/trash')
-    const item = page.getByRole('list', { name: 'Eventos en la papelera' }).getByRole('listitem').filter({ hasText: newTitle })
+    const item = page.getByRole('list', { name: 'Hitos en la papelera' }).getByRole('listitem').filter({ hasText: newTitle })
     await item.getByRole('button', { name: `Restaurar «${newTitle}»` }).click()
     await expect(toasts(page).getByText(`«${newTitle}» se ha restaurado.`)).toBeVisible()
     await expect(item).toHaveCount(0)
@@ -232,7 +234,7 @@ test('an admin creates, edits, trashes, restores and purges a milestone with pho
   await test.step('delete it again and purge it for good', async () => {
     await moveToTrash(page, newTitle)
     await page.goto('/admin/trash')
-    const item = page.getByRole('list', { name: 'Eventos en la papelera' }).getByRole('listitem').filter({ hasText: newTitle })
+    const item = page.getByRole('list', { name: 'Hitos en la papelera' }).getByRole('listitem').filter({ hasText: newTitle })
     await item.getByRole('button', { name: `Eliminar definitivamente «${newTitle}»` }).click()
     const confirm = page.getByRole('alertdialog', { name: '¿Eliminar para siempre?' })
     await expect(confirm).toContainText(`«${newTitle}» y sus 3 fotos se borrarán definitivamente.`)

@@ -1,4 +1,4 @@
-import type { EventIn, EventOut, EventUpdateIn, ImageCrop, ImageOut, UploadOut } from '../../api/schema.gen'
+import type { CategoryOut, EventIn, EventOut, EventSummaryOut, EventUpdateIn, ImageCrop, ImageOut, UploadOut } from '../../api/schema.gen'
 import type { TranslationKey, TranslationParams } from '../../i18n'
 import { normalizeCrop } from '../../utils/crop'
 import { isISODate, todayISO } from '../../utils/dates'
@@ -93,6 +93,20 @@ export function initialFormValues(event: EventOut | null, defaultChildIds: reado
   }
 }
 
+/**
+ * The `count` categories offered first: those of the latest milestones (`recent`, newest first),
+ * completed in the administrators' order.
+ */
+export function quickCategoryIds(
+  recent: readonly Pick<EventSummaryOut, 'category_ids'>[],
+  categories: readonly Pick<CategoryOut, 'id'>[],
+  count: number,
+): number[] {
+  const all = categories.map((category) => category.id)
+  const used = recent.flatMap((event) => event.category_ids).filter((id) => all.includes(id))
+  return [...new Set([...used, ...all])].slice(0, count)
+}
+
 /** A photo of the server that comes with a clip (a Live Photo), whatever the state of its conversion. */
 export function isLivePhoto(image: Pick<ImageOut, 'kind' | 'video_status'> | null): boolean {
   return image !== null && image.kind === 'image' && image.video_status !== null
@@ -163,6 +177,11 @@ export function formSnapshot(values: EventFormValues, images: readonly DraftImag
   })
 }
 
+/** Still on its way to the server: the milestone cannot be saved without it. */
+export function isPendingUpload(image: Pick<DraftImage, 'status'>): boolean {
+  return image.status === 'queued' || image.status === 'uploading' || image.status === 'busy'
+}
+
 /** Uploaded items (finished, or still converting their video): what an `EventIn` lists. */
 function isUploaded(image: DraftImage): image is DraftImage & { id: string } {
   return (image.status === 'done' || image.status === 'processing') && image.id !== null
@@ -225,7 +244,7 @@ export function validateEventForm(values: EventFormValues, images: readonly Draf
     errors.notes = t('adminEvents.editor.validation.tooLong', { max: EVENT_LIMITS.notes })
   }
 
-  if (images.some((image) => image.status === 'queued' || image.status === 'uploading' || image.status === 'busy')) {
+  if (images.some(isPendingUpload)) {
     errors.images = t('adminEvents.editor.validation.imagesUploading')
   } else if (images.some((image) => image.status === 'error')) {
     errors.images = t('adminEvents.editor.validation.imagesFailed')

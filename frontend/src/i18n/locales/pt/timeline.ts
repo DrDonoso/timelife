@@ -61,5 +61,7 @@ export const timeline: Messages<typeof source> = {
   create: {
     action: 'Novo marco',
     title: 'Novo marco',
+    savedOutside: '«{title}» foi guardado fora desta vista.',
+    view: 'Ver marco',
   },
 }

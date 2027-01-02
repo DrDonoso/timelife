@@ -6,7 +6,7 @@ export const admin: Messages<typeof source> = {
   home: 'Timelife, administration',
   nav: {
     label: 'Sections',
-    events: 'Events',
+    events: 'Milestones',
     yearbook: 'Yearbook',
     yearVideo: 'Year in review',
     categories: 'Categories',
@@ -135,6 +135,6 @@ export const admin: Messages<typeof source> = {
   notFound: {
     title: 'Section not found',
     description: 'This administration page does not exist.',
-    action: 'Go to events',
+    action: 'Go to milestones',
   },
 }

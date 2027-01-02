@@ -6,7 +6,7 @@ export interface PageHeaderProps {
   title: ReactNode
   description?: ReactNode
   icon?: IconSource
-  /** Primary actions (e.g. "Nuevo evento"), aligned to the end. */
+  /** Primary actions (e.g. "Nuevo hito"), aligned to the end. */
   actions?: ReactNode
   className?: string
 }

@@ -48,14 +48,10 @@ export const components: Messages<typeof source> = {
   },
   chipMultiSelect: {
     selected: 'Selected',
-    available: 'Available',
-    noneSelected: 'Nothing selected yet.',
     primary: 'Primary',
     orderHint: 'Order matters: the first one is the primary.',
     moveEarlier: 'Move {label} earlier',
     moveLater: 'Move {label} later',
-    remove: 'Remove {label}',
-    add: 'Add {label}',
   },
   categoryBadges: {
     more: { one: '{count} more category', other: '{count} more categories' },

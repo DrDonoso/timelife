@@ -45,14 +45,10 @@ export const components = {
   },
   chipMultiSelect: {
     selected: 'Seleccionados',
-    available: 'Disponibles',
-    noneSelected: 'Nada seleccionado todavía.',
     primary: 'Principal',
     orderHint: 'El orden importa: el primero es el principal.',
     moveEarlier: 'Mover {label} antes',
     moveLater: 'Mover {label} después',
-    remove: 'Quitar {label}',
-    add: 'Añadir {label}',
   },
   categoryBadges: {
     more: { one: '{count} categoría más', other: '{count} categorías más' },

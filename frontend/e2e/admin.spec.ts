@@ -4,6 +4,7 @@ import type { AppearanceOut, CategoryOut, ChildOut, EventOut, EventPageOut, Imag
 import {
   ANONYMOUS,
   MUTATION_HEADERS,
+  chooseCategories,
   escapeRegExp,
   fixture,
   getJson,
@@ -351,7 +352,7 @@ test('events: filter by dates and choose which milestone of a day comes first', 
   await page.goto(`/admin/events?q=${suffix}&from=${date}&to=${date}`)
   await expect(page.getByRole('button', { name: 'Filtrar por fecha: 14 mar 2023 – 14 mar 2023' })).toBeVisible()
   await expect(page.getByText('Mismo día · 14 mar 2023')).toBeVisible()
-  const day = page.getByRole('grid', { name: 'Eventos del 14 mar 2023 (arrastra para ordenar)' })
+  const day = page.getByRole('grid', { name: 'Hitos del 14 mar 2023 (arrastra para ordenar)' })
   const rows = day.getByRole('row')
   // A new milestone goes first of its day.
   await expect(rows).toHaveText([new RegExp(escapeRegExp(evening.title)), new RegExp(escapeRegExp(morning.title))])
@@ -380,20 +381,20 @@ test('timeline: administrators add a milestone with the floating button', async 
   await page.goto(`/c/${child.slug}?zoom=months`)
   await page.getByRole('link', { name: 'Nuevo hito' }).click()
   const dialog = page.getByRole('dialog', { name: 'Nuevo hito' })
-  await expect(dialog.getByRole('heading', { name: 'Nuevo evento' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Añadir fotos o vídeos' })).toBeVisible()
   // The timeline's child comes chosen.
   const children = dialog.getByRole('group', { name: 'Niños' })
   await expect(children.getByRole('button', { name: child.name, exact: true })).toHaveAttribute('aria-pressed', 'true')
   await dialog.getByRole('textbox', { name: 'Título' }).fill(title)
-  await dialog.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: `Añadir ${category.name_es}` }).click()
+  await chooseCategories(dialog, [category.name_es])
   // Slowed animations: the timeline must open even while the editor's modal is still animating
   // out (it keeps rendering its unsaved-changes guard with its last props until it is gone).
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Animation.enable')
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
-  await dialog.getByRole('button', { name: 'Crear evento' }).click()
+  await dialog.getByRole('button', { name: 'Guardar hito' }).click()
 
-  await expect(toasts(page).getByText(`«${title}» se ha creado.`)).toBeVisible()
+  await expect(toasts(page).getByText(`«${title}» se ha guardado.`)).toBeVisible()
   const [created] = (await getJson<EventPageOut>(page.request, `/api/admin/events?q=${encodeURIComponent(title)}`)).items
   expect(created).toMatchObject({ title, child_ids: [child.id], category_ids: [category.id] })
   // Back on the timeline, at the days level, on the new milestone.
@@ -402,6 +403,42 @@ test('timeline: administrators add a milestone with the floating button', async 
   await expect(dialog).toBeHidden()
   await expect(timelineRegion(page, child.name).getByRole('link', { name: new RegExp(`^${escapeRegExp(title)} · `) })).toBeVisible()
   await removeEvent(page, created.id)
+})
+
+test('timeline: a milestone that the filters hide is offered, and the search is kept', async ({ page }, testInfo) => {
+  const title = `Sin dientes ${uniqueSuffix(testInfo)}`
+  const child = await secondChild(page)
+  const categories = await getJson<CategoryOut[]>(page.request, '/api/categories')
+  const { events } = await getJson<TimelineOut>(page.request, `/api/children/${child.id}/timeline`)
+  // Filter by a category that the child has, and save the milestone with another one.
+  const filter = categories.find((category) => events.some((event) => event.category_ids.includes(category.id))) as CategoryOut
+  const other = categories.find((category) => category.id !== filter.id) as CategoryOut
+  const search = `?cat=${filter.id}&zoom=months`
+  await page.goto(`/c/${child.slug}${search}`)
+  const hubs = timelineRegion(page, child.name).getByRole('list').getByRole('button')
+  await expect(hubs.first()).toBeVisible()
+  const before = await hubs.count()
+
+  await page.getByRole('link', { name: 'Nuevo hito' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Nuevo hito' })
+  await dialog.getByRole('textbox', { name: 'Título' }).fill(title)
+  await chooseCategories(dialog, [other.name_es])
+  await dialog.getByRole('button', { name: 'Guardar hito' }).click()
+
+  const toast = toasts(page).getByRole('status').filter({ hasText: `«${title}» se ha guardado fuera de esta vista.` })
+  await expect(toast).toBeVisible()
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(`/c/${child.slug}${search}`)
+  await expect(hubs).toHaveCount(before)
+
+  await toast.getByRole('link', { name: 'Ver hito' }).click()
+  const card = page.getByRole('dialog', { name: title })
+  await expect(card.getByRole('heading', { name: title })).toBeVisible()
+  const id = Number(/\/e\/(\d+)/.exec(page.url())?.[1])
+  await card.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(card).toBeHidden()
+  await expect(page).toHaveURL(`/c/${child.slug}${search}`)
+  await removeEvent(page, id)
 })
 
 test('events: the cover is framed (zoomed and moved) for the timeline circle', async ({ page }, testInfo) => {
